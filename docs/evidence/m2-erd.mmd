@@ -1,0 +1,35 @@
+erDiagram
+    adjudication {
+        TEXT item_id  PK
+        TEXT adjudicator
+        TEXT decision
+        TEXT rationale
+    }
+    audit {
+        INTEGER seq  PK
+        TEXT actor
+        TEXT action
+        TEXT item_id
+        TEXT details
+        TEXT created_at
+    }
+    item {
+        TEXT item_id  PK
+        TEXT batch_id
+        TEXT payload
+    }
+    review {
+        TEXT item_id  PK
+        TEXT reviewer  PK
+        TEXT decision
+        INTEGER sealed
+        TEXT decision_hash
+        TEXT created_at
+    }
+    item ||--o{ adjudication : references
+    item ||--o{ review : references
+
+Indexes
+- adjudication.sqlite_autoindex_adjudication_1: item_id
+- item.sqlite_autoindex_item_1: item_id
+- review.sqlite_autoindex_review_1: item_id, reviewer
