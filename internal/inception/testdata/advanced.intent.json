@@ -1,0 +1,78 @@
+{
+  "protocol_id": "proto-inception-demo",
+  "genesis_timestamp": "2026-12-09T00:00:00+00:00",
+  "project_slug": "inception-demo",
+  "title": "Synthetic evidence <A & B>: caf\u00e9 \ud83c\udf31",
+  "unit_of_analysis": "Published studies",
+  "epistemological_rationale": "Synthesize the available evidence.",
+  "research_questions": [
+    {
+      "text": "What tests are reported?",
+      "target_facet": "evaluation",
+      "required_evidence_type": "Empirical studies"
+    },
+    {
+      "text": "What limitations?",
+      "target_facet": "limitations",
+      "synthesis_type": "Narrative",
+      "required_evidence_type": "Reported threats"
+    }
+  ],
+  "core_concepts": [
+    {
+      "concept": "model evaluation",
+      "synonyms": [
+        "benchmarking",
+        "validation"
+      ]
+    }
+  ],
+  "inclusion_criteria": [
+    {
+      "criterion": "Includes primary evidence",
+      "maps_to_rqs": [
+        "RQ1"
+      ]
+    }
+  ],
+  "exclusion_criteria": [
+    {
+      "criterion": "No evaluation result",
+      "maps_to_rqs": [
+        "RQ1"
+      ],
+      "reason_category": "NO_RESULT"
+    }
+  ],
+  "playbook_type": "PRISMA_SLR",
+  "primary_paradigm": "Interpretivist",
+  "start_year": 2018,
+  "end_year": 2025,
+  "languages": [
+    "fr",
+    "ar",
+    "en"
+  ],
+  "target_databases": [
+    "crossref",
+    "openalex"
+  ],
+  "timeline_weeks": 8,
+  "two_tier_screening": false,
+  "open_access_preferred": false,
+  "minimum_trust_score_threshold": 7.25,
+  "pool_min": 15,
+  "pool_max": 80,
+  "golden_seeds": [
+    "10.1234/example"
+  ],
+  "matrix_dimensions": [
+    {
+      "id": "study_design",
+      "name": "Study design",
+      "description": "Capture design verbatim",
+      "data_type": "categorical",
+      "required": true
+    }
+  ]
+}

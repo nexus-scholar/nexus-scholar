@@ -1,0 +1,42 @@
+{
+  "protocol_id": "proto-inception-demo",
+  "genesis_timestamp": "2026-12-09T00:00:00+00:00",
+  "project_slug": "inception-demo",
+  "title": "Synthetic evidence <A & B>: caf\u00e9 \ud83c\udf31",
+  "unit_of_analysis": "Published studies",
+  "epistemological_rationale": "Synthesize the available evidence.",
+  "research_questions": [
+    {
+      "text": "What tests are reported?",
+      "target_facet": "evaluation",
+      "required_evidence_type": "Empirical studies"
+    }
+  ],
+  "core_concepts": [
+    {
+      "concept": "model evaluation",
+      "synonyms": [
+        "benchmarking",
+        "validation"
+      ]
+    }
+  ],
+  "inclusion_criteria": [
+    {
+      "criterion": "Includes primary evidence",
+      "maps_to_rqs": [
+        "RQ1"
+      ]
+    }
+  ],
+  "exclusion_criteria": [
+    {
+      "criterion": "No evaluation result",
+      "maps_to_rqs": [
+        "RQ1"
+      ],
+      "reason_category": "NO_RESULT"
+    }
+  ],
+  "playbook_type": "SCOPING_REVIEW"
+}

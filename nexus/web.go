@@ -40,6 +40,7 @@ func local(next func(*web.Request) *web.Response) func(*web.Request) *web.Respon
 
 func RegisterRoutes(r *routing.Router) {
 	registerAuthRoutes(r)
+	registerInceptionRoutes(r)
 	r.Get("/", local(requireWorkspace(show)))
 	r.Post("/imports", local(requireWorkspace(importFiles)))
 	r.Get("/fixtures/{name}", local(requireWorkspace(fixture)))

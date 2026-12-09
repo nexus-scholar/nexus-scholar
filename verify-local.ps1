@@ -126,6 +126,20 @@ try {
     $revoked = Invoke-WebRequest "$origin$importPath" -WebSession $member -SkipHttpErrorCheck
     if ($revoked.StatusCode -ne 404) { throw 'Removed workspace member retained access to the import.' }
 
+    $catalog = Invoke-WebRequest "$origin/api/v1/inception/templates" -WebSession $owner
+    if (((($catalog.Content | ConvertFrom-Json).items | ForEach-Object id) -join ',') -ne 'PRISMA_SLR,SCOPING_REVIEW,RAPID_EVIDENCE') { throw 'Inception catalog changed.' }
+    $anonymous = Invoke-WebRequest "$origin/api/v1/inception/templates" -SkipHttpErrorCheck
+    if ($anonymous.StatusCode -ne 401) { throw 'Inception recipe catalog is not guarded by sign-in.' }
+    $previewToken = Get-Token $owner '/'
+    $fixture = 'internal/inception/testdata/advanced'
+    $request = @{Uri="$origin/api/v1/inception/preview"; Method='Post'; WebSession=$owner; ContentType='application/json'; Headers=@{'X-CSRF-TOKEN'=$previewToken}; SkipHttpErrorCheck=$true}
+    $preview = Invoke-WebRequest @request -InFile "$fixture.intent.json"
+    if ($preview.StatusCode -ne 200) { throw "Preview failed with HTTP $($preview.StatusCode) ${preview}" }
+    $previewData = $preview.Content | ConvertFrom-Json
+    if ($previewData.protocol_fingerprint -ne (Get-Content -Raw "$fixture.sha256").Trim() -or $previewData.canonical_protocol -cne (Get-Content -Raw "$fixture.protocol.json") -or $previewData.written.Count -ne 0) { throw 'Preview drifted from Python or reported a write.' }
+    $invalidPreview = Invoke-WebRequest @request -Body '{"unexpected":true}'
+    if ($invalidPreview.StatusCode -ne 422) { throw 'Preview allowed invalid intent.' }
+    'PASS: Inception catalog, authenticated read-only preview, exact Python bytes and hash, invalid intent refusal.'
     if ($env:NEXUS_PLAYWRIGHT_MODULE) {
         & node .\browser-check.cjs $origin
         if ($LASTEXITCODE -ne 0) { throw 'Browser verification failed.' }
