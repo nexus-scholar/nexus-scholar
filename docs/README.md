@@ -1,5 +1,9 @@
 # Nexus Scholar documentation
 
+## Independent Go rewrite
+
+Start with the [rewrite plan and module reports](go-rewrite/README.md). It is the current product direction; the earlier deployment assessment below is historical.
+
 ## Current Laravel Go app
 
 - [Local runbook](NEXUS.md): setup, demo accounts, import workflow, and tests.
