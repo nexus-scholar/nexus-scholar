@@ -5,17 +5,15 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
-	"go.laravel.com/db/postgres"
+	"go.laravel.com/db/sqlite"
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
 	"app/commands"
-	"app/database/migrations"
-	"app/database/schema"
-	"app/database/seeders"
 	"app/jobs"
 	"app/listeners"
 	"app/models"
+	"app/nexus"
 	"app/resources"
 	"app/routes"
 	"app/services"
@@ -39,10 +37,9 @@ func Options() laravel.Options {
 		},
 		Views: resources.Views,
 
-		Drivers:    []db.Driver{postgres.Driver},
-		Migrations: migrations.All,
-		Schema:     schema.Dumps,
-		Seeders:    seeders.All,
+		Drivers:    []db.Driver{sqlite.Driver},
+		Migrations: nexus.Migrations(),
+		Seeders:    nexus.Seeders(),
 
 		Commands:  commands.All,
 		Schedule:  commands.Schedule,
