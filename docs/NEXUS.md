@@ -1,32 +1,37 @@
-# Nexus Scholar · Laravel Go (local)
+# Nexus Scholar · local runbook
 
-The primary entry point is now the local research app: run `go run .` from the repository root to open it, or `go run . research:serve` to bind `127.0.0.1:18749` and print a one-time launch URL. The runbook below describes the legacy demo surface, which remains available through `serve` and the `nexus.ps1` scripts.
-
-A fresh checkout of the official Laravel Go starter (v0.2.0, c4f6c76), with the Nexus functionality ported from commit 76f376a into the `nexus/` package. The original project is not a runtime dependency. No existing SQLite state, app keys, or live research data were imported.
+Nexus runs on this device without an account, a hosted process or Python.
 
 ## Windows quick start
 
-Use PowerShell 7 from this folder. Go 1.27 or later is required. The scripts optionally reuse the already installed test SDK on this PC; they do not install a toolchain or edit your system PATH. Node 24.11+ (24.x) is suitable for building the official starter's frontend.
+Use PowerShell 7 from this folder. Go 1.27+ and Node 22.18/24.11+ are required.
 
 ```powershell
 npm.cmd ci
 npm.cmd run build
-.\nexus.ps1 build
-.\nexus.ps1 init
-.\nexus.ps1 serve
+go run .
 ```
 
-Open http://127.0.0.1:18748/. Stop the foreground server with Ctrl+C. The app binds only to loopback; its separate demo database and local key live in the ignored `.local/` directory. No browser task, watcher, queue worker, or background service is required.
+`go run .` opens the research app in your browser on a random loopback port. To run it on a fixed port and open the printed one-time URL yourself:
 
-| Account | Demo password |
-| --- | --- |
-| owner@nexus.local | nexus-owner-demo |
-| member@nexus.local | nexus-member-demo |
+```powershell
+go run . research:serve   # 127.0.0.1:18749, override with NEXUS_RESEARCH_PORT
+```
 
-Use **Open existing project** to upload `nexus/fixtures/native-open-project.nexus.json`. The verified export, exact bytes, hash checks, and source-to-study lineage are available read-only. Use **Import audit** for the RIS path, with `nexus/new-example.ris` and `nexus/protocol.json`. The scaffold's sample welcome, version, and health routes are at `/framework`, `/api/version`, and `/up`.
+The `serve` command runs the framework starter app (welcome page, health and version API) instead:
+
+```powershell
+go run . serve
+```
+
+## Data
+
+Research workspaces live in `NEXUS_DATA_ROOT` or the user config directory (`NexusScholar`). Each workspace is a directory with its own `workspace.sqlite`; the device catalog is `catalog.sqlite` at the root. Back up a workspace from the Research UI and restore it on another installation to take local ownership of an independent copy.
 
 ## Verification
 
-Run `.\nexus.ps1 test` after building frontend assets. It compiles the app, runs Go tests, creates a disposable SQLite database in `.test-runs/`, runs the HTTP workflow on an available loopback port, and stops its own server. Run `python verify.py` after building to also check byte-for-byte RIS storage and transaction rollback against SQLite.
+```powershell
+.\verify-local.ps1
+```
 
-The app reads the pinned Python harness export profile; run `python export_project.py --help` for the export command. Hashes check consistency, not the identity of the sender. Bundles are unsigned. This local build uses synthetic demo accounts and does not implement live bidirectional sync, write back to Python, or deploy to the web.
+The script runs `go test ./...`, `go vet ./...`, builds the app and smoke-tests the research server on a disposable loopback port and data root. It writes only under `.test-runs/`.

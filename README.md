@@ -34,8 +34,7 @@ go run .
 | Command | What it runs |
 | --- | --- |
 | `go run . research:serve` | The research app on `127.0.0.1:18749` (override with `NEXUS_RESEARCH_PORT`), printing a one-time launch URL instead of opening a browser. |
-| `go run . serve` | The legacy demo app (Laravel starter routes plus the `nexus/` prototype). |
-| `.\nexus.ps1 build` / `init` / `serve` | The legacy demo with its own `.local/` database and key. |
+| `go run . serve` | The framework starter app (welcome page, health and version API). |
 
 Research data lives in `NEXUS_DATA_ROOT` or the user config directory (`NexusScholar`). The legacy demo keeps its separate database in `.local/`.
 
@@ -45,7 +44,7 @@ Research data lives in `NEXUS_DATA_ROOT` or the user config directory (`NexusSch
 go test ./...
 go vet ./...
 npm.cmd run types:check
-.\verify-local.ps1   # builds the app and runs the PowerShell end-to-end workflow
+.\verify-local.ps1   # tests, vet, build and a loopback server smoke test
 ```
 
 The test suite covers exact canonical bytes against pinned Python goldens, draft and confirmation races, audit tampering, idempotent replay and backup/restore interruption.

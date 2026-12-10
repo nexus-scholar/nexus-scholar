@@ -16,10 +16,11 @@ The guided layer should capture title, a question, scope/search concepts, eligib
 
 ## API in this increment
 
-Both routes use the existing local-host guard, signed-in Nexus account and workspace membership. They are on the web middleware stack to retain session and CSRF behavior.
+The compiler is served by the local research API in `handlers/researchworkspaces`, behind the loopback launch session and CSRF protection:
 
-- GET /api/v1/inception/templates returns the three versioned starting points.
-- POST /api/v1/inception/preview accepts the native intent JSON, limited to 256 KiB. It returns the protocol object, canonical_protocol as the exact canonical string, protocol_fingerprint, template_version and written: []. A client must hash the canonical string bytes, not a reserialization of the protocol object. Request- or field-level errors do not write anything.
+- POST `/api/v1/research/workspaces/{workspace}/drafts/{draft}/previews` compiles the exact saved draft revision and returns the protocol object plus canonical bytes, fingerprint, effective values, search plan and question references. A client must hash the canonical bytes, not a reserialization of the protocol object. Request- or field-level errors do not write anything.
+- POST `/api/v1/research/workspaces/{workspace}/drafts/{draft}/confirmations` approves one preview and stores the immutable protocol version 1 with its receipt and Genesis event.
+- GET `/api/v1/research/workspaces/{workspace}/reviews/{review}/protocols/1` reads the confirmed protocol back.
 
 Fixtures compare exact bytes and fingerprints with the pinned Python compiler for each template plus an advanced case. python testdata generation is for development only, not part of the Go runtime. This is compiler parity on those cases, not parity with the entire Python draft wizard or all its input coercions.
 

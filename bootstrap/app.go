@@ -10,10 +10,11 @@ import (
 	"go.laravel.com/web"
 
 	"app/commands"
+	"app/database/migrations"
+	"app/database/seeders"
 	"app/jobs"
 	"app/listeners"
 	"app/models"
-	"app/nexus"
 	"app/resources"
 	"app/routes"
 	"app/services"
@@ -38,8 +39,8 @@ func Options() laravel.Options {
 		Views: resources.Views,
 
 		Drivers:    []db.Driver{sqlite.Driver},
-		Migrations: nexus.Migrations(),
-		Seeders:    nexus.Seeders(),
+		Migrations: migrations.All,
+		Seeders:    seeders.All,
 
 		Commands:  commands.All,
 		Schedule:  commands.Schedule,

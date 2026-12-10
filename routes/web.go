@@ -9,21 +9,15 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/welcome"
-	"app/nexus"
 )
 
-// Web is the legacy demo surface used by the serve entrypoint.
+// Web is the framework starter surface used by the serve entrypoint.
 func Web(route *routing.Router, cfg *config.Config) {
-	nexus.RegisterRoutes(route)
 	route.Get("/framework", welcome.Show)
-	registerPrototypes(route, cfg)
-	route.Fallback(func(*web.Request) *web.Response {
-		return web.Abort(http.StatusNotFound)
-	})
+	ResearchWeb(route, cfg)
 }
 
-// ResearchWeb is the local research shell. It deliberately excludes the legacy
-// Nexus demo, which keeps its own session auth and prototype database.
+// ResearchWeb is the local research shell shared by the launcher and serve.
 func ResearchWeb(route *routing.Router, cfg *config.Config) {
 	registerPrototypes(route, cfg)
 	route.Fallback(func(*web.Request) *web.Response {

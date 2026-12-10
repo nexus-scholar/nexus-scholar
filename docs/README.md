@@ -6,8 +6,8 @@ Start with the [rewrite plan and module reports](go-rewrite/README.md). It is th
 
 ## Current Laravel Go app
 
-- [Local runbook](NEXUS.md): setup, demo accounts, import workflow, and tests.
-- [Inception backend](INCEPTION.md): versioned templates and protocol preview, with durable drafts and Genesis still planned.
+- [Local runbook](NEXUS.md): running the research app, data location, and tests.
+- [Inception backend](INCEPTION.md): compiler contract, native drafts, preview and Genesis.
 - This checkout is a local development app. Its SQLite database is the app's own store; it does not replace or sync the live Python harness database.
 
 ## Decisions and specifications
