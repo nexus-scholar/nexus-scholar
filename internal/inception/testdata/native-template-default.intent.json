@@ -1,0 +1,69 @@
+{
+  "protocol_id": "proto-uav-p0",
+  "genesis_timestamp": "2026-12-09T00:00:00+00:00",
+  "project_slug": "uav-weed-segmentation-p0",
+  "title": "UAV multispectral weed segmentation under sensor faults",
+  "lead_researcher": "Synthetic Researcher",
+  "unit_of_analysis": "Published studies",
+  "epistemological_rationale": "Synthesize comparative evidence on segmentation performance under spectral faults.",
+  "research_questions": [
+    {
+      "row_id": "q-missing-bands",
+      "text": "How do missing spectral bands affect UAV weed segmentation performance?",
+      "target_facet": "sensor robustness",
+      "required_evidence_type": "quantitative comparative evaluation"
+    },
+    {
+      "row_id": "q-band-misregistration",
+      "text": "How does band misregistration affect weed segmentation accuracy?",
+      "target_facet": "sensor robustness",
+      "required_evidence_type": "quantitative comparative evaluation"
+    }
+  ],
+  "core_concepts": [
+    {
+      "concept": "weed segmentation",
+      "synonyms": [
+        "weed mapping",
+        "crop row segmentation"
+      ],
+      "boolean_operator": "OR"
+    },
+    {
+      "concept": "UAV",
+      "synonyms": [
+        "drone",
+        "uncrewed aerial vehicle"
+      ],
+      "boolean_operator": "OR"
+    },
+    {
+      "concept": "multispectral",
+      "synonyms": []
+    }
+  ],
+  "target_databases": [
+    "openalex",
+    "crossref"
+  ],
+  "start_year": 2015,
+  "end_year": 2026,
+  "inclusion_criteria": [
+    {
+      "criterion": "Includes empirical UAV studies reporting a segmentation metric under a spectral fault.",
+      "maps_to_rqs": [
+        "q-missing-bands"
+      ]
+    }
+  ],
+  "exclusion_criteria": [
+    {
+      "criterion": "Excludes studies without a measured segmentation outcome.",
+      "maps_to_rqs": [
+        "q-band-misregistration"
+      ],
+      "reason_category": "NO_RESULT"
+    }
+  ],
+  "playbook_type": "PRISMA_SLR"
+}

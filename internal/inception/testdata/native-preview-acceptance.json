@@ -1,0 +1,25 @@
+{
+  "input": "native-unrestricted.intent.json",
+  "expected": {
+    "encoding_profile": "nexus-native-protocol-v1",
+    "fingerprint": "sha256:8b26387de56902abfcea4c5fa0a75b92c08dd5a57a5adad731d6f41808a84a4e",
+    "status": "Planned, not run",
+    "language_label": "No language restriction",
+    "language_scope": {
+      "mode": "unrestricted"
+    },
+    "language_origin": "researcher",
+    "effective_path": "/search_strategy/language_scope",
+    "query_summary": "(\"weed segmentation\" OR \"weed mapping\" OR \"crop row segmentation\") AND (UAV OR drone OR \"uncrewed aerial vehicle\") AND multispectral",
+    "question_references": [
+      {
+        "source_row_id": "q-missing-bands",
+        "canonical_id": "RQ1"
+      },
+      {
+        "source_row_id": "q-band-misregistration",
+        "canonical_id": "RQ2"
+      }
+    ]
+  }
+}
