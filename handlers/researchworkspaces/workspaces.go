@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"mime"
 	"net/http"
 	"strings"
 	"unicode/utf8"
@@ -91,18 +90,18 @@ func (h Handler) StoreWorkspace(r *web.Request) *web.Response {
 	if actor == "" {
 		return problem(http.StatusUnauthorized, "SESSION_REQUIRED", "", "A local session is required.")
 	}
-	media, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
-	if err != nil || media != "application/json" {
-		return problem(http.StatusUnsupportedMediaType, "JSON_REQUIRED", "", "Send a JSON workspace.")
-	}
 	key := strings.TrimSpace(r.Header.Get("Idempotency-Key"))
 	if key == "" || len(key) > 200 {
 		return problem(http.StatusUnprocessableEntity, "IDEMPOTENCY_KEY_REQUIRED", "Idempotency-Key", "Provide an idempotency key of at most 200 bytes.")
 	}
-	input, err := r.Bind[struct {
+	body, failure := commandBody(r)
+	if failure != nil {
+		return failure
+	}
+	var input struct {
 		Name string `json:"name"`
-	}]()
-	if err != nil {
+	}
+	if decodeCommand(body, map[string]any{"name": &input.Name}) != nil {
 		return problem(http.StatusBadRequest, "INVALID_REQUEST", "", "Send a valid JSON workspace.")
 	}
 	name := strings.TrimSpace(input.Name)

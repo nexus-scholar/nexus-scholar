@@ -70,6 +70,7 @@ func Open(root string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
+	s.cleanup(context.Background(), time.Now())
 	return s, nil
 }
 
