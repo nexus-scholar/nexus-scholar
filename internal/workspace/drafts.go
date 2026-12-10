@@ -1,0 +1,449 @@
+package workspace
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"database/sql"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"path/filepath"
+	"sort"
+	"strings"
+	"time"
+
+	"app/internal/inception"
+)
+
+var ErrStaleDraft = errors.New("stale draft revision")
+
+const (
+	workspaceSchemaV1        = 1
+	workspaceSchemaDrafts    = 2
+	workspaceSchemaProtocols = 3
+)
+
+type StaleDraftError struct {
+	CurrentRevision int
+}
+
+func (e *StaleDraftError) Error() string { return ErrStaleDraft.Error() }
+func (e *StaleDraftError) Unwrap() error { return ErrStaleDraft }
+
+type Draft struct {
+	ID              string          `json:"id"`
+	Revision        int             `json:"revision"`
+	TemplateID      string          `json:"template_id"`
+	TemplateVersion string          `json:"template_version"`
+	Snapshot        json.RawMessage `json:"snapshot"`
+	Digest          string          `json:"digest"`
+	State           string          `json:"state"`
+}
+
+type DraftView struct {
+	Draft
+	ReviewID string `json:"review_id,omitempty"`
+}
+
+// draftDB always resolves authorization through the catalog before opening workspace storage.
+func (s *Store) draftDB(ctx context.Context, actor, workspaceID string) (*sql.DB, error) {
+	if _, err := s.Get(ctx, actor, workspaceID); err != nil {
+		if errors.Is(err, ErrUnavailable) {
+			_, verifyErr := s.VerifyAudit(ctx, actor, workspaceID)
+			var integrity *AuditIntegrityError
+			if errors.As(verifyErr, &integrity) {
+				return nil, integrity
+			}
+		}
+		return nil, err
+	}
+	dir, err := s.directory(ctx, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	db, err := openDB(filepath.Join(dir, "workspace.sqlite"), true)
+	if err != nil {
+		return nil, err
+	}
+	return db, nil
+}
+
+func migrateDrafts(ctx context.Context, db *sql.DB) error {
+	var version int
+	if err := db.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&version); err != nil {
+		return err
+	}
+	if version == workspaceSchemaProtocols {
+		return nil
+	}
+	if version != workspaceSchemaV1 && version != workspaceSchemaDrafts {
+		return ErrUnavailable
+	}
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err = tx.ExecContext(ctx, `UPDATE workspace_metadata SET name=name WHERE 0`); err != nil {
+		return err
+	}
+	if err = tx.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&version); err != nil {
+		return err
+	}
+	if version == workspaceSchemaV1 {
+		_, err = tx.ExecContext(ctx, `
+CREATE TABLE drafts(id TEXT PRIMARY KEY, current_revision INTEGER NOT NULL, state TEXT NOT NULL CHECK(state IN ('draft','confirmed')));
+CREATE TABLE draft_revisions(draft_id TEXT NOT NULL REFERENCES drafts(id), revision INTEGER NOT NULL, template_id TEXT NOT NULL, template_version TEXT NOT NULL, snapshot BLOB NOT NULL, digest TEXT NOT NULL, PRIMARY KEY(draft_id,revision));
+CREATE TABLE draft_requests(actor TEXT NOT NULL, operation TEXT NOT NULL, request_key TEXT NOT NULL, request_hash TEXT NOT NULL, draft_id TEXT NOT NULL, revision INTEGER NOT NULL, response BLOB NOT NULL, PRIMARY KEY(actor,operation,request_key), FOREIGN KEY(draft_id,revision) REFERENCES draft_revisions(draft_id,revision));
+PRAGMA user_version=2;`)
+		if err != nil {
+			return err
+		}
+		version = workspaceSchemaDrafts
+	} else if version != workspaceSchemaDrafts && version != workspaceSchemaProtocols {
+		return ErrUnavailable
+	}
+	if version == workspaceSchemaDrafts {
+		_, err = tx.ExecContext(ctx, `
+CREATE TABLE previews(id TEXT PRIMARY KEY, actor TEXT NOT NULL, draft_id TEXT NOT NULL, revision INTEGER NOT NULL, draft_digest TEXT NOT NULL, template_id TEXT NOT NULL, template_version TEXT NOT NULL, compiler_version TEXT NOT NULL, expires_at TEXT NOT NULL, data BLOB NOT NULL, data_digest TEXT NOT NULL, FOREIGN KEY(draft_id,revision) REFERENCES draft_revisions(draft_id,revision));
+CREATE TABLE reviews(id TEXT PRIMARY KEY, draft_id TEXT NOT NULL UNIQUE REFERENCES drafts(id));
+CREATE TABLE protocol_versions(review_id TEXT NOT NULL REFERENCES reviews(id), version INTEGER NOT NULL, preview_id TEXT NOT NULL UNIQUE REFERENCES previews(id), fingerprint TEXT NOT NULL, protocol BLOB NOT NULL, event_id TEXT NOT NULL UNIQUE REFERENCES audit_events(event_id), receipt BLOB NOT NULL, PRIMARY KEY(review_id,version));
+CREATE TABLE confirmation_requests(actor TEXT NOT NULL, request_key TEXT NOT NULL, request_hash TEXT NOT NULL, review_id TEXT NOT NULL REFERENCES reviews(id), response BLOB NOT NULL, PRIMARY KEY(actor,request_key));
+PRAGMA user_version=3;`)
+		if err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// CreateDraft stores an initial immutable revision. Keys are scoped to actor and operation.
+func (s *Store) CreateDraft(ctx context.Context, actor, workspaceID, key, templateID, templateVersion string, snapshot json.RawMessage) (Draft, error) {
+	return s.CreateDraftWithExpected(ctx, actor, workspaceID, key, templateID, templateVersion, snapshot, "")
+}
+
+// CreateDraftWithExpected binds the optional create envelope field to new receipts.
+func (s *Store) CreateDraftWithExpected(ctx context.Context, actor, workspaceID, key, templateID, templateVersion string, snapshot json.RawMessage, expectedPresence string) (Draft, error) {
+	return s.writeDraft(ctx, actor, workspaceID, "", key, "create", 0, templateID, templateVersion, snapshot, expectedPresence)
+}
+
+// SaveDraft replaces the editable snapshot only when expectedRevision is current.
+func (s *Store) SaveDraft(ctx context.Context, actor, workspaceID, draftID, key string, expectedRevision int, templateID, templateVersion string, snapshot json.RawMessage) (Draft, error) {
+	return s.writeDraft(ctx, actor, workspaceID, draftID, key, "save", expectedRevision, templateID, templateVersion, snapshot, "")
+}
+
+func (s *Store) writeDraft(ctx context.Context, actor, workspaceID, draftID, key, op string, expected int, templateID, templateVersion string, snapshot json.RawMessage, expectedPresence string) (Draft, error) {
+	db, err := s.draftDB(ctx, actor, workspaceID)
+	if err != nil {
+		return Draft{}, err
+	}
+	defer db.Close()
+	request, err := json.Marshal(struct {
+		DraftID         string `json:"draft_id"`
+		Expected        int    `json:"expected"`
+		TemplateID      string `json:"template_id"`
+		TemplateVersion string `json:"template_version"`
+		Snapshot        []byte `json:"snapshot"`
+	}{draftID, expected, templateID, templateVersion, []byte(snapshot)})
+	if err != nil {
+		return Draft{}, err
+	}
+	requestHash := digest(request)
+	if op == "create" {
+		requestHash = createRequestHash(request, expectedPresence)
+	}
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return Draft{}, err
+	}
+	defer tx.Rollback()
+	// Acquiring the write lock before checking the receipt serializes competing writers.
+	if _, err = tx.ExecContext(ctx, `UPDATE drafts SET state=state WHERE 0`); err != nil {
+		return Draft{}, err
+	}
+	if err = checkAuditChain(ctx, tx, workspaceID); err != nil {
+		return Draft{}, err
+	}
+	var storedHash string
+	var response []byte
+	var storedID string
+	var storedRevision int
+	err = tx.QueryRowContext(ctx, `SELECT request_hash,response,draft_id,revision FROM draft_requests WHERE actor=? AND operation=? AND request_key=?`, actor, op, key).Scan(&storedHash, &response, &storedID, &storedRevision)
+	if err == nil {
+		stored, readErr := readDraft(ctx, tx, storedID, storedRevision)
+		if readErr != nil {
+			return Draft{}, ErrUnavailable
+		}
+		legacyHash := digest(request)
+		if storedHash != requestHash && !(op == "create" && storedHash == legacyHash) {
+			originalID, originalExpected := "", 0
+			if op == "save" {
+				originalID, originalExpected = storedID, storedRevision-1
+			}
+			original, marshalErr := json.Marshal(struct {
+				DraftID         string `json:"draft_id"`
+				Expected        int    `json:"expected"`
+				TemplateID      string `json:"template_id"`
+				TemplateVersion string `json:"template_version"`
+				Snapshot        []byte `json:"snapshot"`
+			}{originalID, originalExpected, stored.TemplateID, stored.TemplateVersion, []byte(stored.Snapshot)})
+			originalHash := digest(original)
+			if strings.HasPrefix(storedHash, "v3:") {
+				originalHash = createRequestHash(original, expectedPresence)
+			}
+			if marshalErr != nil || storedHash != originalHash ||
+				draftID != originalID || expected != originalExpected ||
+				templateID != stored.TemplateID || templateVersion != stored.TemplateVersion ||
+				!sameDraftSnapshot(snapshot, stored.Snapshot) {
+				return Draft{}, ErrConflict
+			}
+		}
+		var result Draft
+		if err = json.Unmarshal(response, &result); err != nil {
+			return Draft{}, ErrUnavailable
+		}
+		return result, nil
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return Draft{}, err
+	}
+	var object map[string]json.RawMessage
+	if actor == "" || key == "" {
+		return Draft{}, &inception.Invalid{Field: "idempotency_key", Message: "actor and idempotency key required"}
+	}
+	if op == "save" && (draftID == "" || expected < 1) {
+		return Draft{}, &inception.Invalid{Field: "expected_revision", Message: "draft and positive expected revision required"}
+	}
+	if json.Unmarshal(snapshot, &object) != nil || object == nil {
+		return Draft{}, &inception.Invalid{Field: "snapshot", Message: "must be a JSON object"}
+	}
+	if templateID != "PRISMA_SLR" {
+		return Draft{}, &inception.Invalid{Field: "template_id", Message: "unsupported draft template"}
+	}
+	if templateVersion != "1" {
+		return Draft{}, &inception.Invalid{Field: "template_version", Message: "unsupported draft template version"}
+	}
+	if err := inception.ValidateDraftSnapshot(snapshot); err != nil {
+		return Draft{}, err
+	}
+	var previous []byte
+	if op == "create" {
+		draftID, err = newID("DRF-")
+		if err != nil {
+			return Draft{}, err
+		}
+		_, err = tx.ExecContext(ctx, `INSERT INTO drafts(id,current_revision,state) VALUES(?,1,'draft')`, draftID)
+	} else {
+		var current int
+		var state string
+		var oldTemplate, oldVersion string
+		var previousDigest string
+		err = tx.QueryRowContext(ctx, `SELECT d.current_revision,d.state,r.template_id,r.template_version,r.snapshot,r.digest FROM drafts d JOIN draft_revisions r ON r.draft_id=d.id AND r.revision=d.current_revision WHERE d.id=?`, draftID).Scan(&current, &state, &oldTemplate, &oldVersion, &previous, &previousDigest)
+		if errors.Is(err, sql.ErrNoRows) {
+			return Draft{}, ErrNotFound
+		}
+		if err != nil {
+			return Draft{}, err
+		}
+		if digest(previous) != previousDigest {
+			return Draft{}, ErrUnavailable
+		}
+		if current != expected || state != "draft" {
+			return Draft{}, &StaleDraftError{CurrentRevision: current}
+		}
+		if oldTemplate != templateID {
+			return Draft{}, &inception.Invalid{Field: "template_id", Message: "draft template is pinned"}
+		}
+		if oldVersion != templateVersion {
+			return Draft{}, &inception.Invalid{Field: "template_version", Message: "draft template version is pinned"}
+		}
+		_, err = tx.ExecContext(ctx, `UPDATE drafts SET current_revision=? WHERE id=?`, expected+1, draftID)
+	}
+	if err != nil {
+		return Draft{}, err
+	}
+	revision := expected + 1
+	if _, err = tx.ExecContext(ctx, `INSERT INTO draft_revisions VALUES(?,?,?,?,?,?)`, draftID, revision, templateID, templateVersion, []byte(snapshot), digest(snapshot)); err != nil {
+		return Draft{}, err
+	}
+	if err = appendDraftAudit(ctx, tx, workspaceID, actor, draftID, op, revision, digest(snapshot), changedFields(previous, object)); err != nil {
+		return Draft{}, err
+	}
+	result := Draft{draftID, revision, templateID, templateVersion, append(json.RawMessage(nil), snapshot...), digest(snapshot), "draft"}
+	response, err = json.Marshal(result)
+	if err != nil {
+		return Draft{}, err
+	}
+	if _, err = tx.ExecContext(ctx, `INSERT INTO draft_requests VALUES(?,?,?,?,?,?,?)`, actor, op, key, requestHash, draftID, revision, response); err != nil {
+		return Draft{}, err
+	}
+	if err = tx.Commit(); err != nil {
+		return Draft{}, err
+	}
+	return result, nil
+}
+
+func createRequestHash(request []byte, expectedPresence string) string {
+	envelope, _ := json.Marshal(struct {
+		Request          []byte `json:"request"`
+		ExpectedPresence string `json:"expected_presence"`
+	}{request, expectedPresence})
+	return "v3:" + digest(envelope)
+}
+
+func sameDraftSnapshot(a, b []byte) bool {
+	if inception.ValidateDraftSnapshot(a) != nil || inception.ValidateDraftSnapshot(b) != nil {
+		return false
+	}
+	var left, right any
+	for i, raw := range [][]byte{a, b} {
+		decoder := json.NewDecoder(bytes.NewReader(raw))
+		decoder.UseNumber()
+		if i == 0 {
+			if decoder.Decode(&left) != nil {
+				return false
+			}
+		} else if decoder.Decode(&right) != nil {
+			return false
+		}
+	}
+	leftJSON, leftErr := json.Marshal(left)
+	rightJSON, rightErr := json.Marshal(right)
+	return leftErr == nil && rightErr == nil && bytes.Equal(leftJSON, rightJSON)
+}
+
+func (s *Store) GetDraft(ctx context.Context, actor, workspaceID, draftID string) (Draft, error) {
+	db, err := s.draftDB(ctx, actor, workspaceID)
+	if err != nil {
+		return Draft{}, err
+	}
+	defer db.Close()
+	return readDraft(ctx, db, draftID, 0)
+}
+
+func (s *Store) ListDrafts(ctx context.Context, actor, workspaceID string) ([]Draft, error) {
+	views, err := s.ListDraftViews(ctx, actor, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]Draft, 0, len(views))
+	for _, view := range views {
+		result = append(result, view.Draft)
+	}
+	return result, nil
+}
+
+func (s *Store) GetDraftView(ctx context.Context, actor, workspaceID, draftID string) (DraftView, error) {
+	db, err := s.draftDB(ctx, actor, workspaceID)
+	if err != nil {
+		return DraftView{}, err
+	}
+	defer db.Close()
+	var view DraftView
+	err = db.QueryRowContext(ctx, `SELECT d.id,d.current_revision,r.template_id,r.template_version,r.snapshot,r.digest,d.state,COALESCE(v.id,'') FROM drafts d JOIN draft_revisions r ON r.draft_id=d.id AND r.revision=d.current_revision LEFT JOIN reviews v ON v.draft_id=d.id AND d.state='confirmed' WHERE d.id=?`, draftID).Scan(&view.ID, &view.Revision, &view.TemplateID, &view.TemplateVersion, &view.Snapshot, &view.Digest, &view.State, &view.ReviewID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return DraftView{}, ErrNotFound
+	}
+	if err == nil && digest(view.Snapshot) != view.Digest {
+		return DraftView{}, ErrUnavailable
+	}
+	return view, err
+}
+
+func (s *Store) ListDraftViews(ctx context.Context, actor, workspaceID string) ([]DraftView, error) {
+	db, err := s.draftDB(ctx, actor, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer db.Close()
+	rows, err := db.QueryContext(ctx, `SELECT d.id,d.current_revision,r.template_id,r.template_version,r.snapshot,r.digest,d.state,COALESCE(v.id,'') FROM drafts d JOIN draft_revisions r ON r.draft_id=d.id AND r.revision=d.current_revision LEFT JOIN reviews v ON v.draft_id=d.id AND d.state='confirmed' ORDER BY d.id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	result := []DraftView{}
+	for rows.Next() {
+		var d DraftView
+		if err = rows.Scan(&d.ID, &d.Revision, &d.TemplateID, &d.TemplateVersion, &d.Snapshot, &d.Digest, &d.State, &d.ReviewID); err != nil {
+			return nil, err
+		}
+		if digest(d.Snapshot) != d.Digest {
+			return nil, ErrUnavailable
+		}
+		result = append(result, d)
+	}
+	return result, rows.Err()
+}
+
+func readDraft(ctx context.Context, db queryRow, id string, revision int) (Draft, error) {
+	var d Draft
+	err := db.QueryRowContext(ctx, `SELECT d.id,r.revision,r.template_id,r.template_version,r.snapshot,r.digest,d.state FROM drafts d JOIN draft_revisions r ON r.draft_id=d.id AND r.revision=CASE WHEN ?=0 THEN d.current_revision ELSE ? END WHERE d.id=?`, revision, revision, id).Scan(&d.ID, &d.Revision, &d.TemplateID, &d.TemplateVersion, &d.Snapshot, &d.Digest, &d.State)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Draft{}, ErrNotFound
+	}
+	if err == nil && digest(d.Snapshot) != d.Digest {
+		return Draft{}, ErrUnavailable
+	}
+	return d, err
+}
+
+func digest(raw []byte) string {
+	hash := sha256.Sum256(raw)
+	return hex.EncodeToString(hash[:])
+}
+
+func changedFields(previous []byte, current map[string]json.RawMessage) []string {
+	old := map[string]json.RawMessage{}
+	_ = json.Unmarshal(previous, &old)
+	oldIntent := map[string]json.RawMessage{}
+	newIntent := map[string]json.RawMessage{}
+	_ = json.Unmarshal(old["intent"], &oldIntent)
+	_ = json.Unmarshal(current["intent"], &newIntent)
+	keys := map[string]bool{}
+	for key := range oldIntent {
+		keys[key] = true
+	}
+	for key := range newIntent {
+		keys[key] = true
+	}
+	changed := []string{}
+	for key := range keys {
+		if !bytes.Equal(oldIntent[key], newIntent[key]) {
+			changed = append(changed, "intent."+key)
+		}
+	}
+	if !bytes.Equal(old["field_origins"], current["field_origins"]) {
+		changed = append(changed, "field_origins")
+	}
+	sort.Strings(changed)
+	return changed
+}
+
+func appendDraftAudit(ctx context.Context, tx *sql.Tx, workspaceID, actor, draftID, action string, revision int, revisionDigest string, fields []string) error {
+	var sequence int
+	var previous string
+	if err := tx.QueryRowContext(ctx, `SELECT sequence,event_hash FROM audit_events ORDER BY sequence DESC LIMIT 1`).Scan(&sequence, &previous); err != nil {
+		return err
+	}
+	eventID, err := newID("EVT-")
+	if err != nil {
+		return err
+	}
+	operationID, err := newID("OP-")
+	if err != nil {
+		return err
+	}
+	event := map[string]any{"action": action, "actor_id": actor, "actor_kind": "local", "event_id": eventID, "object_id": draftID, "object_kind": "draft", "operation_id": operationID, "payload": map[string]any{"revision": revision, "revision_digest": revisionDigest, "changed_fields": fields}, "payload_version": 1, "previous_hash": previous, "sequence": sequence + 1, "timestamp": time.Now().UTC().Format(time.RFC3339Nano), "workspace_id": workspaceID}
+	raw, err := canonicalCreationJSON(event)
+	if err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, `INSERT INTO audit_events(sequence,event_id,encoding,envelope,event_hash) VALUES(?,?,'contract-v1',?,?)`, sequence+1, eventID, raw, digest(raw))
+	return err
+}
+
+func checkAuditChain(ctx context.Context, tx *sql.Tx, workspaceID string) error {
+	_, err := VerifyAuditSnapshot(ctx, tx, workspaceID)
+	return err
+}
