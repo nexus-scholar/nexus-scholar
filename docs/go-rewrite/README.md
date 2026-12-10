@@ -5,6 +5,10 @@
 ## Where to start
 
 - [Architecture and staged build](architecture.md): module boundaries, interoperability rules, sequencing, and release gates.
+- [First-release production specification](production/README.md): workspaces, audit trail, Inception, protocol, settings, and AI assistance.
+- [First review wireframes](first-review-ux.md): workspace list, saved drafts, protocol preview, Genesis confirmation, and review overview.
+- [Legacy UI analysis](legacy-ui-analysis.md) and [interactive Review Desk](nexus-scholar-review-desk.html): original Nexus brand applied to the draft, protocol and review workflow.
+- [Inception field map](inception-field-map.md): legacy tab inputs, generated information, and proposed destinations in the Review Desk.
 - [Feature and runtime catalog](feature-map.md): what goes native, what is optional, and what must not be claimed as already implemented.
 - [Tracked-file and test inventory](python-file-inventory.csv): machine-generated mapping of Python engine, schemas, UI, tests and repo-support assets at the selected revision. [Generator](Generate-Inventory.ps1).
 - [Validation record](validation.md): what was run versus inspected.

@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nexus Scholar · First review prototype</title>
+<style>
+  :root{color-scheme:light;--ink:#172b26;--muted:#53645d;--line:#d7dfd9;--green:#205d48;--pale:#e8f1eb;--paper:#f6f7f2;--white:#fff;--amber:#805414}
+  *{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif}
+  button,input,textarea,select{font:inherit} button{cursor:pointer} button:disabled{cursor:default}
+  :focus-visible{outline:3px solid #a56221;outline-offset:3px}
+  .shell{max-width:1200px;margin:auto;padding:0 28px}
+  header{background:#17372c;color:white} header .shell{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:65px}
+  .brand{font-size:17px;font-weight:700}.mark{display:inline-grid;place-items:center;width:30px;height:30px;border:1px solid #99b8a8;border-radius:8px;margin-inline-end:9px}
+  .prototype{color:#d7e8db;font-size:13px} .nav{padding-block:16px;border-bottom:1px solid var(--line)}
+  .nav button,.link{border:0;padding:0;background:none;color:var(--green);font-weight:650;text-decoration:underline;text-underline-offset:3px}
+  main{padding-block:32px 60px}.page-head{display:flex;justify-content:space-between;align-items:end;gap:18px;margin-bottom:25px}
+  h1,h2,h3,p{margin:0} h1,h2{font-family:Georgia,serif;font-weight:normal;line-height:1.13} h1{font-size:clamp(34px,5vw,54px);letter-spacing:-.035em} h2{font-size:26px} h3{font-size:16px}
+  .desc{margin-top:8px;color:var(--muted)} .layout{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:22px;align-items:start}
+  .stack{display:grid;gap:16px}.card{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:22px;min-width:0}
+  .hint{background:var(--pale);border-color:#c5dbce}.row,.actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.spread{justify-content:space-between}
+  .btn{display:inline-block;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink);padding:9px 14px;font-weight:650}
+  .btn:hover{border-color:var(--green)} .primary{background:var(--green);border-color:var(--green);color:white}.primary:hover{background:#174c39}
+  .pill{display:inline-block;background:var(--pale);color:#25523f;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700}
+  .draft{background:#f8eddc;color:var(--amber)} .small{font-size:13px;color:var(--muted)}.entry{padding-block:13px;border-top:1px solid var(--line)}
+  .entry:last-child{padding-bottom:0}.entry strong,p,dd{overflow-wrap:anywhere}.workspace{margin-bottom:12px}
+  label,.label{display:block;font-weight:650} input:not([type=radio],[type=checkbox]),textarea,select{width:100%;border:1px solid #aebdb4;border-radius:7px;background:white;color:var(--ink);padding:9px;margin-top:5px}
+  textarea{resize:vertical;min-height:68px}.form-grid,.templates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .templates{grid-template-columns:repeat(3,minmax(0,1fr))}.choice{padding:13px;border:1px solid var(--line);border-radius:9px;font-weight:400;cursor:pointer}
+  .choice:has(:checked){border-color:var(--green);background:var(--pale)} .choice span{display:block;margin-top:5px}
+  input[type=radio],input[type=checkbox]{accent-color:var(--green)} fieldset{margin:0;padding:0;border:0;min-width:0} legend{padding:0;margin-bottom:10px}
+  details summary{cursor:pointer;font-weight:700} details[open] summary{margin-bottom:14px}
+  dl{margin:0} dt{font-weight:700;margin-top:12px} dd{margin:2px 0 0;color:var(--muted);white-space:pre-wrap}
+  ol{padding-inline-start:25px;margin-bottom:0} li{padding-block:4px}
+  dialog{max-width:min(92vw,500px);border:1px solid var(--line);border-radius:14px;padding:24px;color:var(--ink)} dialog::backdrop{background:#12231cb3}
+  .error{color:#972c24;font-weight:650}.warn{background:#fdf4e6;border-color:#ecd3aa}
+  @media(max-width:760px){.shell{padding-inline:16px}.layout{grid-template-columns:1fr}.page-head{align-items:start;flex-direction:column}.card{padding:16px}main{padding-top:22px}}
+  @media(max-width:480px){.form-grid,.templates{grid-template-columns:1fr}.prototype{font-size:11px}}
+</style>
+</head>
+<body>
+<header><div class="shell"><div class="brand"><span class="mark" aria-hidden="true">N</span>Nexus Scholar</div><span class="prototype">Interactive prototype</span></div></header>
+<div class="nav"><div class="shell"><button id="home">Workspaces</button><span id="crumb"></span></div></div>
+<main class="shell" id="screen"></main>
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+<noscript>This interactive wireframe requires JavaScript.</noscript>
+<script>
+'use strict';
+const templates = {
+  systematic: {label:'Systematic', purpose:'Answer a focused question with a reproducible search.', example:'How does band shift affect weed segmentation?', screening:'Title and abstract, then full text', checks:'Funding, conflicts of interest and reproducibility'},
+  scoping: {label:'Scoping', purpose:'Map evidence, concepts and gaps.', example:'Which sensor faults have been studied?', screening:'Title and abstract, then full text', checks:'Funding, conflicts of interest and reproducibility'},
+  rapid: {label:'Rapid', purpose:'Answer a focused question within explicit limits.', example:'What recent studies report missing-band robustness?', screening:'Single screening stage', checks:'No required funding, conflict-of-interest or reproducibility checks'}
+};
+const sample = {template:'systematic', title:'Sensor faults in UAV weed segmentation', question:'How do missing bands and band misregistration affect UAV weed segmentation?', scope:'Multispectral imagery in agricultural fields.', include:'Experiments with at least one explicit band failure.', exclude:'Studies without a segmentation evaluation.', workspace:'Precision agriculture'};
+const key = 'nexus-first-review-prototype-v1';
+const initial = {draft:null, reviews:[]};
+let store = initial;
+try { store = JSON.parse(localStorage.getItem(key)) || initial; } catch {}
+let draft, preview, active;
+const screen = document.querySelector('#screen');
+const dialog = document.querySelector('#dialog');
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const blank = () => ({template:'systematic',title:'',question:'',scope:'',include:'',exclude:'',workspace:'',databases:'',start:'',end:'',languages:'',screening:'',extraction:''});
+const destination = d => d.workspace || d.title || 'New workspace';
+const template = d => templates[d.template];
+function persist() {
+  try { localStorage.setItem(key, JSON.stringify(store)); return true; } catch { return false; }
+}
+function show(crumb, title, subtitle, content, action = '') {
+  document.querySelector('#crumb').textContent = crumb ? '  /  ' + crumb : '';
+  screen.innerHTML = '<div class="page-head"><div><h1 tabindex="-1">'+esc(title)+'</h1><p class="desc">'+esc(subtitle)+'</p></div>'+action+'</div>'+content;
+  screen.querySelector('h1').focus();
+  window.scrollTo(0,0);
+}
+function by(id, handler) { document.getElementById(id).addEventListener('click', handler); }
+function modal(title, body) {
+  dialog.innerHTML = '<h2 id="dialog-title">'+esc(title)+'</h2>'+body;
+  dialog.showModal();
+  by('close-dialog', () => dialog.close());
+}
+function workspaces(message = '') {
+  show('', 'Workspaces', 'Start a review or pick up where you left off.', '<div class="layout"><section class="stack"><label>Search workspaces and reviews<input id="search" type="search" placeholder="Search by name"></label><div id="items" class="stack"></div></section><aside class="card hint stack"><h2>Try the first review flow</h2><p>Start with your own question or use a sample from precision agriculture.</p><div><button id="sample" class="btn">Use sample review</button></div><p class="small">This demo uses browser storage where available. It works without an account or a server.</p><p role="status">'+esc(message)+'</p></aside></div>', '<button id="new" class="btn primary">+ New review</button>');
+  const entries = [{...sample, example:true}, ...store.reviews, ...(store.draft ? [{...store.draft, isDraft:true}] : [])];
+  const search = document.querySelector('#search');
+  function list() {
+    const groups = new Map();
+    entries.forEach((d,i) => {
+      if (!(destination(d)+' '+d.title).toLowerCase().includes(search.value.toLowerCase().trim())) return;
+      const name = destination(d);
+      if (!groups.has(name)) groups.set(name,[]);
+      groups.get(name).push({d,i});
+    });
+    document.querySelector('#items').innerHTML = [...groups].map(([name,rows]) => '<section class="card"><div class="row spread workspace"><h2>'+esc(name)+'</h2><span class="pill">Local only</span></div>'+rows.map(({d,i}) => '<div class="entry row spread"><div><strong>'+esc(d.title || 'Untitled review')+'</strong><p class="small">'+template(d).label+' · '+(d.example ? 'Sample review' : esc(d.updated))+'</p></div><div class="row"><span class="pill '+(d.isDraft ? 'draft' : '')+'">'+(d.isDraft ? 'Draft' : 'Protocol ready')+'</span><button class="btn" data-entry="'+i+'">'+(d.isDraft ? 'Resume draft' : 'Open review')+'</button></div></div>').join('')+'</section>').join('') || '<p class="card">No matching workspaces.</p>';
+    document.querySelectorAll('[data-entry]').forEach(button => button.onclick = () => {
+      const item = entries[Number(button.dataset.entry)];
+      if (item.isDraft) { draft = {...item}; edit(); } else { active = {...item}; overview(); }
+    });
+  }
+  search.oninput = list;
+  list();
+  by('new', () => { draft = blank(); edit(); });
+  by('sample', () => { draft = {...blank(), ...sample, databases:'Scopus, Web of Science',start:'2018', languages:'English'}; edit(); });
+}
+const field = (name, label, area=false, required=false) => '<label>'+label+(required ? ' *' : '')+(area ? '<textarea name="'+name+'"'+(required?' required':'')+'>'+esc(draft[name])+'</textarea>' : '<input name="'+name+'" value="'+esc(draft[name])+'"'+(required?' required':'')+'>')+'</label>';
+function edit() {
+  const workspaceOptions = [...new Set([sample.workspace,...store.reviews.map(destination)])];
+  const choices = Object.entries(templates).map(([id,t]) => '<label class="choice"><input type="radio" name="template" value="'+id+'" '+(draft.template===id?'checked':'')+'> <strong>'+t.label+'</strong><span>'+t.purpose+'</span><span class="small">'+t.example+'</span></label>').join('');
+  show('New review','New review','Define the question and the rules you will use to select studies.',
+    '<form id="draft-form" class="layout"><div class="stack"><section class="card"><fieldset><legend class="label">Review type</legend><div class="templates">'+choices+'</div></fieldset><p class="small" id="template-note" role="status"></p></section>'+
+    '<section class="card stack"><h2>Review basics</h2>'+field('title','Review title',false,true)+field('question','Research question',true,true)+field('scope','Scope',true,true)+
+    '<label>Destination workspace<select name="workspace"><option value="">New workspace named after the review</option>'+workspaceOptions.map(w=>'<option value="'+esc(w)+'"'+(draft.workspace===w?' selected':'')+'>'+esc(w)+'</option>').join('')+'</select></label></section>'+
+    '<section class="card stack"><h2>Eligibility</h2>'+field('include','Include studies that…',true,true)+field('exclude','Exclude studies that…',true,true)+'</section>'+
+    '<details class="card"><summary>Advanced settings</summary><div class="form-grid">'+field('databases','Databases')+field('languages','Languages')+field('start','From year')+field('end','Through year')+
+    '<label>Screening stages<select name="screening"><option value="">Use template default</option><option'+(draft.screening==='Title and abstract, then full text'?' selected':'')+'>Title and abstract, then full text</option><option'+(draft.screening==='Single screening stage'?' selected':'')+'>Single screening stage</option></select></label>'+field('extraction','Extraction fields')+'</div></details>'+
+    '<p id="form-error" class="error" tabindex="-1" role="alert" hidden></p><div class="actions"><button id="save" type="button" class="btn">Save draft and exit</button><button class="btn primary">Preview protocol</button></div></div>'+
+    '<aside class="card hint stack"><h2>Your draft</h2><p>Fields marked * are needed for preview. You can save a draft at any point.</p><p class="small" id="save-state" role="status">'+(draft.updated?'Draft opened from this browser.':'Unsaved draft')+'</p></aside></form>');
+  const form = document.querySelector('#draft-form');
+  function collect() { return Object.fromEntries([...new FormData(form)].map(([k,v])=>[k,v.trim()])); }
+  form.oninput = () => { document.querySelector('#save-state').textContent = 'Unsaved changes'; };
+  form.onchange = e => {
+    if (e.target.name === 'template') document.querySelector('#template-note').textContent = 'Template defaults changed. Your question, eligibility and explicit overrides are kept.';
+  };
+  by('save', () => {
+    if (store.draft && !draft.isDraft && !confirm('Replace the saved prototype draft with this one?')) return;
+    draft = {...collect(),isDraft:true,updated:new Date().toLocaleDateString()};
+    store.draft = draft;
+    workspaces(persist() ? 'Draft saved in this browser.' : 'Draft kept for this session. Browser storage is unavailable.');
+  });
+  form.onsubmit = e => {
+    e.preventDefault();
+    draft = {...draft,...collect()};
+    const required = ['title','question','scope','include','exclude'];
+    const years = [draft.start,draft.end].filter(Boolean);
+    const message = required.some(k=>!draft[k]) ? 'Complete the required fields before previewing.' :
+      years.some(y=>!/^\d{4}$/.test(y)) || (draft.start && draft.end && draft.start > draft.end) ? 'Enter valid four-digit years in chronological order.' : '';
+    if (message) {
+      const error = document.querySelector('#form-error'); error.textContent=message; error.hidden=false; error.focus(); return;
+    }
+    preview = {...draft}; reviewPreview();
+  };
+}
+function protocol(d) {
+  const rows = [
+    ['Research question',d.question],['Scope',d.scope],['Include studies that…',d.include],['Exclude studies that…',d.exclude],
+    ['Databases',d.databases || 'None selected'],['Date range',d.start || d.end ? (d.start || 'Any start')+' to '+(d.end || 'Any end') : 'No date restriction'],
+    ['Languages',d.languages || 'No language restriction'],['Screening',d.screening || template(d).screening],['Verification',template(d).checks],['Extraction fields',d.extraction || 'Template defaults']
+  ];
+  return '<dl>'+rows.map(([label,value])=>'<dt>'+label+'</dt><dd>'+esc(value)+'</dd>').join('')+'</dl>';
+}
+function reviewPreview() {
+  const rapid = preview.template === 'rapid';
+  show('Protocol preview','Protocol preview','Check the effective rules before creating the review.',
+    '<div class="layout"><div class="stack"><section class="card"><h2>'+esc(preview.title)+'</h2>'+protocol(preview)+'</section>'+
+    (rapid ? '<section class="card warn stack"><h2>Rapid review shortcuts</h2><p>'+esc(preview.screening || templates.rapid.screening)+'. '+templates.rapid.checks+'.</p><label>Why are these limits appropriate?<textarea id="rationale">'+esc(preview.rationale)+'</textarea></label><label><input id="ack" type="checkbox" '+(preview.rationale?'checked':'')+'> I acknowledge these limits.</label><p id="rapid-error" class="error" tabindex="-1" hidden></p></section>' : '')+
+    '<div class="actions"><button id="edit" class="btn">Edit draft</button><button id="create" class="btn primary">Create review</button></div></div>'+
+    '<aside class="card hint stack"><h2>Review setup</h2><dl><dt>Workspace</dt><dd>'+esc(destination(preview))+'</dd><dt>Template</dt><dd>'+template(preview).label+' · v1</dd><dt>Storage</dt><dd>Local only</dd></dl></aside></div>');
+  by('edit', edit);
+  by('create', () => {
+    if (rapid) {
+      const why = document.querySelector('#rationale').value.trim();
+      if (!why || !document.querySelector('#ack').checked) {
+        const error = document.querySelector('#rapid-error');
+        error.textContent = 'Add a rationale and acknowledge the shortcuts.'; error.hidden = false; error.focus(); return;
+      }
+      preview.rationale = why;
+    }
+    modal('Confirm review creation','<p class="desc">Save protocol version 1 for <strong>'+esc(preview.title)+'</strong> in <strong>'+esc(destination(preview))+'</strong>.</p><div class="actions" style="margin-top:18px"><button id="close-dialog" class="btn" autofocus>Cancel</button><button id="confirm" class="btn primary">Confirm and open review</button></div>');
+    by('confirm', () => {
+      active = {...preview,isDraft:false,updated:new Date().toLocaleDateString()};
+      if (draft.isDraft) store.draft = null;
+      store.reviews.push(active);
+      active.sessionOnly = !persist();
+      dialog.close(); overview();
+    });
+  });
+}
+function overview() {
+  show('Review overview',active.title,template(active).label+' · '+destination(active),
+    '<div class="layout"><div class="stack"><section class="card hint stack"><span><span class="pill">'+(active.sessionOnly?'Session only':'Local only')+'</span></span><h2>Your protocol is ready</h2><p>Start the sources stage by importing citation records.</p><div class="actions"><button id="sources" class="btn primary">Import sources</button><button id="protocol" class="btn">View protocol</button></div></section>'+
+    '<section class="card"><h2>Review progress</h2><ol><li><strong>Protocol</strong> · Finalized v1</li><li><strong>Sources</strong> · Ready to start</li><li>Screening · Waiting for sources</li><li>Evidence · Waiting for screening</li><li>Export · Waiting for evidence</li></ol></section></div>'+
+    '<aside class="card stack"><h2>Review history</h2><p class="small">See when the review and protocol were created.</p><div><button class="btn" id="audit">Audit trail</button></div></aside></div>');
+  const close = '<div class="actions" style="margin-top:18px"><button id="close-dialog" class="btn">Close</button></div>';
+  by('protocol', () => modal('Finalized protocol · v1',protocol(active)+(active.rationale?'<p class="desc"><strong>Rapid review rationale</strong><br>'+esc(active.rationale)+'</p>':'')+close));
+  by('audit', () => modal('Audit trail','<p class="desc">Review created and protocol v1 finalized · '+esc(active.updated || 'Sample event')+'</p>'+close));
+  by('sources', () => modal('Import sources','<p class="desc">The sources stage will accept citation files such as RIS. File import is outside this prototype.</p>'+close));
+}
+by('home', () => workspaces());
+workspaces();
+</script>
+</body>
+</html>
