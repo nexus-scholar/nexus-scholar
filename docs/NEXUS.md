@@ -1,5 +1,7 @@
 # Nexus Scholar · Laravel Go (local)
 
+The primary entry point is now the local research app: run `go run .` from the repository root to open it, or `go run . research:serve` to bind `127.0.0.1:18749` and print a one-time launch URL. The runbook below describes the legacy demo surface, which remains available through `serve` and the `nexus.ps1` scripts.
+
 A fresh checkout of the official Laravel Go starter (v0.2.0, c4f6c76), with the Nexus functionality ported from commit 76f376a into the `nexus/` package. The original project is not a runtime dependency. No existing SQLite state, app keys, or live research data were imported.
 
 ## Windows quick start
