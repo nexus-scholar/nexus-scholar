@@ -34,6 +34,6 @@ if ($Action -eq 'init') {
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
     & .\nexus-app.exe db:seed --force
 } else {
-    & .\nexus-app.exe
+    & .\nexus-app.exe serve
 }
 exit $LASTEXITCODE

@@ -35,7 +35,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Synthetic test account seeding failed.' }
 $ErrorActionPreference = 'Stop'
 $stdout = Join-Path $testState 'server.log'
 $stderr = Join-Path $testState 'server-error.log'
-$process = Start-Process -FilePath (Join-Path $PSScriptRoot 'nexus-app.exe') -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+$process = Start-Process -FilePath (Join-Path $PSScriptRoot 'nexus-app.exe') -ArgumentList 'serve' -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr
 try {
     $ready = $false
     for ($attempt = 0; $attempt -lt 80; $attempt++) {

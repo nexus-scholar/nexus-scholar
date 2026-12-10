@@ -3,7 +3,7 @@
     "type": "module",
     "scripts": {
         "dev": "concurrently --kill-others --names server,queue,vite --prefix-colors blue,green,magenta \"npm run dev:server\" \"npm run dev:queue\" \"npm run dev:vite\"",
-        "dev:server": "go run github.com/air-verse/air@v1.67.4",
+        "dev:server": "go run github.com/air-verse/air@v1.67.4 -build.args_bin serve",
         "dev:queue": "go run github.com/air-verse/air@v1.67.4 -tmp_dir storage/framework/air-queue -build.args_bin queue:work",
         "dev:vite": "vp dev",
         "build": "vp build",
