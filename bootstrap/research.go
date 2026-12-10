@@ -17,7 +17,7 @@ import (
 func ResearchOptions(boundary *localauth.Boundary, store *workspace.Store) laravel.Options {
 	options := Options()
 	options.Routes = laravel.Routes{Web: func(router *routing.Router, cfg *config.Config) {
-		routes.Web(router, cfg)
+		routes.ResearchWeb(router, cfg)
 		routes.Research(router, boundary, store)
 	}, API: routes.API, Channels: routes.Channels, Health: "/up"}
 	options.Configure = func(cfg *config.Config, _ *config.Env) {

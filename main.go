@@ -17,16 +17,25 @@ import (
 
 func main() {
 	if len(os.Args) > 1 {
+		if os.Args[1] == "research:serve" {
+			if err := launch(false); err != nil {
+				fmt.Fprintln(os.Stderr, "Nexus research server failed:", err)
+				os.Exit(1)
+			}
+			return
+		}
 		laravel.Run(bootstrap.Options())
 		return
 	}
-	if err := launch(); err != nil {
+	if err := launch(true); err != nil {
 		fmt.Fprintln(os.Stderr, "Nexus launch failed:", err)
 		os.Exit(1)
 	}
 }
 
-func launch() error {
+// launch runs the research app. Without a browser it binds NEXUS_RESEARCH_PORT
+// (default 18749) and prints a one-time launch URL instead.
+func launch(open bool) error {
 	dir, err := os.UserConfigDir()
 	if err != nil {
 		return err
@@ -52,9 +61,17 @@ func launch() error {
 			_ = app.Close()
 		}
 	}()
-	return localauth.Serve(ctx, actor, func(boundary *localauth.Boundary) (http.Handler, error) {
+	handler := func(boundary *localauth.Boundary) (http.Handler, error) {
 		var err error
 		app, err = laravel.New(bootstrap.ResearchOptions(boundary, store))
 		return app, err
-	})
+	}
+	if open {
+		return localauth.Serve(ctx, actor, handler)
+	}
+	port := os.Getenv("NEXUS_RESEARCH_PORT")
+	if port == "" {
+		port = "18749"
+	}
+	return localauth.ServeLocal(ctx, "127.0.0.1:"+port, actor, handler)
 }
