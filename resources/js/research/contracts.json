@@ -1,0 +1,166 @@
+{
+  "confirmation": {
+    "workspace_id": "WSP-0123456789abcdef0123456789abcdef",
+    "receipt_id": "RCT-0123456789abcdef0123456789abcdef",
+    "review_id": "REV-0123456789abcdef0123456789abcdef",
+    "protocol_version": 1,
+    "encoding_profile": "nexus-native-protocol-v1",
+    "fingerprint": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "draft_id": "DRF-0123456789abcdef0123456789abcdef",
+    "draft_revision": 2,
+    "draft_digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "preview_id": "PRV-0123456789abcdef0123456789abcdef",
+    "actor_id": "ACT-0123456789abcdef0123456789abcdef",
+    "acknowledgments": [
+      "IMMUTABLE_PROTOCOL_V1"
+    ],
+    "event_id": "EVT-0123456789abcdef0123456789abcdef"
+  },
+  "draft": {
+    "id": "DRF-0123456789abcdef0123456789abcdef",
+    "revision": 2,
+    "template_id": "PRISMA_SLR",
+    "template_version": "1",
+    "snapshot": {
+      "intent": {
+        "title": "Synthetic review",
+        "research_questions": [
+          {
+            "row_id": "q-1",
+            "text": "Question?"
+          }
+        ]
+      },
+      "field_origins": {
+        "title": "researcher"
+      }
+    },
+    "digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "state": "draft"
+  },
+  "preview": {
+    "preview_id": "PRV-0123456789abcdef0123456789abcdef",
+    "draft_revision": 2,
+    "template_id": "PRISMA_SLR",
+    "template_version": "1",
+    "compiler_version": "native-v1",
+    "encoding_profile": "nexus-native-protocol-v1",
+    "fingerprint": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "canonical_bytes": "eyJwcm90b2NvbF9pZCI6IlBSTy1leGFtcGxlIn0=",
+    "effective": [
+      {
+        "path": "/search_strategy/language_scope",
+        "value": {
+          "mode": "restricted",
+          "languages": [
+            "en"
+          ]
+        },
+        "origin": "template",
+        "label": "English only · Template default"
+      }
+    ],
+    "search_plan": {
+      "concepts": [
+        {
+          "concept": "weed mapping",
+          "synonyms": [
+            "weed detection"
+          ],
+          "boolean_operator": "OR"
+        }
+      ],
+      "query_summary": "weed mapping OR weed detection"
+    },
+    "question_references": [
+      {
+        "source_row_id": "q-1",
+        "canonical_id": "RQ1"
+      }
+    ],
+    "status": "Planned, not run",
+    "warnings": [],
+    "required_acknowledgments": [
+      "IMMUTABLE_PROTOCOL_V1"
+    ],
+    "expires_at": "2026-12-10T12:30:00Z"
+  },
+  "protocol": {
+    "receipt": {
+      "workspace_id": "WSP-0123456789abcdef0123456789abcdef",
+      "receipt_id": "RCT-0123456789abcdef0123456789abcdef",
+      "review_id": "REV-0123456789abcdef0123456789abcdef",
+      "protocol_version": 1,
+      "encoding_profile": "nexus-native-protocol-v1",
+      "fingerprint": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "draft_id": "DRF-0123456789abcdef0123456789abcdef",
+      "draft_revision": 2,
+      "draft_digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "preview_id": "PRV-0123456789abcdef0123456789abcdef",
+      "actor_id": "ACT-0123456789abcdef0123456789abcdef",
+      "acknowledgments": [
+        "IMMUTABLE_PROTOCOL_V1"
+      ],
+      "event_id": "EVT-0123456789abcdef0123456789abcdef"
+    },
+    "canonical_bytes": "eyJwcm90b2NvbF9pZCI6IlBSTy1leGFtcGxlIn0=",
+    "fingerprint": "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "encoding_profile": "nexus-native-protocol-v1",
+    "status": "Planned, not run"
+  },
+  "restore_inspection": {
+    "restore_id": "OP-0123456789abcdef0123456789abcdef",
+    "workspace_id": "WSP-0123456789abcdef0123456789abcdef",
+    "workspace_name": "Synthetic review",
+    "snapshot_at": "2026-12-10T10:20:30.123456789Z",
+    "schema_version": 3,
+    "created_by_actor": "ACT-0123456789abcdef0123456789abcdef",
+    "previous_owner": "ACT-fedcba9876543210fedcba9876543210",
+    "manifest_digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "package_digest": "1123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "snapshot_digest": "2123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "audit_tail_sequence": 42,
+    "audit_tail_hash": "3123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "recovery": true,
+    "receiving_actor": "ACT-0123456789abcdef0123456789abcdef",
+    "requires": "RESTORE_AND_TAKE_OWNERSHIP",
+    "access_granted_label": "Local ownership: ACT-0123456789abcdef0123456789abcdef"
+  },
+  "restore_status": {
+    "restore_id": "OP-0123456789abcdef0123456789abcdef",
+    "workspace_id": "WSP-0123456789abcdef0123456789abcdef",
+    "workspace_name": "Synthetic review",
+    "snapshot_at": "2026-12-10T10:20:30.123456789Z",
+    "schema_version": 3,
+    "created_by_actor": "ACT-0123456789abcdef0123456789abcdef",
+    "previous_owner": "ACT-fedcba9876543210fedcba9876543210",
+    "manifest_digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "package_digest": "1123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "snapshot_digest": "2123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "audit_tail_sequence": 42,
+    "audit_tail_hash": "3123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "recovery": true,
+    "receiving_actor": "ACT-0123456789abcdef0123456789abcdef",
+    "requires": "RESTORE_AND_TAKE_OWNERSHIP",
+    "access_granted_label": "Local ownership: ACT-0123456789abcdef0123456789abcdef",
+    "state": "published",
+    "workspace": {
+      "id": "WSP-0123456789abcdef0123456789abcdef",
+      "name": "Synthetic review",
+      "state": "active"
+    },
+    "recovery_event_id": "EVT-0123456789abcdef0123456789abcdef",
+    "granted_to": "ACT-0123456789abcdef0123456789abcdef"
+  },
+  "verification": {
+    "scope": "full",
+    "tail_sequence": 3,
+    "tail_hash": "3123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "checkpoint_status": "not_available"
+  },
+  "workspace": {
+    "id": "WSP-0123456789abcdef0123456789abcdef",
+    "name": "Synthetic review",
+    "state": "active"
+  }
+}
