@@ -1,0 +1,217 @@
+{
+  "fixture": "phase3-corpus-screening-acceptance",
+  "version": 1,
+  "purpose": "One shared acceptance fixture for the Phase 3 journey: mixed RIS/NBIB import -> dedup -> accepted corpus -> blind dual screening -> disagreement -> adjudication -> reopen by supersede. The next researcher journey builds against this file; Python is the executable oracle at the pinned revision, Go is the implementation under test.",
+  "oracle": {
+    "python_checkout": "nexus-scholar-harness-demo",
+    "python_revision": "a0191cc6b9d2eb39f2739aad7b4b808b745dc45d",
+    "walkthrough_date": "2026-12-11",
+    "verified_commands": [
+      "uv run --extra dev pytest tests/cli/test_accept_corpus.py tests/test_screening_events.py tests/kits/search/test_dedup.py tests/kits/search/test_dedup_scoring.py tests/kits/search/test_dedup_parameters.py tests/kits/search/test_dedup_tiers.py -q  # 119 passed",
+      "uv run --extra dev pytest tests/test_screening_decision_integrity.py -q -k \"dual or adjudicat or con10 or con14\"  # 7 passed",
+      "Disposable-workspace walkthrough script (temp dir, project.json registered_workspace_id WSP-b*32, protocol tests/kits/protocol/fixtures/canonical/identity_base.json): staged both sources, accepted twice, prepared batch_001, replayed screening_steps 1-7 through scholar_harness.screening.events.intake; every expected outcome below matched."
+    ],
+    "key_python_sources": [
+      "src/scholar_harness/corpus_accept.py (stage_ris_source, preview_staged, accept_corpus, _read_export)",
+      "src/scholar_search/importers.py (RISImporter/NBIBImporter rejected diagnostics)",
+      "src/scholar_search/dedup.py (tiers consumed by corpus_accept via screening/method.py effective rules)",
+      "src/scholar_harness/screening/batcher.py (cmd_prepare)",
+      "src/scholar_harness/screening/events.py (intake, heads, winning_event, conflicts, project_batch)",
+      "src/scholar_harness/screening/collector.py (dual-screening consensus + adjudication, lines ~510-610)"
+    ]
+  },
+  "protocol_binding": {
+    "note": "In Python the workspace protocol.json fingerprint binds the corpus snapshot and every batch. In Go the same role is played by the confirmed protocol fingerprint (Genesis) of the workspace. Fixture steps reference studies by study_key, never by Python STU-/SCI- hashes; Go assigns its own IDs inside the workspace database.",
+    "binds": ["corpus_snapshot", "screening_batch", "every screening_step event"]
+  },
+  "sources": [
+    {
+      "key": "pubmed",
+      "label": "PubMed",
+      "format": "nbib",
+      "file_name": "pubmed-set.nbib",
+      "content": "PMID- 40000001\nDP  - 2024 Mar 15\nTI  - Deep learning weed detection from UAV imagery in maize: a comparison of\n      convolutional architectures.\nAB  - PubMed abstract one.\nFAU - Rossi, Marco\nAU  - Rossi M\nLA  - eng\nPT  - Journal Article\nTA  - Sensors (Basel)\nAID - 10.1000/m5c-1 [doi]\n\nPMID- 40000002\nDP  - 2021\nTI  - Hyperspectral weed discrimination.\nAB  - PubMed abstract two.\nFAU - Diaz, Ana\nAU  - Diaz A\nPT  - Journal Article\nTA  - Weed Res\n\nPMID- 40000003\nDP  - 2021 Nov\nTI  - Semantic segmentation of crop rows aboard a UAV.\nFAU - Nakamura, Yuki\nAU  - Nakamura Y\nAID - 10.1000/m5c-3 [doi]\n"
+    },
+    {
+      "key": "ieee",
+      "label": "IEEE Xplore",
+      "format": "ris",
+      "file_name": "ieee.ris",
+      "content": "Exported from IEEE Xplore on 2026-11-10\nTY  - CONF\nAU  - Rossi, M.\nTI  - Deep Learning Weed Detection From UAV Imagery in Maize: A Comparison of Convolutional Architectures\nPY  - 2024\nDO  - 10.1000/M5C-1\nER  - \nTY  - CONF\nAU  - Diaz, A.\nTI  - Hyperspectral weed discrimination\nPY  - 2022\nER  - \nTY  - CONF\nAU  - Chen, L.\nTI  - Drone crop scouting with deep learning\nPY  - 2022\nDO  - 10.1000/m5c-4\nER  - \nTY  - JOUR\nAU  - Okafor, N.\nTI  - Field notes on grass weed pressure\nPY  - in press\nER  - \n"
+    }
+  ],
+  "expected_import": {
+    "records_per_source": {"pubmed": 3, "ieee": 4},
+    "total_records": 7,
+    "per_database_counts": {"PubMed": 3, "IEEE Xplore": 4},
+    "source_bytes_preserved_verbatim": true,
+    "diagnostics": [
+      {"source": "ieee", "line": 1, "code": "IMPORT_BAD_TAG", "effect": "line is not a record; no record is created or renumbered"},
+      {"source": "ieee", "line": 22, "code": "IMPORT_BAD_YEAR", "effect": "record ieee-4 is kept with year=null; diagnostic reason names the offending value 'in press'"}
+    ],
+    "rules": [
+      "Diagnostics are data: {source, line, code, reason}. A diagnostic never silently drops or renumbers a record; record positions (and therefore stable record identity) do not move when a neighbouring line is rejected.",
+      "A record with an unusable year is imported without a year. A record without a title is imported (Python substitutes the display string 'Unknown Title' at parse time; see intentional_differences).",
+      "Format detection: file extension decides first (.ris/.nbib, case-insensitive); otherwise sniff the first non-blank line. Content that contradicts its extension is refused at staging (SOURCE_NOT_RIS analogue) and nothing is kept.",
+      "A UTF-8 BOM must not lose the first record."
+    ]
+  },
+  "expected_records": [
+    {"record_key": "pubmed-1", "source": "pubmed", "position": 1, "title": "Deep learning weed detection from UAV imagery in maize: a comparison of convolutional architectures.", "first_author": "Rossi, Marco", "year": 2024, "doi_original": "10.1000/m5c-1", "doi_normalized": "10.1000/m5c-1", "pubmed_id": "40000001", "abstract": "PubMed abstract one."},
+    {"record_key": "pubmed-2", "source": "pubmed", "position": 2, "title": "Hyperspectral weed discrimination.", "first_author": "Diaz, Ana", "year": 2021, "doi_original": null, "doi_normalized": null, "pubmed_id": "40000002", "abstract": "PubMed abstract two."},
+    {"record_key": "pubmed-3", "source": "pubmed", "position": 3, "title": "Semantic segmentation of crop rows aboard a UAV.", "first_author": "Nakamura, Yuki", "year": 2021, "doi_original": "10.1000/m5c-3", "doi_normalized": "10.1000/m5c-3", "pubmed_id": "40000003", "abstract": null},
+    {"record_key": "ieee-1", "source": "ieee", "position": 1, "title": "Deep Learning Weed Detection From UAV Imagery in Maize: A Comparison of Convolutional Architectures", "first_author": "Rossi, M.", "year": 2024, "doi_original": "10.1000/M5C-1", "doi_normalized": "10.1000/m5c-1", "pubmed_id": null, "abstract": null},
+    {"record_key": "ieee-2", "source": "ieee", "position": 2, "title": "Hyperspectral weed discrimination", "first_author": "Diaz, A.", "year": 2022, "doi_original": null, "doi_normalized": null, "pubmed_id": null, "abstract": null},
+    {"record_key": "ieee-3", "source": "ieee", "position": 3, "title": "Drone crop scouting with deep learning", "first_author": "Chen, L.", "year": 2022, "doi_original": "10.1000/m5c-4", "doi_normalized": "10.1000/m5c-4", "pubmed_id": null, "abstract": null},
+    {"record_key": "ieee-4", "source": "ieee", "position": 4, "title": "Field notes on grass weed pressure", "first_author": "Okafor, N.", "year": null, "doi_original": null, "doi_normalized": null, "pubmed_id": null, "abstract": null}
+  ],
+  "expected_dedup": {
+    "algorithm_version_note": "Go must name the dedup algorithm/policy version inside the corpus snapshot (inherited effective rules come from the protocol method block in Python). This fixture pins outcomes per tier, not Python's internal scores; thresholds are pinned by the Python dedup tests cited in oracle.key_python_sources-adjacent test files (test_dedup_parameters, test_dedup_scoring, test_dedup_tiers).",
+    "studies": [
+      {"study_key": "s-deep-learning-maize", "records": ["pubmed-1", "ieee-1"], "rule": "exact DOI after normalization (case-insensitive); original DOI casing preserved on ieee-1", "representative_record": "pubmed-1", "representative_abstract": "PubMed abstract one."},
+      {"study_key": "s-hyperspectral", "records": ["pubmed-2", "ieee-2"], "rule": "fuzzy: normalized title match + same first-author surname + year within 1 (2021 vs 2022); neither record has a DOI", "representative_record": "pubmed-2", "representative_abstract": "PubMed abstract two."},
+      {"study_key": "s-semantic-seg", "records": ["pubmed-3"], "rule": "singleton"},
+      {"study_key": "s-drone-scouting", "records": ["ieee-3"], "rule": "singleton"},
+      {"study_key": "s-field-notes", "records": ["ieee-4"], "rule": "singleton; year=null does not block identity"}
+    ],
+    "invariants": [
+      "Source records stay distinct rows forever; a study is a cluster pointing at its records. Dedup replaces nothing.",
+      "Every source record belongs to exactly one study; record count (7) and study count (5) are both reported (PRISMA identification distinguishes them).",
+      "The representative abstract is the first non-empty abstract in deterministic record order (source staging order, then position)."
+    ]
+  },
+  "expected_acceptance": {
+    "studies": 5,
+    "records": 7,
+    "summary_line": "5 studies from 7 records",
+    "snapshot_count_after_retry": 1,
+    "retry_rule": "Accepting the same staged corpus again is idempotent: exit success, still exactly one corpus snapshot, batch unchanged.",
+    "change_after_acceptance": {
+      "stage_new_source": "refused: CORPUS_ALREADY_ACCEPTED (sources are frozen once accepted)",
+      "replace_corpus": "refused; a different corpus requires a new snapshot/generation, never an overwrite of the accepted one",
+      "consequence": "A screening batch stays bound to the exact accepted corpus snapshot + confirmed protocol fingerprint that created it. Events citing any other binding are refused as stale (see screening_steps)."
+    }
+  },
+  "expected_batch": {
+    "papers": 5,
+    "study_keys": ["s-deep-learning-maize", "s-hyperspectral", "s-semantic-seg", "s-drone-scouting", "s-field-notes"],
+    "reviewer_sees": "Per study: title, abstract (representative record's), year/authors as available, and the protocol criteria. The reviewer does NOT see another reviewer's vote, any proposal/recommendation (none exists in this manual journey), dedup internals, or other studies' outcomes."
+  },
+  "screening_steps": [
+    {
+      "step": 1, "actor": "researcher:local-1", "device": "desktop", "study_key": "s-deep-learning-maize",
+      "action": "vote INCLUDE",
+      "expected": "accepted",
+      "engine_retains": "Immutable event with engine stamps (received_at, token_scope, changed_after_reveal=false) beside the client fields (event_id, screener_id, method=HUMAN, outcome, decided_at, binding{protocol_fingerprint, batch_id, batch_sha256}). Client-supplied engine fields are refused (INVALID_OUTPUT).",
+      "reviewer_sees_after": "Own head = INCLUDE."
+    },
+    {
+      "step": 2, "actor": "researcher:local-1", "study_key": "s-deep-learning-maize",
+      "action": "replay step 1 byte-identical",
+      "expected": "duplicate",
+      "engine_retains": "Nothing new stored; no new journal/audit row."
+    },
+    {
+      "step": 3, "actor": "researcher:local-1", "study_key": "s-deep-learning-maize",
+      "action": "reuse step 1 event_id with outcome EXCLUDE",
+      "expected": "refused: IDEMPOTENCY_CONFLICT",
+      "engine_retains": "Still exactly one stored event for step 1; outcome cannot be rewritten in place."
+    },
+    {
+      "step": 4, "actor": "researcher:local-2", "device": "phone", "study_key": "s-deep-learning-maize",
+      "action": "vote EXCLUDE (reason_code EXC-01)",
+      "expected": "accepted",
+      "engine_retains": "An independent head for (study, researcher:local-2). Conflicts are per (study, screener): the cross-reviewer disagreement is NOT an intake conflict and does not displace researcher:local-1's head. A's projection still shows INCLUDE.",
+      "reviewer_sees_after": "Blind: researcher:local-2 never sees researcher:local-1's vote (and vice versa) before adjudication."
+    },
+    {
+      "step": 5, "actor": "researcher:local-2", "study_key": "s-deep-learning-maize",
+      "action": "supersede own EXCLUDE with INCLUDE (supersedes = step 4 event_id)",
+      "expected": "accepted",
+      "engine_retains": "Step 4 remains in history as the parent; the projection's parent_decision_ids trace the chain. Same-outcome heads from several devices are confirmations, not conflicts; the earliest event_id wins deterministically regardless of arrival order.",
+      "result": "Both reviewers' heads now agree on INCLUDE (consensus). Go projection must retain both parents."
+    },
+    {
+      "step": 6, "actor": "researcher:local-1", "study_key": "s-drone-scouting",
+      "action": "vote INCLUDE",
+      "expected": "accepted"
+    },
+    {
+      "step": 7, "actor": "researcher:local-1", "study_key": "s-drone-scouting",
+      "action": "reopen own vote: supersede step 6 with MAYBE",
+      "expected": "accepted",
+      "engine_retains": "Reopening is a new event naming its parent (supersedes must name an earlier event for the same study+screener, else INVALID_OUTPUT). The superseded INCLUDE stays readable in history; the head becomes MAYBE and the projection carries parent_decision_ids=[step 6 decision].",
+      "reviewer_sees_after": "Head = MAYBE (unclear -> full-text route), with an audit trail back to the original INCLUDE."
+    },
+    {
+      "step": 8, "actor": "researcher:local-1", "study_key": "s-hyperspectral",
+      "action": "vote with a forged/stale batch_sha256 in the binding",
+      "expected": "refused: STALE_BINDING",
+      "engine_retains": "Nothing stored. A batch can only be voted under the exact corpus+protocol binding that created it; retaining only the batch ordinal is not sufficient."
+    },
+    {
+      "step": 9, "actor": "researcher:local-1", "study_key": "s-hyperspectral",
+      "action": "vote EXCLUDE with missing or unknown reason_code",
+      "expected": "refused: REASON_CODE_INVALID",
+      "engine_retains": "Nothing stored. EXCLUDE requires a reason_code from the protocol's vocabulary (a FAILS-<criterion> code is valid); INCLUDE/MAYBE carry no exclusion reason."
+    }
+  ],
+  "dual_screening_adjudication": {
+    "note": "Python implements dual screening in the collector (file-based batch decisions), separate from the per-screener event intake above (verified by tests/test_screening_decision_integrity.py dual tests, 7 passed). Go unifies both into typed events; the outcomes below are the contract.",
+    "cases": [
+      {"case": "only one screener has decided", "expected": "finalization/collect refused: both screener decisions are required for every study"},
+      {"case": "reviewers disagree, no adjudication", "expected": "refused: disagreement requires adjudication (nothing publishes, no silent winner)"},
+      {"case": "adjudication names exactly both parent decision IDs", "expected": "accepted; final decision = adjudicator's outcome; engine retains both parents + adjudicator + reason (a decision without a reason is refused)"},
+      {"case": "adjudication names only one or a wrong parent", "expected": "refused: parent_decision_ids must reference both screener decisions"},
+      {"case": "reviewers agree", "expected": "composed consensus decision: deterministic ID from {study, outcome, method=COMPOSED, sorted parent IDs}, decided_at = max of the two, reason recorded as consensus of two independently provenance-bound decisions"}
+    ]
+  },
+  "final_expected": {
+    "stored_screening_events": 5,
+    "stored_events_are_steps": [1, 4, 5, 6, 7],
+    "refused_or_duplicate_steps_store_nothing": [2, 3, 8, 9],
+    "heads": {
+      "s-deep-learning-maize": {"researcher:local-1": "INCLUDE", "researcher:local-2": "INCLUDE"},
+      "s-drone-scouting": {"researcher:local-1": "MAYBE (supersedes step 6)"}
+    },
+    "undecided_after_steps": ["s-hyperspectral", "s-semantic-seg", "s-field-notes"],
+    "collect_rule": "Collection/publication is refused while any study is undecided, in per-reviewer conflict, or (dual mode) in unadjudicated disagreement. Replay of the same events yields a byte-identical projection and does not invalidate a staged approval."
+  },
+  "intentional_differences": [
+    {
+      "area": "Storage and atomicity",
+      "python": "Files (verified.json, batch_NNN.json, decisions projection) plus an append-only journal; events+journal are kept atomic by compensating writes (ATOMIC_COMMIT_FAILED on failure).",
+      "go": "One SQLite transaction commits the screening event and its audit-chain event together; no compensating file choreography. The observable contract (all-or-nothing, one journal row per accepted request) is unchanged."
+    },
+    {
+      "area": "One mechanism, not two",
+      "python": "Per-screener event intake (events.py) and file-based dual screening + adjudication (collector.py) are disjoint paths with different conflict meanings.",
+      "go": "A single typed event log: vote, supersede, adjudication (naming both parents), and reveal are event kinds over immutable per-reviewer heads. Reviewer separation is preserved: heads are per (study, reviewer); disagreement between reviewers is data for adjudication, never a sync-merge conflict and never overwritten by arrival order."
+    },
+    {
+      "area": "Missing-title records",
+      "python": "The importer substitutes the display string \"Unknown Title\" so record positions/IDs stay stable.",
+      "go": "Title is stored null with an IMPORT_NO_TITLE diagnostic row. Positions and record identity are equally stable, but no fabricated source text is stored as if imported. UI may render a placeholder, clearly derived."
+    },
+    {
+      "area": "Record/study identity",
+      "python": "Deterministic SCI-/STU- hashes from source+position and dedup outcome.",
+      "go": "Engine-assigned IDs inside the workspace database; the snapshot fingerprint is computed over sorted record hashes (original fields), study membership and the dedup algorithm/policy version. Byte-parity with Python hashes is NOT required; parity of counts, membership, diagnostics and outcomes IS required (this fixture)."
+    },
+    {
+      "area": "Reviewer identity",
+      "python": "Client-asserted screener_id strings (researcher:local-1) inside a trusted local console context; token_scope/device are engine stamps.",
+      "go": "Reviewer identity comes from the authenticated local session/actor (server-established), never from request content. The fixture's literal strings are scenario aliases for two distinct local actors on one installation."
+    },
+    {
+      "area": "Reopening",
+      "python": "Supersede (same screener) for votes; a new screening round (new snapshot, previous outputs archived verbatim, PRISMA arms kept separate) for corpus changes.",
+      "go": "Same split: superseding event reopens a head without erasing history; a corpus/protocol change creates a new snapshot+generation and stales old batches (STALE_BINDING) instead of rewriting them. Published bytes are never rewritten."
+    },
+    {
+      "area": "Recommendations",
+      "python": "Proposals exist in a separate stream with reveal gating; events record proposal_shown.",
+      "go": "Out of scope for this manual fixture (no proposal in any step). When proposals land, they enter quarantine with provenance and cannot write a vote; the blind-first flow above must keep working with no recommendation present."
+    }
+  ]
+}

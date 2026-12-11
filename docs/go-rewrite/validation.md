@@ -21,3 +21,11 @@ $entry='import os, sys; sys.path.append(os.environ["NEXUS_REWRITE_PYTEST_LIB"]);
 ```
 
 These checks establish a baseline, not full system equivalence. Before any production switch, capture the agreed test cases and fixture digests under a pinned dependency setup, finish recovery/durability gates, and run a cold offline installation with neither Python nor a web account.
+
+## Phase 3 fixture walkthrough · 2026-12-11
+
+- **Scope:** the focused Python revisit before Phase 3 corpus/screening design, at the same pinned revision `a0191cc6b9d2eb39f2739aad7b4b808b745dc45d` in `nexus-scholar-harness-demo`. No Python source was edited; the walkthrough ran in a disposable temp workspace.
+- **Python execution:** `uv run --extra dev pytest tests/cli/test_accept_corpus.py tests/test_screening_events.py tests/kits/search/test_dedup.py tests/kits/search/test_dedup_scoring.py tests/kits/search/test_dedup_parameters.py tests/kits/search/test_dedup_tiers.py -q` → **119 passed**. Dual-screening subset (`tests/test_screening_decision_integrity.py -k "dual or adjudicat or con10 or con14"`) → **7 passed**.
+- **Walkthrough evidence:** staging PubMed NBIB (3) + IEEE RIS (4, stray line 1 + `PY - in press`) produced diagnostics `IMPORT_BAD_TAG`@1 and `IMPORT_BAD_YEAR`@22 with all 7 records kept; acceptance reported "5 studies from 7 records", a retry left exactly one snapshot, and late staging was refused `CORPUS_ALREADY_ACCEPTED`. Screening-intake replay then matched the fixture steps: replay=`duplicate`, same-ID outcome change=`IDEMPOTENCY_CONFLICT`, a second reviewer's contrary vote `accepted` as an independent head (per-reviewer conflicts only), supersede-to-reopen accepted with parent linkage, 5 events stored.
+- **Output:** [`tests/fixtures/screening/phase3-acceptance.json`](../../tests/fixtures/screening/phase3-acceptance.json) is the one shared acceptance fixture (inputs, expected import/dedup/acceptance/batch outcomes, 9 screening steps, dual adjudication cases, final projection, intentional Go differences). Its source texts were re-staged through the Python oracle after writing and matched records/diagnostics exactly.
+- **Go execution:** `TestPhase3AcceptanceFixtureReconciles` passes (fixture-internal consistency gate). The Go corpus/screening engine does not exist yet, so no Go behavior parity is claimed by this slice.
