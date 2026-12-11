@@ -76,7 +76,7 @@ func (s *Store) CreatePreview(ctx context.Context, actor, workspaceID, draftID s
 	if _, err = tx.ExecContext(ctx, `UPDATE drafts SET state=state WHERE 0`); err != nil {
 		return Preview{}, err
 	}
-	if err = checkAuditChain(ctx, tx, workspaceID); err != nil {
+	if err = s.checkAuditChain(ctx, tx, workspaceID); err != nil {
 		return Preview{}, err
 	}
 	d, err := readDraft(ctx, tx, draftID, 0)
@@ -135,7 +135,7 @@ func (s *Store) ConfirmDraft(ctx context.Context, actor, workspaceID, draftID, k
 	if _, err = tx.ExecContext(ctx, `UPDATE drafts SET state=state WHERE 0`); err != nil {
 		return Confirmation{}, err
 	}
-	if err = checkAuditChain(ctx, tx, workspaceID); err != nil {
+	if err = s.checkAuditChain(ctx, tx, workspaceID); err != nil {
 		return Confirmation{}, err
 	}
 	var oldHash, reviewID string
@@ -286,7 +286,7 @@ func (s *Store) GetProtocol(ctx context.Context, actor, workspaceID, reviewID st
 		return Protocol{}, err
 	}
 	defer tx.Rollback()
-	if err = checkAuditChain(ctx, tx, workspaceID); err != nil {
+	if err = s.checkAuditChain(ctx, tx, workspaceID); err != nil {
 		return Protocol{}, err
 	}
 	p, err := readProtocol(ctx, tx, workspaceID, reviewID)

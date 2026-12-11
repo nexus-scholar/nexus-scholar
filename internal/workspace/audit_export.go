@@ -54,7 +54,7 @@ func (s *Store) ExportAudit(ctx context.Context, actor, workspaceID string) (Aud
 	if count > MaxAuditExportEvents || size > MaxAuditExportBytes {
 		return result, ErrAuditExportTooLarge
 	}
-	verification, err := verifyAuditSnapshot(ctx, tx, workspaceID, false)
+	verification, err := verifyAuditSnapshot(ctx, tx, workspaceID, false, nil)
 	if err != nil {
 		return result, err
 	}

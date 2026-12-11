@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -35,6 +36,10 @@ type Store struct {
 	root        string
 	db          *sql.DB
 	afterCommit func(string) error
+
+	mu          sync.Mutex
+	verified    map[string]string
+	checkpoints map[string]auditCheckpoint
 }
 
 func Open(root string) (*Store, error) {
@@ -435,6 +440,10 @@ func (s *Store) verify(ctx context.Context, id string) error {
 	if err != nil || !info.Mode().IsRegular() || info.Mode()&os.ModeSymlink != 0 {
 		return ErrUnavailable
 	}
+	key := fmt.Sprintf("%s|%s|%s|%s|%d|%d|%d|%d", dir, name, actor, op, info.Size(), info.ModTime().UnixNano(), markerInfo.Size(), markerInfo.ModTime().UnixNano())
+	if s.isVerified(id, key) {
+		return nil
+	}
 	db, err := openDB(path, true)
 	if err != nil {
 		return err
@@ -452,7 +461,30 @@ func (s *Store) verify(ctx context.Context, id string) error {
 	if err = checkReceipt(ctx, tx, id, name, actor, op); err != nil {
 		return err
 	}
-	return tx.Commit()
+	if err = tx.Commit(); err != nil {
+		return err
+	}
+	s.setVerified(id, key)
+	return nil
+}
+
+// isVerified reports whether this workspace was already verified at exactly
+// this catalog and file identity. Any external change to the database, marker
+// or catalog row misses the cache and forces a fresh verification.
+func (s *Store) isVerified(id, key string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	verified, ok := s.verified[id]
+	return ok && verified == key
+}
+
+func (s *Store) setVerified(id, key string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.verified == nil {
+		s.verified = map[string]string{}
+	}
+	s.verified[id] = key
 }
 
 func (s *Store) directory(ctx context.Context, id string) (string, error) {

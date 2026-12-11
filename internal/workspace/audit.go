@@ -50,13 +50,24 @@ func auditFailure(code string, sequence int64, id string) error {
 	return &AuditIntegrityError{Code: code, Sequence: sequence, EventID: id}
 }
 
+// auditCheckpoint is the tail this process already verified. It is an
+// optimization only: the chain prefix is still checked for sequence, hash and
+// linkage, and any change to it invalidates the checkpoint hash.
+type auditCheckpoint struct {
+	sequence int64
+	hash     string
+}
+
 // VerifyAuditSnapshot verifies the existing chain and Genesis evidence in the caller's snapshot.
 // The caller owns the transaction; no migration or write is performed.
 func VerifyAuditSnapshot(ctx context.Context, tx *sql.Tx, workspaceID string) (AuditVerification, error) {
-	return verifyAuditSnapshot(ctx, tx, workspaceID, true)
+	return verifyAuditSnapshot(ctx, tx, workspaceID, true, nil)
 }
 
-func verifyAuditSnapshot(ctx context.Context, tx *sql.Tx, workspaceID string, full bool) (AuditVerification, error) {
+// verifyAuditSnapshot verifies the chain. With a checkpoint, canonical envelope
+// re-encoding is skipped for the prefix that was already fully verified; every
+// other check, including hash linkage and Genesis bindings, still runs.
+func verifyAuditSnapshot(ctx context.Context, tx *sql.Tx, workspaceID string, full bool, after *auditCheckpoint) (AuditVerification, error) {
 	result := AuditVerification{Scope: "full", CheckpointStatus: "not_available"}
 	if !full {
 		result.Scope = "event_chain"
@@ -107,6 +118,13 @@ func verifyAuditSnapshot(ctx context.Context, tx *sql.Tx, workspaceID string, fu
 			return result, auditFailure("creation_receipt", 1, "")
 		}
 	}
+	if after != nil {
+		var tail string
+		if err := tx.QueryRowContext(ctx, `SELECT event_hash FROM audit_events WHERE sequence=?`, after.sequence).Scan(&tail); err != nil || tail != after.hash {
+			// The checkpoint no longer describes this chain; verify everything.
+			after = nil
+		}
+	}
 	rows, err := tx.QueryContext(ctx, `SELECT sequence,event_id,encoding,envelope,event_hash FROM audit_events ORDER BY sequence`)
 	if err != nil {
 		return result, err
@@ -136,6 +154,27 @@ func verifyAuditSnapshot(ctx context.Context, tx *sql.Tx, workspaceID string, fu
 		}
 		if digest(e.Envelope) != e.Hash {
 			return fail("event_hash")
+		}
+		if after != nil && e.Sequence <= after.sequence {
+			// The checkpoint hash anchors this prefix to an earlier full
+			// verification in this process. Any change to it breaks a hash or a
+			// link, or changes the tail hash and falls back to full verification.
+			var link struct {
+				Sequence     int64  `json:"sequence"`
+				EventID      string `json:"event_id"`
+				PreviousHash string `json:"previous_hash"`
+				Action       string `json:"action"`
+				ObjectKind   string `json:"object_kind"`
+				ObjectID     string `json:"object_id"`
+			}
+			if json.Unmarshal(e.Envelope, &link) != nil || link.Sequence != e.Sequence || link.EventID != e.EventID || link.PreviousHash != previous {
+				return fail("envelope_binding")
+			}
+			if link.Action == "genesis" && link.ObjectKind == "protocol" {
+				geneses = append(geneses, genesis{e.Sequence, e.EventID, link.ObjectID})
+			}
+			sequence, previous = e.Sequence, e.Hash
+			continue
 		}
 		var fields map[string]any
 		decoder := json.NewDecoder(bytes.NewReader(e.Envelope))
@@ -221,6 +260,22 @@ func verifyAuditSnapshot(ctx context.Context, tx *sql.Tx, workspaceID string, fu
 	result.TailSequence = sequence
 	result.TailHash = previous
 	return result, nil
+}
+
+func (s *Store) checkpoint(id string) (auditCheckpoint, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	checkpoint, ok := s.checkpoints[id]
+	return checkpoint, ok
+}
+
+func (s *Store) rememberCheckpoint(id string, verification AuditVerification) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.checkpoints == nil {
+		s.checkpoints = map[string]auditCheckpoint{}
+	}
+	s.checkpoints[id] = auditCheckpoint{sequence: verification.TailSequence, hash: verification.TailHash}
 }
 
 // auditDB checks catalog authorization and storage identity independently of audit integrity.

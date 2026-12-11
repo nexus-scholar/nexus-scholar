@@ -162,7 +162,7 @@ func (s *Store) writeDraft(ctx context.Context, actor, workspaceID, draftID, key
 	if _, err = tx.ExecContext(ctx, `UPDATE drafts SET state=state WHERE 0`); err != nil {
 		return Draft{}, err
 	}
-	if err = checkAuditChain(ctx, tx, workspaceID); err != nil {
+	if err = s.checkAuditChain(ctx, tx, workspaceID); err != nil {
 		return Draft{}, err
 	}
 	var storedHash string
@@ -443,7 +443,19 @@ func appendDraftAudit(ctx context.Context, tx *sql.Tx, workspaceID, actor, draft
 	return err
 }
 
-func checkAuditChain(ctx context.Context, tx *sql.Tx, workspaceID string) error {
-	_, err := VerifyAuditSnapshot(ctx, tx, workspaceID)
-	return err
+// checkAuditChain verifies the workspace inside the caller's write transaction.
+// A checkpoint from an earlier full verification only skips re-encoding of the
+// already-verified prefix; the prefix is still checked for sequence, hashes and
+// linkage, and a mismatched tail falls back to full verification.
+func (s *Store) checkAuditChain(ctx context.Context, tx *sql.Tx, workspaceID string) error {
+	var after *auditCheckpoint
+	if checkpoint, ok := s.checkpoint(workspaceID); ok {
+		after = &checkpoint
+	}
+	verification, err := verifyAuditSnapshot(ctx, tx, workspaceID, true, after)
+	if err != nil {
+		return err
+	}
+	s.rememberCheckpoint(workspaceID, verification)
+	return nil
 }

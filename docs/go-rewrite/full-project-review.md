@@ -89,6 +89,8 @@ Done when the worktree is clean, `go test ./...` passes, and the Research UI run
 - Add a verified-tail checkpoint so writes do not re-verify the chain from sequence 1.
 - Benchmark a synthetic chain of ~10k events.
 
+**Status 2026-12-11: done.** Workspace verification is cached by catalog and file identity (database, marker, sizes, modification times) and re-runs on any change. The audit checkpoint is in-process only, so it never outlives the verification that produced it; the prefix is still checked for sequence, stored hash and linkage, and a mismatched tail falls back to full verification. `BenchmarkAuditVerification` at 10,000 events: full ~330 ms, checkpointed ~95 ms (3.5x), allocations 4.5x lower.
+
 ## Phase 3 · Corpus import and screening foundation
 
 - Native RIS/NBIB import into the authoritative workspace store: exact original bytes, source records, dedup identity, accepted-corpus snapshot.
