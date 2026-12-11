@@ -1,14 +1,16 @@
 package workspace
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
 )
 
-func TestCleanupRemovesExpiredUnreferencedPreviews(t *testing.T) {
+func TestCleanupPreservesExpiredPreviewResponse(t *testing.T) {
 	ctx := context.Background()
 	s, w, confirmedDraft := storageProtocolFixture(t)
 	confirmedPreview, err := s.CreatePreview(ctx, "owner", w.ID, confirmedDraft.ID, confirmedDraft.Revision)
@@ -36,6 +38,11 @@ func TestCleanupRemovesExpiredUnreferencedPreviews(t *testing.T) {
 		db.Close()
 		t.Fatal(err)
 	}
+	var confirmedData []byte
+	if err = db.QueryRow(`SELECT data FROM previews WHERE id=?`, confirmedPreview.ID).Scan(&confirmedData); err != nil {
+		db.Close()
+		t.Fatal(err)
+	}
 	db.Close()
 	if err = s.Close(); err != nil {
 		t.Fatal(err)
@@ -49,20 +56,31 @@ func TestCleanupRemovesExpiredUnreferencedPreviews(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var confirmedKept, pendingKept int
-	if err = db.QueryRow(`SELECT count(*) FROM previews WHERE id=?`, confirmedPreview.ID).Scan(&confirmedKept); err != nil {
+	var pendingData []byte
+	var pendingExpires string
+	if err = db.QueryRow(`SELECT data,expires_at FROM previews WHERE id=?`, pendingPreview.ID).Scan(&pendingData, &pendingExpires); err != nil {
 		db.Close()
 		t.Fatal(err)
 	}
-	if err = db.QueryRow(`SELECT count(*) FROM previews WHERE id=?`, pendingPreview.ID).Scan(&pendingKept); err != nil {
+	var confirmedAfter []byte
+	if err = db.QueryRow(`SELECT data FROM previews WHERE id=?`, confirmedPreview.ID).Scan(&confirmedAfter); err != nil {
 		db.Close()
 		t.Fatal(err)
 	}
 	db.Close()
-	if confirmedKept != 1 || pendingKept != 0 {
-		t.Fatalf("confirmed preview kept=%d, expired pending kept=%d", confirmedKept, pendingKept)
+	if !bytes.Equal(pendingData, expiredPreviewData) || pendingExpires != past {
+		t.Fatalf("expired preview not tombstoned in place: %q %q", pendingData, pendingExpires)
 	}
-	if _, err = s.ConfirmDraft(ctx, "owner", w.ID, confirmedDraft.ID, "confirm", confirmedPreview.ID, confirmedPreview.Fingerprint, confirmedPreview.RequiredAcknowledgments); err != nil {
+	if !bytes.Equal(confirmedAfter, confirmedData) {
+		t.Fatal("confirmed preview payload was changed")
+	}
+	if _, err := s.ConfirmDraft(ctx, "owner", w.ID, pendingDraft.ID, "expired-key", pendingPreview.ID, "sha256:whatever", nil); !errors.Is(err, ErrExpiredPreview) {
+		t.Fatalf("expired preview after restart: %v", err)
+	}
+	if _, err := s.ConfirmDraft(ctx, "owner", w.ID, pendingDraft.ID, "missing-key", "PRV-00000000000000000000000000000000", "sha256:whatever", nil); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("unknown preview: %v", err)
+	}
+	if _, err := s.ConfirmDraft(ctx, "owner", w.ID, confirmedDraft.ID, "confirm", confirmedPreview.ID, confirmedPreview.Fingerprint, confirmedPreview.RequiredAcknowledgments); err != nil {
 		t.Fatalf("receipt replay after cleanup: %v", err)
 	}
 }
@@ -93,11 +111,24 @@ func TestCleanupRemovesOldUnreferencedStagingOnly(t *testing.T) {
 	if err = os.Mkdir(orphan, 0700); err != nil {
 		t.Fatal(err)
 	}
+	if err = markStaging(orphan); err != nil {
+		t.Fatal(err)
+	}
 	if err = os.Chtimes(orphan, old, old); err != nil {
 		t.Fatal(err)
 	}
 	fresh := filepath.Join(receiver.root, "backup-fresh")
 	if err = os.Mkdir(fresh, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err = markStaging(fresh); err != nil {
+		t.Fatal(err)
+	}
+	userFolder := filepath.Join(receiver.root, "backup-before-upgrade")
+	if err = os.Mkdir(userFolder, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.Chtimes(userFolder, old, old); err != nil {
 		t.Fatal(err)
 	}
 	if err = receiver.Close(); err != nil {
@@ -108,7 +139,7 @@ func TestCleanupRemovesOldUnreferencedStagingOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer receiver.Close()
-	for path, want := range map[string]bool{stagedPath: true, orphan: false, fresh: true} {
+	for path, want := range map[string]bool{stagedPath: true, orphan: false, fresh: true, userFolder: true} {
 		_, statErr := os.Stat(path)
 		if (statErr == nil) != want {
 			t.Fatalf("%s exists=%v, want %v", filepath.Base(path), statErr == nil, want)

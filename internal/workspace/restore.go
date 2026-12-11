@@ -116,6 +116,10 @@ func (s *Store) StageRestore(ctx context.Context, actor string, packageReader io
 	if err != nil {
 		return RestoreInspection{}, err
 	}
+	if err = markStaging(dir); err != nil {
+		_ = os.RemoveAll(dir)
+		return RestoreInspection{}, err
+	}
 	cleanup := true
 	defer func() {
 		if cleanup {
@@ -311,7 +315,7 @@ func (s *Store) restoreTarget(ctx context.Context, actor string, manifest manife
 	if existingActor != actor || operationID != manifest.CreationOperationID || state != "active" {
 		return "", false, ErrActiveWorkspace
 	}
-	if s.verify(ctx, manifest.WorkspaceID) == nil {
+	if s.verifyFresh(ctx, manifest.WorkspaceID) == nil {
 		return "", false, ErrActiveWorkspace
 	}
 	if path == "" {
@@ -394,7 +398,7 @@ func (s *Store) prepareRestore(ctx context.Context, row restoreRow) error {
 		if operationID != row.originalOperationID || (state == "pending" && requestKey != "restore:"+row.id) {
 			return ErrActiveWorkspace
 		}
-		if state == "active" && s.verify(ctx, row.workspaceID) == nil {
+		if state == "active" && s.verifyFresh(ctx, row.workspaceID) == nil {
 			return ErrActiveWorkspace
 		}
 	}

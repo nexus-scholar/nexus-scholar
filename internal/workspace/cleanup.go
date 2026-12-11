@@ -12,6 +12,22 @@ import (
 // launcher is never cleaned up underneath an in-flight operation.
 const stagingGrace = 24 * time.Hour
 
+// stagingMarker proves a directory was created by this application. Cleanup
+// never removes a directory without it, so a user folder that happens to be
+// named backup-* or restore-* is preserved.
+const stagingMarker = ".nexus-staging"
+
+var stagingMarkerContent = []byte("nexus-staging-v1")
+
+func markStaging(dir string) error {
+	return os.WriteFile(filepath.Join(dir, stagingMarker), stagingMarkerContent, 0600)
+}
+
+func isStaging(dir string) bool {
+	raw, err := os.ReadFile(filepath.Join(dir, stagingMarker))
+	return err == nil && string(raw) == string(stagingMarkerContent)
+}
+
 // cleanup is best effort: a damaged workspace must not prevent the others from
 // opening. It removes expired previews that no confirmed protocol references
 // and staging directories left behind by interrupted operations.
@@ -34,8 +50,13 @@ func (s *Store) cleanup(ctx context.Context, now time.Time) {
 	s.removeAbandonedStaging(ctx, now)
 }
 
-// purgeExpiredPreviews deletes previews past their expiry that no protocol
-// version references. A confirmed preview stays so its receipt remains
+// expiredPreviewData replaces the canonical bytes of an expired, unreferenced
+// preview. Keeping the row and its expiry preserves the documented
+// EXPIRED_PREVIEW response after a restart; the heavy payload is dropped.
+var expiredPreviewData = []byte(`{"expired":true}`)
+
+// purgeExpiredPreviews tombstones previews past their expiry that no protocol
+// version references. A confirmed preview stays intact so its receipt remains
 // replayable and verifiable.
 func (s *Store) purgeExpiredPreviews(ctx context.Context, actor, id string, now time.Time) {
 	db, err := s.auditDB(ctx, actor, id)
@@ -64,8 +85,9 @@ func (s *Store) purgeExpiredPreviews(ctx context.Context, actor, id string, now 
 		}
 	}
 	rows.Close()
+	expiredDigest := digest(expiredPreviewData)
 	for _, previewID := range expired {
-		if _, err := tx.ExecContext(ctx, `DELETE FROM previews WHERE id=?`, previewID); err != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE previews SET data=?,data_digest=? WHERE id=? AND data_digest<>? AND id NOT IN (SELECT preview_id FROM protocol_versions)`, expiredPreviewData, expiredDigest, previewID, expiredDigest); err != nil {
 			return
 		}
 	}
@@ -96,10 +118,11 @@ func (s *Store) removeAbandonedStaging(ctx context.Context, now time.Time) {
 		if !entry.IsDir() || referenced[name] || !(strings.HasPrefix(name, "restore-") || strings.HasPrefix(name, "backup-")) {
 			continue
 		}
+		path := filepath.Join(s.root, name)
 		info, err := entry.Info()
-		if err != nil || now.Sub(info.ModTime()) < stagingGrace {
+		if err != nil || now.Sub(info.ModTime()) < stagingGrace || !isStaging(path) {
 			continue
 		}
-		_ = os.RemoveAll(filepath.Join(s.root, name))
+		_ = os.RemoveAll(path)
 	}
 }

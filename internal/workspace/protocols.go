@@ -196,19 +196,21 @@ func (s *Store) ConfirmDraft(ctx context.Context, actor, workspaceID, draftID, k
 	if rev != d.Revision {
 		return Confirmation{}, &StaleDraftError{CurrentRevision: d.Revision}
 	}
-	var p Preview
-	if digest(data) != dataDigest || json.Unmarshal(data, &p) != nil || p.ID != previewID || p.DraftRevision != rev || p.ExpiresAt != expires || p.TemplateID != templateID || p.TemplateVersion != templateVersion || p.CompilerVersion != compiler || p.Fingerprint != "sha256:"+digest(p.CanonicalBytes) || draftDigest != d.Digest {
-		return Confirmation{}, ErrUnavailable
-	}
-	if templateID != d.TemplateID || templateVersion != d.TemplateVersion || compiler != compilerVersion || p.EncodingProfile != inception.NativeEncodingProfile {
-		return Confirmation{}, ErrPreviewMismatch
-	}
+	// Expiry is checked before payload integrity so an expired preview keeps
+	// its documented recovery response even after cleanup tombstones its data.
 	expiry, err := time.Parse(time.RFC3339Nano, expires)
 	if err != nil {
 		return Confirmation{}, ErrUnavailable
 	}
 	if !time.Now().UTC().Before(expiry) {
 		return Confirmation{}, ErrExpiredPreview
+	}
+	var p Preview
+	if digest(data) != dataDigest || json.Unmarshal(data, &p) != nil || p.ID != previewID || p.DraftRevision != rev || p.ExpiresAt != expires || p.TemplateID != templateID || p.TemplateVersion != templateVersion || p.CompilerVersion != compiler || p.Fingerprint != "sha256:"+digest(p.CanonicalBytes) || draftDigest != d.Digest {
+		return Confirmation{}, ErrUnavailable
+	}
+	if templateID != d.TemplateID || templateVersion != d.TemplateVersion || compiler != compilerVersion || p.EncodingProfile != inception.NativeEncodingProfile {
+		return Confirmation{}, ErrPreviewMismatch
 	}
 	if fingerprint != p.Fingerprint {
 		return Confirmation{}, ErrPreviewMismatch

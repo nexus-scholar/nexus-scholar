@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -38,8 +39,37 @@ type Store struct {
 	afterCommit func(string) error
 
 	mu          sync.Mutex
-	verified    map[string]string
+	verified    map[string]verificationEntry
 	checkpoints map[string]auditCheckpoint
+}
+
+// verificationEntry binds a cached verification to the exact catalog row, file
+// identity and marker content it verified.
+type verificationEntry struct {
+	identity string
+	size     int64
+	modTime  time.Time
+	file     os.FileInfo
+	marker   [32]byte
+	header   [32]byte
+}
+
+// fileHeader fingerprints the SQLite header, including its change counter and
+// schema metadata. It is cheap and catches replacements that preserve size and
+// timestamps; it is not a substitute for full verification.
+func fileHeader(path string) ([32]byte, error) {
+	var empty [32]byte
+	file, err := os.Open(path)
+	if err != nil {
+		return empty, err
+	}
+	defer file.Close()
+	buffer := make([]byte, 100)
+	n, err := io.ReadFull(file, buffer)
+	if err != nil && err != io.ErrUnexpectedEOF {
+		return empty, err
+	}
+	return sha256.Sum256(buffer[:n]), nil
 }
 
 func Open(root string) (*Store, error) {
@@ -414,6 +444,16 @@ func canonicalCreationJSON(value any) ([]byte, error) {
 }
 
 func (s *Store) verify(ctx context.Context, id string) error {
+	return s.verifyWorkspace(ctx, id, false)
+}
+
+// verifyFresh bypasses the in-process cache. Restore decisions use it so a
+// metadata-preserving replacement can never be mistaken for a healthy entry.
+func (s *Store) verifyFresh(ctx context.Context, id string) error {
+	return s.verifyWorkspace(ctx, id, true)
+}
+
+func (s *Store) verifyWorkspace(ctx context.Context, id string, fresh bool) error {
 	var name, actor, op string
 	if err := s.db.QueryRowContext(ctx, `SELECT name,actor,operation_id FROM workspace_catalog WHERE id=?`, id).Scan(&name, &actor, &op); err != nil {
 		return err
@@ -440,8 +480,19 @@ func (s *Store) verify(ctx context.Context, id string) error {
 	if err != nil || !info.Mode().IsRegular() || info.Mode()&os.ModeSymlink != 0 {
 		return ErrUnavailable
 	}
-	key := fmt.Sprintf("%s|%s|%s|%s|%d|%d|%d|%d", dir, name, actor, op, info.Size(), info.ModTime().UnixNano(), markerInfo.Size(), markerInfo.ModTime().UnixNano())
-	if s.isVerified(id, key) {
+	header, err := fileHeader(path)
+	if err != nil {
+		return ErrUnavailable
+	}
+	entry := verificationEntry{
+		identity: fmt.Sprintf("%s|%s|%s|%s", dir, name, actor, op),
+		size:     info.Size(),
+		modTime:  info.ModTime(),
+		file:     info,
+		marker:   sha256.Sum256(marker),
+		header:   header,
+	}
+	if !fresh && s.isVerified(id, entry) {
 		return nil
 	}
 	db, err := openDB(path, true)
@@ -464,27 +515,32 @@ func (s *Store) verify(ctx context.Context, id string) error {
 	if err = tx.Commit(); err != nil {
 		return err
 	}
-	s.setVerified(id, key)
+	s.setVerified(id, entry)
 	return nil
 }
 
 // isVerified reports whether this workspace was already verified at exactly
-// this catalog and file identity. Any external change to the database, marker
-// or catalog row misses the cache and forces a fresh verification.
-func (s *Store) isVerified(id, key string) bool {
+// this catalog identity, file identity, size, modification time and marker
+// content. A replacement file has a different identity even when its size and
+// timestamps are preserved.
+func (s *Store) isVerified(id string, want verificationEntry) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	verified, ok := s.verified[id]
-	return ok && verified == key
+	cached, ok := s.verified[id]
+	if !ok || cached.identity != want.identity || cached.size != want.size || !cached.modTime.Equal(want.modTime) ||
+		cached.marker != want.marker || cached.header != want.header {
+		return false
+	}
+	return os.SameFile(cached.file, want.file)
 }
 
-func (s *Store) setVerified(id, key string) {
+func (s *Store) setVerified(id string, entry verificationEntry) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.verified == nil {
-		s.verified = map[string]string{}
+		s.verified = map[string]verificationEntry{}
 	}
-	s.verified[id] = key
+	s.verified[id] = entry
 }
 
 func (s *Store) directory(ctx context.Context, id string) (string, error) {

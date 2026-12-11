@@ -85,6 +85,9 @@ func (s *Store) Backup(ctx context.Context, actor, workspaceID string) (BackupPa
 		return BackupPackage{}, err
 	}
 	defer os.RemoveAll(temp)
+	if err = markStaging(temp); err != nil {
+		return BackupPackage{}, err
+	}
 	snapshotPath := filepath.Join(temp, "workspace.sqlite")
 	db, err := openDB(source, true)
 	if err != nil {

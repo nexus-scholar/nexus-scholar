@@ -31,7 +31,8 @@ func TestWorkspaceVerificationCacheInvalidatesOnChange(t *testing.T) {
 	s.mu.Lock()
 	second := s.verified[w.ID]
 	s.mu.Unlock()
-	if first != second {
+	if first.identity != second.identity || first.size != second.size || !first.modTime.Equal(second.modTime) ||
+		first.marker != second.marker || !os.SameFile(first.file, second.file) {
 		t.Fatal("unchanged workspace was verified again")
 	}
 	marker := filepath.Join(s.root, w.ID, "operation")
@@ -40,6 +41,48 @@ func TestWorkspaceVerificationCacheInvalidatesOnChange(t *testing.T) {
 	}
 	if _, err := s.Get(ctx, "owner", w.ID); !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("changed marker served from cache: %v", err)
+	}
+}
+
+func TestWorkspaceVerificationCacheRejectsMetadataPreservingReplacement(t *testing.T) {
+	ctx := context.Background()
+	s, w, _ := storageProtocolFixture(t)
+	if _, err := s.Get(ctx, "owner", w.ID); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(s.root, w.ID, "workspace.sqlite")
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	replacement := append([]byte(nil), raw...)
+	replacement[0] ^= 0xff
+	temp := path + ".replacement"
+	if err = os.WriteFile(temp, replacement, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.Chtimes(temp, info.ModTime(), info.ModTime()); err != nil {
+		t.Fatal(err)
+	}
+	if err = os.Rename(temp, path); err != nil {
+		t.Fatal(err)
+	}
+	replaced, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if replaced.Size() != info.Size() || !replaced.ModTime().Equal(info.ModTime()) {
+		t.Fatal("replacement did not preserve metadata")
+	}
+	if _, err := s.Get(ctx, "owner", w.ID); !errors.Is(err, ErrUnavailable) {
+		t.Fatalf("metadata-preserving replacement served from cache: %v", err)
+	}
+	if items, err := s.List(ctx, "owner"); err != nil || len(items) != 1 || items[0].State != "unavailable" {
+		t.Fatalf("list after replacement: %+v %v", items, err)
 	}
 }
 
