@@ -7,6 +7,7 @@ import { base } from '../research/api';
 import CorpusWorkflow from '../research/CorpusWorkflow';
 import DraftEditor, { DraftOutline } from '../research/DraftEditor';
 import DraftHeader from '../research/DraftHeader';
+import DiscoveryPanel from '../research/DiscoveryPanel';
 import ProtocolView from '../research/ProtocolView';
 import ResearchFrame from '../research/ResearchFrame';
 import RestorePanel, { RestoredBanner } from '../research/RestorePanel';
@@ -368,14 +369,28 @@ export default function Research() {
                                 }}
                             />
                         )}
-                        {(view === 'corpus' || view === 'screening') && !reviewId && (
+                        {(view === 'corpus' || view === 'screening' || view === 'discovery') && !reviewId && (
                             <section className={panel}>
-                                <h2 className="font-serif text-4xl">{view === 'corpus' ? 'Corpus' : 'Screening'}</h2>
+                                <h2 className="font-serif text-4xl">
+                                    {view === 'corpus' ? 'Corpus' : view === 'screening' ? 'Screening' : 'Find studies'}
+                                </h2>
                                 <p className="mt-2 text-slate-600">Open an approved review to continue.</p>
                                 <button type="button" className={`${button} mt-3`} onClick={() => setView('protocol')}>
                                     Open protocol
                                 </button>
                             </section>
+                        )}
+                        {workspace && reviewId && (
+                            <DiscoveryPanel
+                                key={`discovery/${workspace}/${reviewId}`}
+                                workspace={workspace}
+                                reviewId={reviewId}
+                                title={session.reviewTitle}
+                                fingerprint={receipt?.fingerprint || readback?.fingerprint || ''}
+                                view={view}
+                                disabled={session.auditLocked || busy}
+                                onView={setView}
+                            />
                         )}
                         {workspace && reviewId && (
                             <CorpusWorkflow

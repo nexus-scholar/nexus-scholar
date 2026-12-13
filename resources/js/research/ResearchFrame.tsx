@@ -7,6 +7,7 @@ import { button } from './ui';
 const tabs: { key: View; label: string }[] = [
     { key: 'draft', label: 'Inception' },
     { key: 'protocol', label: 'Protocol' },
+    { key: 'discovery', label: 'Find' },
     { key: 'corpus', label: 'Corpus' },
     { key: 'screening', label: 'Screening' },
     { key: 'audit', label: 'Audit' },
