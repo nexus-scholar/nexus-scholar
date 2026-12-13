@@ -1,3 +1,5 @@
+import { resolve } from 'node:path';
+
 import inertia from '@inertiajs/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { wgslVitePlugin } from '@vgpu/wgsl/loader-vite';
@@ -21,6 +23,11 @@ export default defineConfig({
             'internal/inception/testdata/**',
             'resources/js/research/contracts.json',
         ],
+    },
+    resolve: {
+        alias: {
+            '@': resolve(import.meta.dirname, 'resources/js'),
+        },
     },
     plugins: lazyPlugins(() => [
         laravel({

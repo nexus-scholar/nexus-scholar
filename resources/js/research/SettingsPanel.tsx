@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+
 import type { KeyStatus, Settings } from './api';
 import { getSettings, updateSettings } from './api';
-import { button, chip, Field, input, panel, primary } from './ui';
 
 type ProviderState = { base_url: string; model: string; api_key: string };
 
@@ -16,41 +22,37 @@ const providers: { key: 'openai_compatible' | 'anthropic' | 'gemini'; label: str
 
 function KeyBadge({ status }: { status: KeyStatus }) {
     if (!status.configured) {
-        return <span className={`${chip} bg-zinc-500/10 text-zinc-600 ring-zinc-500/20`}>Not set</span>;
+        return <Badge variant="secondary">Not set</Badge>;
     }
     if (status.source === 'environment') {
-        return (
-            <span className={`${chip} bg-indigo-500/10 text-indigo-700 ring-indigo-600/20`}>
-                Configured · from environment
-            </span>
-        );
+        return <Badge variant="outline">Configured · from environment</Badge>;
     }
-    return (
-        <span className={`${chip} bg-emerald-500/10 text-emerald-700 ring-emerald-600/20`}>Configured · stored</span>
-    );
+    return <Badge>Configured · stored</Badge>;
 }
 
 function PasswordField({
+    id,
     label,
     value,
     onChange,
 }: {
+    id: string;
     label: string;
     value: string;
     onChange: (value: string) => void;
 }) {
     return (
-        <label className="grid min-w-0 gap-1.5 text-sm font-medium text-zinc-700">
-            {label}
-            <input
-                className={input}
+        <Field>
+            <FieldLabel htmlFor={id}>{label}</FieldLabel>
+            <Input
+                id={id}
                 type="password"
                 autoComplete="off"
                 placeholder="Leave blank to keep saved key"
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
             />
-        </label>
+        </Field>
     );
 }
 
@@ -170,202 +172,225 @@ export default function SettingsPanel() {
 
     if (!settings && !error) {
         return (
-            <section className={panel}>
-                <p className="text-sm text-zinc-600">Loading settings…</p>
-            </section>
+            <Card>
+                <CardContent className="text-sm text-muted-foreground">Loading settings…</CardContent>
+            </Card>
         );
     }
 
     return (
-        <div className="grid min-w-0 gap-4">
-            <section className={panel}>
-                <h2 className="font-serif text-4xl">Settings</h2>
-                <p className="mt-2 text-sm text-zinc-600">
-                    Installation settings for this device. They apply to every workspace and are stored separately from
-                    workspace backups.
-                </p>
-                {error && (
-                    <p role="alert" className="mt-4 min-w-0 rounded-lg bg-red-50 p-3 text-sm break-words text-red-900">
-                        {error}
-                    </p>
+        <div className="flex min-w-0 flex-col gap-4">
+            <Card>
+                <CardHeader>
+                    <CardTitle className="text-3xl" role="heading" aria-level={2}>
+                        Settings
+                    </CardTitle>
+                    <CardDescription>
+                        Installation settings for this device. They apply to every workspace and are stored separately from
+                        workspace backups.
+                    </CardDescription>
+                </CardHeader>
+                {(error || saved) && (
+                    <CardContent className="flex flex-col gap-2">
+                        {error && (
+                            <Alert variant="destructive">
+                                <AlertDescription className="break-words">{error}</AlertDescription>
+                            </Alert>
+                        )}
+                        {saved && (
+                            <Alert role="status">
+                                <AlertDescription>{saved}</AlertDescription>
+                            </Alert>
+                        )}
+                    </CardContent>
                 )}
-                {saved && (
-                    <p role="status" className="mt-4 text-sm text-emerald-700">
-                        {saved}
-                    </p>
-                )}
-            </section>
+            </Card>
 
-            <section className={panel} aria-labelledby="settings-contact-title">
-                <h3 id="settings-contact-title" className="font-serif text-2xl">
-                    Contact email
-                </h3>
-                <p className="mt-1 text-sm text-zinc-600">
-                    Sent to Crossref (polite pool) and PubMed when live discovery runs. Not set yet — discovery is not
-                    built; stored for later.
-                </p>
-                <div className="mt-3 grid min-w-0 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-                    <Field
-                        label="Contact email"
-                        value={email}
-                        onChange={(v) => {
-                            setEmail(v);
-                            setSaved('');
-                        }}
-                    />
-                    {email.trim() ? (
-                        <span className={`${chip} bg-emerald-500/10 text-emerald-700 ring-emerald-600/20`}>Set</span>
-                    ) : (
-                        <span className={`${chip} bg-zinc-500/10 text-zinc-600 ring-zinc-500/20`}>Not set</span>
-                    )}
-                </div>
-            </section>
+            <Card aria-labelledby="settings-contact-title">
+                <CardHeader>
+                    <CardTitle id="settings-contact-title" role="heading" aria-level={3}>Contact email</CardTitle>
+                    <CardDescription>
+                        Sent to Crossref (polite pool) and PubMed when live discovery runs. Not set yet - discovery is not
+                        built; stored for later.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="grid items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+                        <Field>
+                            <FieldLabel htmlFor="contact-email">Contact email</FieldLabel>
+                            <Input
+                                id="contact-email"
+                                value={email}
+                                onChange={(e) => {
+                                    setEmail(e.target.value);
+                                    setSaved('');
+                                }}
+                            />
+                        </Field>
+                        {email.trim() ? <Badge>Set</Badge> : <Badge variant="secondary">Not set</Badge>}
+                    </div>
+                </CardContent>
+            </Card>
 
-            <section className={panel} aria-labelledby="settings-discovery-title">
-                <h3 id="settings-discovery-title" className="font-serif text-2xl">
-                    Discovery API keys
-                </h3>
-                <div className="mt-3 grid min-w-0 gap-4">
-                    <div className="grid min-w-0 gap-2">
-                        <div className="flex flex-wrap items-center gap-2">
-                            <p className="text-sm font-medium text-zinc-950">OpenAlex (required later)</p>
-                            {settings && <KeyBadge status={settings.discovery.openalex_api_key} />}
-                        </div>
-                        <PasswordField
-                            label="OpenAlex API key"
-                            value={openAlexKey}
-                            onChange={(v) => {
-                                setOpenAlexKey(v);
-                                setSaved('');
-                            }}
-                        />
-                        {settings?.discovery.openalex_api_key.source === 'stored' && (
-                            <div>
-                                <button
+            <Card aria-labelledby="settings-discovery-title">
+                <CardHeader>
+                    <CardTitle id="settings-discovery-title" role="heading" aria-level={3}>Discovery API keys</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <FieldGroup>
+                        <FieldSet>
+                            <FieldLegend variant="label" className="flex flex-wrap items-center gap-2">
+                                OpenAlex (required later)
+                                {settings && <KeyBadge status={settings.discovery.openalex_api_key} />}
+                            </FieldLegend>
+                            <PasswordField
+                                id="openalex-key"
+                                label="OpenAlex API key"
+                                value={openAlexKey}
+                                onChange={(v) => {
+                                    setOpenAlexKey(v);
+                                    setSaved('');
+                                }}
+                            />
+                            {settings?.discovery.openalex_api_key.source === 'stored' && (
+                                <Button
                                     type="button"
-                                    className={button}
+                                    variant="outline"
+                                    size="sm"
+                                    className="w-fit"
                                     disabled={busy}
                                     onClick={() => void clearKey('discovery.openalex_api_key')}
                                 >
                                     Clear saved OpenAlex key
-                                </button>
-                            </div>
-                        )}
-                    </div>
-                    <div className="grid min-w-0 gap-2">
-                        <div className="flex flex-wrap items-center gap-2">
-                            <p className="text-sm font-medium text-zinc-950">Semantic Scholar (optional)</p>
-                            {settings && <KeyBadge status={settings.discovery.semantic_scholar_api_key} />}
-                        </div>
-                        <PasswordField
-                            label="Semantic Scholar API key"
-                            value={semanticScholarKey}
-                            onChange={(v) => {
-                                setSemanticScholarKey(v);
-                                setSaved('');
-                            }}
-                        />
-                        {settings?.discovery.semantic_scholar_api_key.source === 'stored' && (
-                            <div>
-                                <button
+                                </Button>
+                            )}
+                        </FieldSet>
+                        <FieldSet>
+                            <FieldLegend variant="label" className="flex flex-wrap items-center gap-2">
+                                Semantic Scholar (optional)
+                                {settings && <KeyBadge status={settings.discovery.semantic_scholar_api_key} />}
+                            </FieldLegend>
+                            <PasswordField
+                                id="semantic-scholar-key"
+                                label="Semantic Scholar API key"
+                                value={semanticScholarKey}
+                                onChange={(v) => {
+                                    setSemanticScholarKey(v);
+                                    setSaved('');
+                                }}
+                            />
+                            {settings?.discovery.semantic_scholar_api_key.source === 'stored' && (
+                                <Button
                                     type="button"
-                                    className={button}
+                                    variant="outline"
+                                    size="sm"
+                                    className="w-fit"
                                     disabled={busy}
                                     onClick={() => void clearKey('discovery.semantic_scholar_api_key')}
                                 >
                                     Clear saved Semantic Scholar key
-                                </button>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            </section>
+                                </Button>
+                            )}
+                        </FieldSet>
+                    </FieldGroup>
+                </CardContent>
+            </Card>
 
-            <section className={panel} aria-labelledby="settings-llm-title">
-                <h3 id="settings-llm-title" className="font-serif text-2xl">
-                    LLM providers
-                </h3>
-                <p className="mt-1 text-sm text-zinc-600">
-                    Keys are stored only on this device, never in workspace backups, and are never shown again after
-                    saving. Nexus does not call providers yet.
-                </p>
-                <div className="mt-4 grid min-w-0 gap-4">
-                    {providers.map((provider) => {
-                        const state = providerState[provider.key];
-                        const status = settings?.llm[provider.key]?.api_key;
-                        return (
-                            <div key={provider.key} className="grid min-w-0 gap-2 rounded-lg bg-zinc-50 p-3">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <p className="text-sm font-medium text-zinc-950">{provider.label}</p>
-                                    {status && <KeyBadge status={status} />}
-                                </div>
-                                {provider.hasBaseURL && (
-                                    <Field
-                                        label="Base URL"
-                                        value={state.base_url}
-                                        onChange={(v) => setProvider(provider.key, 'base_url', v)}
+            <Card aria-labelledby="settings-llm-title">
+                <CardHeader>
+                    <CardTitle id="settings-llm-title" role="heading" aria-level={3}>LLM providers</CardTitle>
+                    <CardDescription>
+                        Keys are stored only on this device, never in workspace backups, and are never shown again after
+                        saving. Nexus does not call providers yet.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-4">
+                    <FieldGroup>
+                        {providers.map((provider) => {
+                            const state = providerState[provider.key];
+                            const status = settings?.llm[provider.key]?.api_key;
+                            return (
+                                <FieldSet key={provider.key} className="gap-2 rounded-lg border border-border p-3">
+                                    <FieldLegend variant="label" className="flex flex-wrap items-center gap-2">
+                                        {provider.label}
+                                        {status && <KeyBadge status={status} />}
+                                    </FieldLegend>
+                                    {provider.hasBaseURL && (
+                                        <Field>
+                                            <FieldLabel htmlFor={`llm-${provider.key}-base-url`}>Base URL</FieldLabel>
+                                            <Input
+                                                id={`llm-${provider.key}-base-url`}
+                                                value={state.base_url}
+                                                onChange={(e) => setProvider(provider.key, 'base_url', e.target.value)}
+                                            />
+                                        </Field>
+                                    )}
+                                    <Field>
+                                        <FieldLabel htmlFor={`llm-${provider.key}-model`}>Model</FieldLabel>
+                                        <Input
+                                            id={`llm-${provider.key}-model`}
+                                            value={state.model}
+                                            onChange={(e) => setProvider(provider.key, 'model', e.target.value)}
+                                        />
+                                    </Field>
+                                    <PasswordField
+                                        id={`llm-${provider.key}-key`}
+                                        label={`${provider.label} API key`}
+                                        value={state.api_key}
+                                        onChange={(v) => setProvider(provider.key, 'api_key', v)}
                                     />
-                                )}
-                                <Field
-                                    label="Model"
-                                    value={state.model}
-                                    onChange={(v) => setProvider(provider.key, 'model', v)}
-                                />
-                                <PasswordField
-                                    label={`${provider.label} API key`}
-                                    value={state.api_key}
-                                    onChange={(v) => setProvider(provider.key, 'api_key', v)}
-                                />
-                                {status?.source === 'stored' && (
-                                    <div>
-                                        <button
+                                    {status?.source === 'stored' && (
+                                        <Button
                                             type="button"
-                                            className={button}
+                                            variant="outline"
+                                            size="sm"
+                                            className="w-fit"
                                             disabled={busy}
                                             onClick={() => void clearKey(`llm.${provider.key}.api_key`)}
                                         >
                                             Clear saved key
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                        );
-                    })}
-                    <div className="rounded-lg bg-[#e8f0f7] p-4">
-                        <p className="text-sm font-medium text-zinc-950">
-                            OpenCode / ChatGPT subscription — no API key
-                        </p>
-                        <p className="mt-1 text-sm text-zinc-600">
+                                        </Button>
+                                    )}
+                                </FieldSet>
+                            );
+                        })}
+                    </FieldGroup>
+                    <Alert>
+                        <AlertTitle>OpenCode / ChatGPT subscription - no API key</AlertTitle>
+                        <AlertDescription>
                             Use Copy prompt / Import suggestions in Inception instead; no key field is needed here.
-                        </p>
-                    </div>
-                </div>
-            </section>
+                        </AlertDescription>
+                    </Alert>
+                </CardContent>
+            </Card>
 
-            <section className={panel} aria-labelledby="settings-general-title">
-                <h3 id="settings-general-title" className="font-serif text-2xl">
-                    General
-                </h3>
-                <p className="mt-1 text-sm text-zinc-600">
-                    Default for new screening batches. It pre-fills the Screening seat label; you can still change it
-                    there.
-                </p>
-                <div className="mt-3 grid max-w-sm gap-2">
-                    <Field
-                        label="Default screener seat"
-                        value={defaultSeat}
-                        onChange={(v) => {
-                            setDefaultSeat(v);
-                            setSaved('');
-                        }}
-                    />
-                </div>
-            </section>
+            <Card aria-labelledby="settings-general-title">
+                <CardHeader>
+                    <CardTitle id="settings-general-title" role="heading" aria-level={3}>General</CardTitle>
+                    <CardDescription>
+                        Default for new screening batches. It pre-fills the Screening seat label; you can still change it
+                        there.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Field className="max-w-sm">
+                        <FieldLabel htmlFor="default-seat">Default screener seat</FieldLabel>
+                        <Input
+                            id="default-seat"
+                            value={defaultSeat}
+                            onChange={(e) => {
+                                setDefaultSeat(e.target.value);
+                                setSaved('');
+                            }}
+                        />
+                    </Field>
+                </CardContent>
+            </Card>
 
             <div>
-                <button type="button" className={primary} disabled={busy || !settings} onClick={() => void save()}>
+                <Button size="lg" disabled={busy || !settings} onClick={() => void save()}>
                     Save settings
-                </button>
+                </Button>
             </div>
         </div>
     );
