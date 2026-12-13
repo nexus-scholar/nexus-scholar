@@ -11,6 +11,7 @@ import (
 	laravel "go.laravel.com"
 
 	"app/bootstrap"
+	"app/internal/instance"
 	"app/internal/localauth"
 	"app/internal/workspace"
 )
@@ -44,6 +45,14 @@ func launch(open bool) error {
 	if root == "" {
 		root = filepath.Join(dir, "NexusScholar")
 	}
+	if err := os.MkdirAll(root, 0o700); err != nil {
+		return err
+	}
+	guard, err := instance.Acquire(root)
+	if err != nil {
+		return err
+	}
+	defer guard.Release()
 	store, err := workspace.Open(root)
 	if err != nil {
 		return err

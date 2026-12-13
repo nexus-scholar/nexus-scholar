@@ -9,5 +9,6 @@
 /storage/framework/air-queue
 
 /nexus-app.exe
+/dist/
 /.local/
 /.test-runs/

@@ -35,3 +35,15 @@ Research workspaces live in `NEXUS_DATA_ROOT` or the user config directory (`Nex
 ```
 
 The script runs `go test ./...`, `go vet ./...`, builds the app and smoke-tests the research server on a disposable loopback port and data root. It writes only under `.test-runs/`.
+
+## Packaging
+
+Build a stamped release binary and, when Inno Setup 6 is installed, the Windows installer:
+
+```powershell
+.\release.ps1 -Version 0.1.0
+```
+
+The script runs `verify-local.ps1`, installs dependencies, builds the frontend, stamps the version and commit into the binary (reported by `/api/version`), and writes `dist/nexus.exe`. Inno Setup then compiles `packaging/nexus-scholar.iss` into `dist/NexusScholar-<version>-setup.exe`.
+
+The installer is per-user. It installs the executable and the built frontend under `%LOCALAPPDATA%\Programs\Nexus Scholar`, keeps research data in `%AppData%\NexusScholar` across upgrades and uninstall, and only one Nexus process may use a data root at a time - a second launch exits with a message instead of racing the workspace audit chain.
