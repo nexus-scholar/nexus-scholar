@@ -1,8 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Field, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
+
 import type { CollectRefusal, ScreeningBatch, ScreeningCollection, ScreeningStudy } from './api';
 import { base, getSettings, request } from './api';
-import { button, chip, Field, primary } from './ui';
 
 type Props = {
     workspace: string;
@@ -16,6 +23,10 @@ type DraftState = { outcome: Outcome; reason: string; note: string };
 
 const key = () => crypto.randomUUID();
 const outcomes: Outcome[] = ['INCLUDE', 'MAYBE', 'EXCLUDE'];
+
+function outcomeLabel(outcome: Outcome): string {
+    return outcome === 'INCLUDE' ? 'Include' : outcome === 'MAYBE' ? 'Maybe' : 'Exclude';
+}
 
 function studyTitle(study: ScreeningStudy): string {
     return study.title?.trim() ? study.title : '(no title)';
@@ -169,67 +180,76 @@ export default function ScreeningPanel({ workspace, reviewId, disabled = false }
         });
     }
 
-    const titleOf = (studyID: string) =>
-        batch?.studies?.find((s) => s.id === studyID)
-            ? studyTitle(batch.studies.find((s) => s.id === studyID) as ScreeningStudy)
-            : studyID;
+    const titleOf = (studyID: string) => {
+        const study = batch?.studies?.find((s) => s.id === studyID);
+        return study ? studyTitle(study) : studyID;
+    };
 
     return (
-        <section className="grid min-w-0 gap-4" aria-label="Screening decisions">
-            <p className="text-sm text-zinc-600">
+        <section className="flex min-w-0 flex-col gap-4" aria-label="Screening decisions">
+            <p className="text-sm text-muted-foreground">
                 Blind screening against the accepted corpus snapshot. The seat label is a review seat, not your
                 identity; your session actor is recorded by the server.
             </p>
             {!batch && (
                 <div>
-                    <button className={primary} disabled={busy || disabled} onClick={() => void create()}>
+                    <Button disabled={busy || disabled} onClick={() => void create()}>
+                        {busy && <Spinner />}
                         Create screening batch
-                    </button>
+                    </Button>
                 </div>
             )}
             {batch && (
-                <p className="min-w-0 text-sm break-all text-zinc-600">
+                <p className="min-w-0 text-sm break-all text-muted-foreground">
                     Batch <span className="font-mono">{batch.batch_sha256}</span> · bound to snapshot{' '}
                     <span className="font-mono">{batch.snapshot_fingerprint.slice(0, 19)}…</span>
                 </p>
             )}
             {batch && (
                 <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-                    <Field
-                        label="Seat label"
-                        value={seat}
-                        onChange={(value) => {
-                            seatEdited.current = true;
-                            setSeat(value);
-                        }}
-                    />
-                    <label className="flex items-center gap-2 text-sm font-medium text-zinc-700">
-                        <input
-                            type="checkbox"
+                    <Field>
+                        <FieldLabel htmlFor="screening-seat">Seat label</FieldLabel>
+                        <Input
+                            id="screening-seat"
+                            value={seat}
+                            onChange={(e) => {
+                                seatEdited.current = true;
+                                setSeat(e.target.value);
+                            }}
+                        />
+                    </Field>
+                    <Field orientation="horizontal" className="items-start">
+                        <Checkbox
+                            id="screening-adjudicator"
                             checked={adjudicator}
-                            onChange={(e) => setAdjudicator(e.target.checked)}
+                            onCheckedChange={(checked) => setAdjudicator(checked)}
                             disabled={busy || disabled}
                         />
-                        Adjudicator view (reveal both heads)
-                    </label>
+                        <div className="flex min-w-0 flex-col gap-1">
+                            <FieldLabel htmlFor="screening-adjudicator">Adjudicator view</FieldLabel>
+                            <FieldDescription>Reveal both seat heads and enable adjudication.</FieldDescription>
+                        </div>
+                    </Field>
                 </div>
             )}
             {message && (
-                <p role="alert" className="min-w-0 break-words text-sm text-red-700">
-                    {message}
-                </p>
+                <Alert variant="destructive">
+                    <AlertDescription className="min-w-0 break-words">{message}</AlertDescription>
+                </Alert>
             )}
             {refusals.length > 0 && (
-                <div className="grid min-w-0 gap-1" role="alert">
-                    <p className="text-sm font-medium text-red-700">Collection refused:</p>
-                    <ul className="grid gap-0.5">
-                        {refusals.map((refusal) => (
-                            <li key={refusal.study_id} className="min-w-0 text-sm break-words text-red-700">
-                                {titleOf(refusal.study_id)} — {refusal.reason}: {refusal.message}
-                            </li>
-                        ))}
-                    </ul>
-                </div>
+                <Alert variant="destructive">
+                    <AlertTitle>Collection refused</AlertTitle>
+                    <AlertDescription>
+                        <ul className="flex flex-col gap-0.5">
+                            {refusals.map((refusal) => (
+                                <li key={refusal.study_id} className="min-w-0 break-words">
+                                    {titleOf(refusal.study_id)} — {refusal.reason}: {refusal.message}
+                                </li>
+                            ))}
+                        </ul>
+                    </AlertDescription>
+                </Alert>
             )}
             {batch?.studies?.map((study) => {
                 const draft = draftFor(study.id);
@@ -237,39 +257,38 @@ export default function ScreeningPanel({ workspace, reviewId, disabled = false }
                 for (const head of study.heads ?? []) {
                     if (!bySeat.has(head.seat)) bySeat.set(head.seat, head.id);
                 }
-                const canAdjudicate = adjudicator && !!study.disagreement && bySeat.size === 2 && !study.adjudication;
+                const canAdjudicate =
+                    adjudicator && !!study.disagreement && bySeat.size === 2 && !study.adjudication;
                 return (
-                    <div key={study.id} className="grid min-w-0 gap-2 rounded-lg bg-zinc-50 p-3">
-                        <p className="min-w-0 text-sm font-medium break-words text-zinc-950">
+                    <div key={study.id} className="flex min-w-0 flex-col gap-2 rounded-lg bg-muted/50 p-3">
+                        <p className="min-w-0 text-sm font-medium break-words">
                             {studyTitle(study)}
                             {study.year ? ` (${study.year})` : ''}
                             {study.authors.length > 0 ? ` — ${study.authors.join(', ')}` : ''}
                         </p>
                         {study.abstract && (
-                            <p className="min-w-0 text-sm break-words text-zinc-600">{study.abstract}</p>
+                            <p className="min-w-0 text-sm break-words text-muted-foreground">{study.abstract}</p>
                         )}
                         {study.own_head && (
-                            <p className="flex flex-wrap items-center gap-2 text-sm text-zinc-700">
-                                <span className={`${chip} bg-indigo-500/10 text-indigo-700 ring-indigo-600/20`}>
+                            <p className="flex flex-wrap items-center gap-2 text-sm">
+                                <Badge variant="secondary">
                                     Your head: {study.own_head.outcome}
                                     {study.own_head.reason_code ? ` (${study.own_head.reason_code})` : ''}
-                                </span>
-                                {study.conflict && (
-                                    <span className="text-red-700">Conflicting heads for this seat</span>
-                                )}
+                                </Badge>
+                                {study.conflict && <span className="text-destructive">Conflicting heads for this seat</span>}
                             </p>
                         )}
                         {adjudicator && (study.heads?.length ?? 0) > 0 && (
-                            <ul className="grid gap-0.5">
+                            <ul className="flex flex-col gap-0.5">
                                 {study.heads?.map((head) => (
-                                    <li key={head.id} className="min-w-0 text-sm break-words text-zinc-600">
+                                    <li key={head.id} className="min-w-0 text-sm break-words text-muted-foreground">
                                         {head.seat}: {head.outcome}
                                         {head.reason_code ? ` (${head.reason_code})` : ''} · {head.id}
                                     </li>
                                 ))}
                                 {study.adjudication && (
-                                    <li className="min-w-0 text-sm break-words text-emerald-700">
-                                        Adjudicated: {study.adjudication.outcome} · parents{' '}
+                                    <li className="min-w-0 text-sm break-words">
+                                        <Badge>Adjudicated: {study.adjudication.outcome}</Badge> parents{' '}
                                         {(study.adjudication.parent_ids ?? []).join(', ')}
                                     </li>
                                 )}
@@ -279,50 +298,55 @@ export default function ScreeningPanel({ workspace, reviewId, disabled = false }
                             <>
                                 <div className="flex flex-wrap gap-2">
                                     {outcomes.map((outcome) => (
-                                        <button
+                                        <Button
                                             key={outcome}
-                                            className={draft.outcome === outcome ? primary : button}
+                                            size="sm"
+                                            variant={draft.outcome === outcome ? 'default' : 'outline'}
                                             disabled={busy || disabled}
                                             onClick={() => setDraft(study.id, { outcome })}
                                         >
-                                            {outcome === 'INCLUDE'
-                                                ? 'Include'
-                                                : outcome === 'MAYBE'
-                                                  ? 'Maybe'
-                                                  : 'Exclude'}
-                                        </button>
+                                            {outcomeLabel(outcome)}
+                                        </Button>
                                     ))}
                                 </div>
                                 <div className="grid min-w-0 gap-2 sm:grid-cols-2">
                                     {draft.outcome === 'EXCLUDE' && (
-                                        <Field
-                                            label="Reason code"
-                                            value={draft.reason}
-                                            onChange={(value) => setDraft(study.id, { reason: value })}
-                                        />
+                                        <Field>
+                                            <FieldLabel htmlFor={`screening-${study.id}-reason`}>Reason code</FieldLabel>
+                                            <Input
+                                                id={`screening-${study.id}-reason`}
+                                                value={draft.reason}
+                                                onChange={(e) => setDraft(study.id, { reason: e.target.value })}
+                                            />
+                                            <FieldDescription>Required when excluding.</FieldDescription>
+                                        </Field>
                                     )}
-                                    <Field
-                                        label="Note (optional)"
-                                        value={draft.note}
-                                        onChange={(value) => setDraft(study.id, { note: value })}
-                                    />
+                                    <Field>
+                                        <FieldLabel htmlFor={`screening-${study.id}-note`}>Note (optional)</FieldLabel>
+                                        <Input
+                                            id={`screening-${study.id}-note`}
+                                            value={draft.note}
+                                            onChange={(e) => setDraft(study.id, { note: e.target.value })}
+                                        />
+                                    </Field>
                                 </div>
                                 <div className="flex flex-wrap gap-2">
-                                    <button
-                                        className={button}
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
                                         disabled={busy || disabled || !seat.trim()}
                                         onClick={() => void vote(study)}
                                     >
                                         {study.own_head ? `Reopen as ${draft.outcome}` : `Record vote ${draft.outcome}`}
-                                    </button>
+                                    </Button>
                                     {canAdjudicate && (
-                                        <button
-                                            className={primary}
+                                        <Button
+                                            size="sm"
                                             disabled={busy || disabled || !seat.trim()}
                                             onClick={() => void adjudicate(study)}
                                         >
                                             Adjudicate as {draft.outcome}
-                                        </button>
+                                        </Button>
                                     )}
                                 </div>
                             </>
@@ -332,22 +356,23 @@ export default function ScreeningPanel({ workspace, reviewId, disabled = false }
             })}
             {batch && !collection && (
                 <div>
-                    <button className={primary} disabled={busy || disabled} onClick={() => void collect()}>
+                    <Button disabled={busy || disabled} onClick={() => void collect()}>
+                        {busy && <Spinner />}
                         Collect screening
-                    </button>
+                    </Button>
                 </div>
             )}
             {collection && (
-                <div className="grid min-w-0 gap-2">
+                <div className="flex min-w-0 flex-col gap-2">
                     <p className="flex flex-wrap items-center gap-2">
-                        <span className={`${chip} bg-emerald-500/10 text-emerald-700 ring-emerald-600/20`}>
-                            ✓ Collected
+                        <Badge>✓ Collected</Badge>
+                        <span className="text-sm text-muted-foreground">
+                            digest {collection.data_digest.slice(0, 19)}…
                         </span>
-                        <span className="text-sm text-zinc-600">digest {collection.data_digest.slice(0, 19)}…</span>
                     </p>
-                    <ul className="grid gap-1">
+                    <ul className="flex flex-col gap-1">
                         {collection.finals.map((final) => (
-                            <li key={final.study_id} className="min-w-0 text-sm break-words text-zinc-700">
+                            <li key={final.study_id} className="min-w-0 text-sm break-words text-muted-foreground">
                                 {titleOf(final.study_id)} — {final.outcome} ({final.source}; parents{' '}
                                 {final.parent_event_ids.join(', ')})
                             </li>
