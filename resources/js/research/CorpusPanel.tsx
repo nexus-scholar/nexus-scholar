@@ -8,6 +8,7 @@ type Props = {
     workspace: string;
     reviewId: string;
     disabled?: boolean;
+    active?: boolean;
     snapshot: CorpusSnapshot | null;
     onSnapshot: (snapshot: CorpusSnapshot | null) => void;
 };
@@ -18,7 +19,7 @@ function recordTitle(title?: string | null): string {
     return title?.trim() ? title : '(no title)';
 }
 
-export default function CorpusPanel({ workspace, reviewId, disabled = false, snapshot, onSnapshot }: Props) {
+export default function CorpusPanel({ workspace, reviewId, disabled = false, active = true, snapshot, onSnapshot }: Props) {
     const [label, setLabel] = useState('');
     const [file, setFile] = useState<File | null>(null);
     const [sources, setSources] = useState<CorpusSource[]>([]);
@@ -46,9 +47,14 @@ export default function CorpusPanel({ workspace, reviewId, disabled = false, sna
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [corpusPath, onSnapshot]);
 
+    const loaded = useRef(false);
     useEffect(() => {
+        // Load once on mount, then again whenever the view becomes visible so
+        // handoffs and restores from other panels show up without a page reload.
+        if (!active && loaded.current) return;
+        loaded.current = true;
         void reload();
-    }, [reload]);
+    }, [active, reload]);
 
     async function stage() {
         if (!file || !label.trim()) return;

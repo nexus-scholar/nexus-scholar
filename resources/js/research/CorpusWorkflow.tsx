@@ -33,6 +33,7 @@ export default function CorpusWorkflow({
                     workspace={workspace}
                     reviewId={reviewId}
                     disabled={disabled}
+                    active={view === 'corpus'}
                     snapshot={snapshot}
                     onSnapshot={setSnapshot}
                 />
