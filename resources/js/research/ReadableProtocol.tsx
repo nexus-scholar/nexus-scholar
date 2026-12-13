@@ -1,5 +1,6 @@
+import { Badge } from '@/components/ui/badge';
+
 import { fmt, languageText, provenanceText, text } from './format';
-import { chip } from './ui';
 
 export default function ReadableProtocol({
     doc,
@@ -56,9 +57,9 @@ export default function ReadableProtocol({
         ] as [string, unknown][]
     ).filter(([, v]) => v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && v.length === 0));
     const criterionRow = (c: Record<string, unknown>, i: number) => (
-        <li key={text(c.id ?? i)} className="grid min-w-0 gap-1 rounded-lg bg-zinc-50 p-3 ring-1 ring-zinc-950/[0.04]">
+        <li key={text(c.id ?? i)} className="grid min-w-0 gap-1 rounded-lg bg-muted/50 p-3">
             <span className="min-w-0 break-words font-medium">{text(c.criterion ?? '')}</span>
-            <span className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-zinc-600">
+            <span className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                 {Array.isArray(c.maps_to_rqs) && c.maps_to_rqs.length > 0 && (
                     <span>Maps to {(c.maps_to_rqs as unknown[]).map(String).join(', ')}</span>
                 )}
@@ -69,30 +70,23 @@ export default function ReadableProtocol({
         </li>
     );
     return (
-        <div className="grid min-w-0 gap-8 text-[15px] leading-relaxed">
-            <section className="grid min-w-0 gap-3">
-                <h3 className="text-base font-semibold tracking-tight text-zinc-950">Language rule</h3>
-                <p className="min-w-0 break-words">
+        <div className="flex min-w-0 flex-col gap-8 text-[15px] leading-relaxed">
+            <section className="flex min-w-0 flex-col gap-3">
+                <h3 className="font-semibold tracking-tight">Language rule</h3>
+                <p className="flex min-w-0 flex-wrap items-center gap-2 break-words">
                     <span className="font-semibold">{language}</span>
-                    {provenance && (
-                        <span className={`${chip} ml-2 bg-amber-400/20 text-amber-800 ring-amber-600/20`}>
-                            {provenance}
-                        </span>
-                    )}
+                    {provenance && <Badge variant="outline">{provenance}</Badge>}
                 </p>
             </section>
-            <section className="grid min-w-0 gap-3">
-                <h3 className="text-base font-semibold tracking-tight text-zinc-950">Research questions</h3>
+            <section className="flex min-w-0 flex-col gap-3">
+                <h3 className="font-semibold tracking-tight">Research questions</h3>
                 <ol className="grid min-w-0 gap-3">
                     {questions.map((q, i) => (
-                        <li
-                            key={text(q.id ?? i)}
-                            className="grid min-w-0 gap-1 rounded-lg bg-zinc-50 p-3 ring-1 ring-zinc-950/[0.04]"
-                        >
+                        <li key={text(q.id ?? i)} className="grid min-w-0 gap-1 rounded-lg bg-muted/50 p-3">
                             <span className="min-w-0 break-words">
                                 <strong>{text(q.id ?? `RQ${i + 1}`)}.</strong> {text(q.text ?? '')}
                             </span>
-                            <span className="flex flex-wrap gap-x-4 text-sm text-zinc-600">
+                            <span className="flex flex-wrap gap-x-4 text-sm text-muted-foreground">
                                 {q.target_facet != null && text(q.target_facet) !== '' && (
                                     <span>Facet: {text(q.target_facet)}</span>
                                 )}
@@ -107,35 +101,36 @@ export default function ReadableProtocol({
                     ))}
                 </ol>
             </section>
-            <section className="grid min-w-0 gap-3">
-                <h3 className="text-base font-semibold tracking-tight text-zinc-950">Eligibility criteria</h3>
+            <section className="flex min-w-0 flex-col gap-3">
+                <h3 className="font-semibold tracking-tight">Eligibility criteria</h3>
                 <div className="grid min-w-0 gap-4 md:grid-cols-2">
                     <div className="grid content-start gap-2">
-                        <h4 className="font-semibold text-green-900">Include</h4>
+                        <Badge variant="secondary" className="w-fit">
+                            Include
+                        </Badge>
                         <ul className="grid gap-2">{inclusion.map(criterionRow)}</ul>
                     </div>
                     <div className="grid content-start gap-2">
-                        <h4 className="font-semibold text-red-900">Exclude</h4>
+                        <Badge variant="destructive" className="w-fit">
+                            Exclude
+                        </Badge>
                         <ul className="grid gap-2">{exclusion.map(criterionRow)}</ul>
                     </div>
                 </div>
             </section>
-            <section className="grid min-w-0 gap-3">
-                <h3 className="text-base font-semibold tracking-tight text-zinc-950">Search plan</h3>
+            <section className="flex min-w-0 flex-col gap-3">
+                <h3 className="font-semibold tracking-tight">Search plan</h3>
                 <ul className="grid min-w-0 gap-2">
                     {concepts.map((c, i) => (
-                        <li
-                            key={i}
-                            className="grid min-w-0 gap-1 rounded-lg bg-zinc-50 p-3 ring-1 ring-zinc-950/[0.04]"
-                        >
-                            <span className="min-w-0">
+                        <li key={i} className="grid min-w-0 gap-1 rounded-lg bg-muted/50 p-3">
+                            <span className="flex min-w-0 flex-wrap items-center gap-2">
                                 <strong className="break-words">{text(c.concept ?? '')}</strong>
                                 {c.boolean_operator != null && text(c.boolean_operator) !== '' && (
-                                    <span className="text-zinc-600"> · {text(c.boolean_operator)}</span>
+                                    <Badge variant="outline">{text(c.boolean_operator)}</Badge>
                                 )}
                             </span>
                             {Array.isArray(c.synonyms) && c.synonyms.length > 0 && (
-                                <span className="min-w-0 break-words text-sm text-zinc-600">
+                                <span className="min-w-0 break-words text-sm text-muted-foreground">
                                     Synonyms: {(c.synonyms as unknown[]).map(String).join(', ')}
                                 </span>
                             )}
@@ -144,12 +139,12 @@ export default function ReadableProtocol({
                 </ul>
             </section>
             {material.length > 0 && (
-                <section className="grid min-w-0 gap-3">
-                    <h3 className="text-base font-semibold tracking-tight text-zinc-950">Other settings</h3>
+                <section className="flex min-w-0 flex-col gap-3">
+                    <h3 className="font-semibold tracking-tight">Other settings</h3>
                     <dl className="grid min-w-0 gap-x-6 gap-y-2 sm:grid-cols-2">
                         {material.map(([label, value]) => (
-                            <div key={label} className="grid min-w-0 gap-0.5 border-b border-zinc-950/[0.05] pb-2">
-                                <dt className="text-sm font-medium text-zinc-500">{label}</dt>
+                            <div key={label} className="grid min-w-0 gap-0.5 border-b border-border pb-2">
+                                <dt className="text-sm font-medium text-muted-foreground">{label}</dt>
                                 <dd className="min-w-0 break-words">{fmt(value)}</dd>
                             </div>
                         ))}

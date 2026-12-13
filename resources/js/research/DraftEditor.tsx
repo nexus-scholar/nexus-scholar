@@ -1,5 +1,22 @@
+import type { ReactNode } from 'react';
+
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Field, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+
 import type { Snapshot } from './api';
-import { button, Field, goToSection, input } from './ui';
+import { goToSection } from './ui';
 
 const sections = [
     ['review-details', 'Basics'],
@@ -12,22 +29,96 @@ export function DraftOutline() {
     return (
         <nav
             aria-label="Draft sections"
-            className="min-w-0 rounded-xl border border-[#dce4e9] bg-white p-3 xl:sticky xl:top-32 xl:col-start-2 xl:row-start-1"
+            className="min-w-0 rounded-xl border border-border bg-card p-3 xl:sticky xl:top-32 xl:col-start-2 xl:row-start-1"
         >
-            <p className="mb-2 px-2 font-serif text-xl text-[#182a3a]">Draft outline</p>
+            <p className="mb-2 px-2 font-serif text-xl">Draft outline</p>
             <div className="flex flex-wrap gap-1 xl:flex-col">
                 {sections.map(([target, label]) => (
-                    <button
+                    <Button
                         key={target}
                         type="button"
-                        className="min-h-10 rounded-lg px-2.5 text-left text-sm font-medium text-[#234969] hover:bg-[#e8f0f7]"
+                        variant="ghost"
+                        className="justify-start"
                         onClick={() => goToSection(target)}
                     >
                         {label}
-                    </button>
+                    </Button>
                 ))}
             </div>
         </nav>
+    );
+}
+
+function TextField({
+    id,
+    label,
+    value,
+    onChange,
+    multiline = false,
+}: {
+    id: string;
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+    multiline?: boolean;
+}) {
+    return (
+        <Field>
+            <FieldLabel htmlFor={id}>{label}</FieldLabel>
+            {multiline ? (
+                <Textarea id={id} rows={3} value={value} onChange={(e) => onChange(e.target.value)} />
+            ) : (
+                <Input id={id} value={value} onChange={(e) => onChange(e.target.value)} />
+            )}
+        </Field>
+    );
+}
+
+function SelectField({
+    id,
+    label,
+    value,
+    items,
+    onChange,
+}: {
+    id: string;
+    label: string;
+    value: string;
+    items: { value: string; label: string }[];
+    onChange: (value: string) => void;
+}) {
+    const labels = Object.fromEntries(items.map((item) => [item.value, item.label]));
+    return (
+        <Field>
+            <FieldLabel htmlFor={id}>{label}</FieldLabel>
+            <Select value={value} items={labels} onValueChange={(next) => onChange(next ?? '')}>
+                <SelectTrigger id={id} className="w-full">
+                    <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectGroup>
+                        {items.map((item) => (
+                            <SelectItem key={item.value} value={item.value}>
+                                {item.label}
+                            </SelectItem>
+                        ))}
+                    </SelectGroup>
+                </SelectContent>
+            </Select>
+        </Field>
+    );
+}
+
+function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+    return (
+        <Card id={id} tabIndex={-1} className="scroll-mt-40 gap-4 sm:scroll-mt-32">
+            <CardHeader>
+                <CardTitle role="heading" aria-level={2}>
+                    {title}
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">{children}</CardContent>
+        </Card>
     );
 }
 
@@ -45,6 +136,7 @@ export default function DraftEditor({
     const intent = snapshot.intent;
     const questions = intent.research_questions ?? [];
     const text = (key: string) => (typeof intent[key] === 'string' ? (intent[key] as string) : '');
+
     const updateQuestion = (index: number, changes: Record<string, unknown>) =>
         onChange(
             'research_questions',
@@ -52,15 +144,10 @@ export default function DraftEditor({
         );
 
     return (
-        <fieldset disabled={disabled} className="grid min-w-0 gap-4 disabled:opacity-75">
+        <fieldset disabled={disabled} className="flex min-w-0 flex-col gap-4 disabled:opacity-75">
             <legend className="sr-only">Draft editor</legend>
 
-            <section
-                id="review-details"
-                tabIndex={-1}
-                className="min-w-0 rounded-xl bg-white p-4 scroll-mt-40 sm:p-7 sm:scroll-mt-32 grid gap-4"
-            >
-                <h2 className="text-base font-semibold tracking-tight text-zinc-950">Basics</h2>
+            <Section id="review-details" title="Basics">
                 {(
                     [
                         ['title', 'Title'],
@@ -70,47 +157,50 @@ export default function DraftEditor({
                         ['project_slug', 'Project slug'],
                     ] as const
                 ).map(([key, label]) => (
-                    <Field
+                    <TextField
                         key={key}
+                        id={`draft-${key}`}
                         label={label}
                         value={text(key)}
                         multiline={key === 'epistemological_rationale'}
                         onChange={(v) => onChange(key, v)}
                     />
                 ))}
-            </section>
+            </Section>
 
-            <section
-                id="research-questions"
-                tabIndex={-1}
-                className="min-w-0 rounded-xl bg-white p-4 scroll-mt-40 sm:p-7 sm:scroll-mt-32 grid gap-4"
-            >
-                <h2 className="text-base font-semibold tracking-tight text-zinc-950">Research questions</h2>
+            <Section id="research-questions" title="Research questions">
                 {questions.map((q, i) => (
-                    <fieldset
-                        key={q.row_id}
-                        className="grid min-w-0 gap-3 rounded-xl bg-zinc-50 p-4 ring-1 ring-zinc-950/[0.04]"
-                    >
-                        <legend className="font-medium text-zinc-700">Question {i + 1}</legend>
-                        <Field label="Question" value={q.text} onChange={(v) => updateQuestion(i, { text: v })} />
-                        <Field
+                    <FieldSet key={q.row_id} className="gap-3 rounded-xl border border-border p-4">
+                        <FieldLegend>Question {i + 1}</FieldLegend>
+                        <TextField
+                            id={`question-${q.row_id}-text`}
+                            label="Question"
+                            value={q.text}
+                            onChange={(v) => updateQuestion(i, { text: v })}
+                        />
+                        <TextField
+                            id={`question-${q.row_id}-facet`}
                             label="Target facet"
                             value={q.target_facet ?? ''}
                             onChange={(v) => updateQuestion(i, { target_facet: v })}
                         />
-                        <Field
+                        <TextField
+                            id={`question-${q.row_id}-evidence`}
                             label="Required evidence type"
                             value={q.required_evidence_type ?? ''}
                             onChange={(v) => updateQuestion(i, { required_evidence_type: v })}
                         />
-                        <Field
+                        <TextField
+                            id={`question-${q.row_id}-synthesis`}
                             label="Synthesis type (optional)"
                             value={q.synthesis_type ?? ''}
                             onChange={(v) => updateQuestion(i, { synthesis_type: v || null })}
                         />
                         <div className="flex flex-wrap gap-2">
-                            <button
-                                className={button}
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
                                 disabled={i === 0}
                                 onClick={() => {
                                     const next = [...questions];
@@ -119,9 +209,11 @@ export default function DraftEditor({
                                 }}
                             >
                                 Move up
-                            </button>
-                            <button
-                                className={button}
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
                                 disabled={i === questions.length - 1}
                                 onClick={() => {
                                     const next = [...questions];
@@ -130,9 +222,11 @@ export default function DraftEditor({
                                 }}
                             >
                                 Move down
-                            </button>
-                            <button
-                                className={button}
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
                                 onClick={() => {
                                     if (!window.confirm('Remove this question and its links from all criteria?'))
                                         return;
@@ -140,38 +234,34 @@ export default function DraftEditor({
                                 }}
                             >
                                 Remove
-                            </button>
+                            </Button>
                         </div>
                         <small className="break-all">Stable ID: {q.row_id}</small>
-                    </fieldset>
+                    </FieldSet>
                 ))}
-                <button
-                    className={`${button} justify-self-start`}
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="justify-self-start"
                     onClick={() =>
                         onChange('research_questions', [...questions, { row_id: crypto.randomUUID(), text: '' }])
                     }
                 >
                     Add question
-                </button>
-            </section>
+                </Button>
+            </Section>
 
             {(['inclusion_criteria', 'exclusion_criteria'] as const).map((key) => (
-                <section
-                    id={key.replaceAll('_', '-')}
-                    tabIndex={-1}
-                    className="min-w-0 rounded-xl bg-white p-4 scroll-mt-40 sm:p-7 sm:scroll-mt-32 grid gap-4"
+                <Section
                     key={key}
+                    id={key.replaceAll('_', '-')}
+                    title={key === 'inclusion_criteria' ? 'Inclusion criteria' : 'Exclusion criteria'}
                 >
-                    <h2 className="text-base font-semibold tracking-tight text-zinc-950">
-                        {key === 'inclusion_criteria' ? 'Inclusion criteria' : 'Exclusion criteria'}
-                    </h2>
                     {(intent[key] ?? []).map((c, i) => (
-                        <fieldset
-                            className="grid min-w-0 gap-3 rounded-xl bg-zinc-50 p-4 ring-1 ring-zinc-950/[0.04]"
-                            key={i}
-                        >
-                            <legend className="font-medium text-zinc-700">Criterion {i + 1}</legend>
-                            <Field
+                        <FieldSet className="gap-3 rounded-xl border border-border p-4" key={i}>
+                            <FieldLegend>Criterion {i + 1}</FieldLegend>
+                            <TextField
+                                id={`criterion-${key}-${i}-criterion`}
                                 label="Criterion"
                                 value={c?.criterion ?? ''}
                                 onChange={(v) =>
@@ -184,7 +274,8 @@ export default function DraftEditor({
                                 }
                             />
                             {key === 'exclusion_criteria' && (
-                                <Field
+                                <TextField
+                                    id={`criterion-${key}-${i}-reason`}
                                     label="Reason category"
                                     value={c?.reason_category ?? ''}
                                     onChange={(v) =>
@@ -199,19 +290,18 @@ export default function DraftEditor({
                             )}
                             <span className="text-sm font-medium">Links to questions</span>
                             {questions.map((q, n) => (
-                                <label key={q.row_id} className="flex min-w-0 gap-2 text-sm">
-                                    <input
-                                        type="checkbox"
-                                        className="mt-0.5 size-4 shrink-0 accent-zinc-900"
+                                <Field key={q.row_id} orientation="horizontal" className="items-start">
+                                    <Checkbox
+                                        id={`criterion-${key}-${i}-rq-${q.row_id}`}
                                         checked={(c?.maps_to_rqs ?? []).includes(q.row_id)}
-                                        onChange={(e) =>
+                                        onCheckedChange={(checked) =>
                                             onChange(
                                                 key,
                                                 (intent[key] ?? []).map((item, j) =>
                                                     j === i
                                                         ? {
                                                               ...item,
-                                                              maps_to_rqs: e.target.checked
+                                                              maps_to_rqs: checked
                                                                   ? [...(item?.maps_to_rqs ?? []), q.row_id]
                                                                   : (item?.maps_to_rqs ?? []).filter(
                                                                         (x) => x !== q.row_id,
@@ -222,13 +312,19 @@ export default function DraftEditor({
                                             )
                                         }
                                     />
-                                    <span className="min-w-0 break-words">
+                                    <FieldLabel
+                                        htmlFor={`criterion-${key}-${i}-rq-${q.row_id}`}
+                                        className="min-w-0 flex-1 font-normal"
+                                    >
                                         {n + 1}. {q.text || '(untitled)'}
-                                    </span>
-                                </label>
+                                    </FieldLabel>
+                                </Field>
                             ))}
-                            <button
-                                className={`${button} justify-self-start`}
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="justify-self-start"
                                 onClick={() =>
                                     onChange(
                                         key,
@@ -237,31 +333,26 @@ export default function DraftEditor({
                                 }
                             >
                                 Remove criterion
-                            </button>
-                        </fieldset>
+                            </Button>
+                        </FieldSet>
                     ))}
-                    <button
-                        className={`${button} justify-self-start`}
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="justify-self-start"
                         onClick={() => onChange(key, [...(intent[key] ?? []), { criterion: '', maps_to_rqs: [] }])}
                     >
                         Add criterion
-                    </button>
-                </section>
+                    </Button>
+                </Section>
             ))}
 
-            <section
-                id="search-plan"
-                tabIndex={-1}
-                className="min-w-0 rounded-xl bg-white p-4 scroll-mt-40 sm:p-7 sm:scroll-mt-32 grid gap-4"
-            >
-                <h2 className="text-base font-semibold tracking-tight text-zinc-950">Search plan</h2>
+            <Section id="search-plan" title="Search plan">
                 {(intent.core_concepts ?? []).map((c, i) => (
-                    <fieldset
-                        key={i}
-                        className="grid min-w-0 gap-3 rounded-xl bg-zinc-50 p-4 ring-1 ring-zinc-950/[0.04]"
-                    >
-                        <legend className="font-medium text-zinc-700">Concept {i + 1}</legend>
-                        <Field
+                    <FieldSet key={i} className="gap-3 rounded-xl border border-border p-4">
+                        <FieldLegend>Concept {i + 1}</FieldLegend>
+                        <TextField
+                            id={`concept-${i}-concept`}
                             label="Concept"
                             value={c?.concept ?? ''}
                             onChange={(v) =>
@@ -271,7 +362,8 @@ export default function DraftEditor({
                                 )
                             }
                         />
-                        <Field
+                        <TextField
+                            id={`concept-${i}-synonyms`}
                             label="Synonyms (one per line)"
                             multiline
                             value={(c?.synonyms ?? []).join('\n')}
@@ -284,27 +376,29 @@ export default function DraftEditor({
                                 )
                             }
                         />
-                        <label className="grid gap-1 text-sm">
-                            Synonym operator
-                            <select
-                                className={input}
-                                value={c?.boolean_operator ?? ''}
-                                onChange={(e) =>
-                                    onChange(
-                                        'core_concepts',
-                                        (intent.core_concepts ?? []).map((x, n) =>
-                                            n === i ? { ...x, boolean_operator: e.target.value || null } : x,
-                                        ),
-                                    )
-                                }
-                            >
-                                <option value="">Template default</option>
-                                <option>OR</option>
-                                <option>AND</option>
-                            </select>
-                        </label>
-                        <button
-                            className={`${button} justify-self-start`}
+                        <SelectField
+                            id={`concept-${i}-operator`}
+                            label="Synonym operator"
+                            value={c?.boolean_operator ?? 'template'}
+                            items={[
+                                { value: 'template', label: 'Template default' },
+                                { value: 'OR', label: 'OR' },
+                                { value: 'AND', label: 'AND' },
+                            ]}
+                            onChange={(v) =>
+                                onChange(
+                                    'core_concepts',
+                                    (intent.core_concepts ?? []).map((x, n) =>
+                                        n === i ? { ...x, boolean_operator: v === 'template' ? null : v } : x,
+                                    ),
+                                )
+                            }
+                        />
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="justify-self-start"
                             onClick={() =>
                                 onChange(
                                     'core_concepts',
@@ -313,64 +407,67 @@ export default function DraftEditor({
                             }
                         >
                             Remove concept
-                        </button>
-                    </fieldset>
+                        </Button>
+                    </FieldSet>
                 ))}
-                <button
-                    className={`${button} justify-self-start`}
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="justify-self-start"
                     onClick={() =>
                         onChange('core_concepts', [...(intent.core_concepts ?? []), { concept: '', synonyms: [] }])
                     }
                 >
                     Add concept
-                </button>
-                <Field
+                </Button>
+                <TextField
+                    id="draft-target-databases"
                     label="Target databases (one per line)"
                     multiline
                     value={((intent.target_databases as string[] | undefined) ?? []).join('\n')}
                     onChange={(v) => onChange('target_databases', v.split('\n'))}
                 />
                 {(['start_year', 'end_year'] as const).map((k) => (
-                    <label key={k} className="grid gap-1 text-sm">
-                        {k === 'start_year' ? 'Start year' : 'End year'}
-                        <input
-                            className={input}
+                    <Field key={k}>
+                        <FieldLabel htmlFor={`draft-${k}`}>{k === 'start_year' ? 'Start year' : 'End year'}</FieldLabel>
+                        <Input
+                            id={`draft-${k}`}
                             type="number"
                             value={typeof intent[k] === 'number' ? String(intent[k]) : ''}
                             onChange={(e) => onChange(k, e.target.value ? Number(e.target.value) : undefined)}
                         />
-                    </label>
+                    </Field>
                 ))}
-                <label className="grid gap-1 text-sm">
-                    Language scope
-                    <select
-                        className={input}
-                        value={intent.language_scope?.mode ?? 'default'}
-                        onChange={(e) =>
-                            onChange(
-                                'language_scope',
-                                e.target.value === 'default'
-                                    ? undefined
-                                    : e.target.value === 'unrestricted'
-                                      ? { mode: 'unrestricted' }
-                                      : { mode: 'restricted', languages: ['en'] },
-                            )
-                        }
-                    >
-                        <option value="default">Inherit template default</option>
-                        <option value="unrestricted">No language restriction</option>
-                        <option value="restricted">Restricted languages</option>
-                    </select>
-                </label>
+                <SelectField
+                    id="draft-language-scope"
+                    label="Language scope"
+                    value={intent.language_scope?.mode ?? 'default'}
+                    items={[
+                        { value: 'default', label: 'Inherit template default' },
+                        { value: 'unrestricted', label: 'No language restriction' },
+                        { value: 'restricted', label: 'Restricted languages' },
+                    ]}
+                    onChange={(v) =>
+                        onChange(
+                            'language_scope',
+                            v === 'default'
+                                ? undefined
+                                : v === 'unrestricted'
+                                  ? { mode: 'unrestricted' }
+                                  : { mode: 'restricted', languages: ['en'] },
+                        )
+                    }
+                />
                 {intent.language_scope?.mode === 'restricted' && (
-                    <Field
+                    <TextField
+                        id="draft-language-codes"
                         label="Language codes (one per line)"
                         multiline
                         value={(intent.language_scope.languages ?? []).join('\n')}
                         onChange={(v) => onChange('language_scope', { mode: 'restricted', languages: v.split('\n') })}
                     />
                 )}
-            </section>
+            </Section>
         </fieldset>
     );
 }

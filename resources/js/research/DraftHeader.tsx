@@ -1,7 +1,10 @@
 import type { RefObject } from 'react';
 
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+
 import type { Draft, Pending, Preview, Receipt, Snapshot } from './api';
-import { button, chip, panel, primary } from './ui';
 
 export default function DraftHeader({
     draft,
@@ -49,57 +52,47 @@ export default function DraftHeader({
                 >
                     {reviewTitle}
                 </h2>
-                <span
-                    className={`${chip} ${dirty ? 'bg-amber-400/20 text-amber-800 ring-amber-600/20' : 'bg-emerald-500/10 text-emerald-700 ring-emerald-600/20'}`}
-                >
-                    {dirty ? '● Unsaved edits' : '✓ Saved'}
-                </span>
-                <span className="text-sm text-zinc-600">
+                <Badge variant={dirty ? 'secondary' : 'default'}>{dirty ? '● Unsaved edits' : '✓ Saved'}</Badge>
+                <span className="text-sm text-muted-foreground">
                     Revision {draft.revision} · {receipt ? 'Confirmed as protocol version 1' : draft.state}
                 </span>
                 <span className="ml-auto flex flex-wrap gap-2">
                     {receipt ? (
-                        <button className={primary} onClick={onViewProtocol}>
-                            View confirmed protocol
-                        </button>
+                        <Button onClick={onViewProtocol}>View confirmed protocol</Button>
                     ) : (
                         <>
-                            <button
-                                className={dirty ? primary : button}
+                            <Button
+                                variant={dirty ? 'default' : 'outline'}
                                 disabled={auditLocked || closed || !dirty || busy || !!pending}
                                 onClick={onSave}
                             >
                                 Save draft
-                            </button>
+                            </Button>
                             {preview && !dirty && preview.draft_revision === draft.revision ? (
-                                <button
-                                    className={primary}
-                                    disabled={auditLocked || busy || !!pending}
-                                    onClick={onViewProtocol}
-                                >
+                                <Button disabled={auditLocked || busy || !!pending} onClick={onViewProtocol}>
                                     View staged preview
-                                </button>
+                                </Button>
                             ) : (
-                                <button
-                                    className={dirty ? button : primary}
+                                <Button
+                                    variant={dirty ? 'outline' : 'default'}
                                     disabled={auditLocked || closed || dirty || busy || !!pending}
                                     onClick={onPreview}
                                 >
                                     {busy ? 'Preparing preview…' : 'Review protocol'}
-                                </button>
+                                </Button>
                             )}
                         </>
                     )}
                 </span>
             </div>
             {current && (
-                <section className={`${panel} ring-amber-500/30`}>
-                    <h2 className="font-semibold">Draft changed elsewhere</h2>
-                    <p className="mt-1">
+                <Alert>
+                    <AlertTitle>Draft changed elsewhere</AlertTitle>
+                    <AlertDescription>
                         Your edits are retained. Compare them with revision {current.revision}; reload discards your
                         edits. Keeping your edits is not a merge: the next save replaces all server fields with your
                         version.
-                    </p>
+                    </AlertDescription>
                     <div className="mt-3 grid min-w-0 gap-2 md:grid-cols-2">
                         <div className="min-w-0">
                             <h3 className="font-medium">Your edits</h3>
@@ -114,13 +107,15 @@ export default function DraftHeader({
                             </pre>
                         </div>
                     </div>
-                    <button className={`${button} mt-3`} onClick={onReloadCurrent}>
-                        Reload server version
-                    </button>
-                    <button className={`${button} ml-2 mt-3`} onClick={onKeepEdits}>
-                        Keep my edits on latest revision
-                    </button>
-                </section>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                        <Button variant="outline" onClick={onReloadCurrent}>
+                            Reload server version
+                        </Button>
+                        <Button variant="outline" onClick={onKeepEdits}>
+                            Keep my edits on latest revision
+                        </Button>
+                    </div>
+                </Alert>
             )}
         </>
     );
