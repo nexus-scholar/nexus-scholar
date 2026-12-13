@@ -1,9 +1,11 @@
 import { useState } from 'react';
 
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+
 import type { CorpusSnapshot, View } from './api';
 import CorpusPanel from './CorpusPanel';
 import ScreeningPanel from './ScreeningPanel';
-import { button, panel, primary } from './ui';
 
 export default function CorpusWorkflow({
     workspace,
@@ -24,43 +26,61 @@ export default function CorpusWorkflow({
 
     return (
         <div hidden={view !== 'corpus' && view !== 'screening'}>
-            <section hidden={view !== 'corpus'} className={panel} aria-labelledby="corpus-view-title">
-                <h2 id="corpus-view-title" className="font-serif text-4xl">
-                    Corpus
-                </h2>
-                <p className="mt-1 mb-6 text-sm text-slate-600">{title}</p>
-                <CorpusPanel
-                    workspace={workspace}
-                    reviewId={reviewId}
-                    disabled={disabled}
-                    active={view === 'corpus'}
-                    snapshot={snapshot}
-                    onSnapshot={setSnapshot}
-                />
-                {snapshot && (
-                    <button type="button" className={`${primary} mt-5`} onClick={() => onView('screening')}>
-                        Open screening
-                    </button>
-                )}
-            </section>
-            <section hidden={view !== 'screening'} className={panel} aria-labelledby="screening-view-title">
-                <h2 id="screening-view-title" className="font-serif text-4xl">
-                    Screening
-                </h2>
-                <p className="mt-1 mb-6 text-sm text-slate-600">{title}</p>
-                {snapshot ? (
-                    <ScreeningPanel workspace={workspace} reviewId={reviewId} disabled={disabled} />
-                ) : (
-                    <>
-                        <p className="text-sm text-slate-600">
-                            Open Corpus to check its status or accept the records you want to screen.
-                        </p>
-                        <button type="button" className={`${button} mt-3`} onClick={() => onView('corpus')}>
-                            Open corpus
-                        </button>
-                    </>
-                )}
-            </section>
+            <Card className={view === 'corpus' ? undefined : 'hidden'} aria-labelledby="corpus-view-title">
+                <CardHeader>
+                    <CardTitle
+                        id="corpus-view-title"
+                        role="heading"
+                        aria-level={2}
+                        className="font-serif text-4xl"
+                    >
+                        Corpus
+                    </CardTitle>
+                    <CardDescription>{title}</CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-4">
+                    <CorpusPanel
+                        workspace={workspace}
+                        reviewId={reviewId}
+                        disabled={disabled}
+                        active={view === 'corpus'}
+                        snapshot={snapshot}
+                        onSnapshot={setSnapshot}
+                    />
+                    {snapshot && (
+                        <div>
+                            <Button onClick={() => onView('screening')}>Open screening</Button>
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
+            <Card className={view === 'screening' ? undefined : 'hidden'} aria-labelledby="screening-view-title">
+                <CardHeader>
+                    <CardTitle
+                        id="screening-view-title"
+                        role="heading"
+                        aria-level={2}
+                        className="font-serif text-4xl"
+                    >
+                        Screening
+                    </CardTitle>
+                    <CardDescription>{title}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    {snapshot ? (
+                        <ScreeningPanel workspace={workspace} reviewId={reviewId} disabled={disabled} />
+                    ) : (
+                        <div className="flex flex-col items-start gap-3">
+                            <p className="text-sm text-muted-foreground">
+                                Open Corpus to check its status or accept the records you want to screen.
+                            </p>
+                            <Button variant="outline" onClick={() => onView('corpus')}>
+                                Open corpus
+                            </Button>
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
         </div>
     );
 }

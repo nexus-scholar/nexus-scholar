@@ -1,5 +1,12 @@
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Field, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
+
 import type { RestoreInspection, RestoreStatus } from './api';
-import { button, input, primary } from './ui';
 
 export type RestoreStage = 'idle' | 'inspecting' | 'ready' | 'restoring' | 'restored' | 'rejected';
 
@@ -21,113 +28,132 @@ export type RestoreFlow = {
 export function RestoredBanner({ flow }: { flow: RestoreFlow }) {
     if (flow.stage !== 'restored' || !flow.outcome) return null;
     return (
-        <div role="status" className="rounded-2xl bg-emerald-50 p-5 text-emerald-950 ring-1 ring-emerald-600/15">
-            <strong>Restored and verified.</strong> This workspace is now owned by this device as an independent copy.{' '}
-            {flow.outcome.recovery ? 'The previous damaged catalog entry was repointed to the verified copy.' : ''}{' '}
-            Opened {flow.outcome.workspace.name}.
-        </div>
+        <Alert role="status">
+            <AlertTitle>Restored and verified.</AlertTitle>
+            <AlertDescription>
+                This workspace is now owned by this device as an independent copy.{' '}
+                {flow.outcome.recovery
+                    ? 'The previous damaged catalog entry was repointed to the verified copy.'
+                    : ''}{' '}
+                Opened {flow.outcome.workspace.name}.
+            </AlertDescription>
+        </Alert>
     );
 }
 
 export default function RestorePanel({ flow }: { flow: RestoreFlow }) {
     return (
-        <div className="mt-6 grid max-w-xl gap-3 border-t border-zinc-200 pt-4">
+        <div className="mt-6 flex max-w-xl flex-col gap-3 border-t border-border pt-4">
             <div>
-                <h3 className="text-base font-semibold tracking-tight text-zinc-950">Restore from backup</h3>
-                <p className="mt-1 text-sm text-zinc-600">
+                <h3 className="font-semibold tracking-tight">Restore from backup</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
                     Move a verified workspace from another Nexus installation. Restoring creates an independent local
                     copy and grants this device ownership; it does not change the original installation.
                 </p>
             </div>
             {flow.stage === 'idle' && (
-                <div className="grid gap-2">
-                    <label className="grid gap-1.5 text-sm font-medium text-zinc-700">
-                        Workspace backup file
-                        <input
-                            className={input}
+                <div className="flex flex-col gap-2">
+                    <Field>
+                        <FieldLabel htmlFor="restore-backup-file">Workspace backup file</FieldLabel>
+                        <Input
+                            id="restore-backup-file"
                             type="file"
                             accept=".zip,application/zip"
                             disabled={flow.busy}
                             onChange={(e) => flow.setFile(e.target.files?.[0] ?? null)}
                         />
-                    </label>
-                    <button
-                        className={`${primary} justify-self-start`}
-                        disabled={!flow.file || flow.busy}
-                        onClick={flow.inspect}
-                    >
-                        Inspect backup
-                    </button>
-                    <p className="text-xs leading-5 text-amber-800">
-                        The package contains private research data and the workspace’s audit history. Only inspect
-                        backups you trust.
-                    </p>
+                    </Field>
+                    <div>
+                        <Button disabled={!flow.file || flow.busy} onClick={flow.inspect}>
+                            Inspect backup
+                        </Button>
+                    </div>
+                    <Alert>
+                        <AlertDescription>
+                            The package contains private research data and the workspace&apos;s audit history. Only
+                            inspect backups you trust.
+                        </AlertDescription>
+                    </Alert>
                 </div>
             )}
             {flow.stage === 'inspecting' && (
-                <p role="status" className="rounded-xl bg-indigo-50 p-3.5 text-sm text-indigo-900">
-                    Inspecting the package, checksums, schema, audit chain and protocol bindings…
-                </p>
+                <Alert role="status">
+                    <AlertDescription className="flex items-center gap-2">
+                        <Spinner />
+                        Inspecting the package, checksums, schema, audit chain and protocol bindings…
+                    </AlertDescription>
+                </Alert>
             )}
             {flow.stage === 'ready' && flow.inspection && (
-                <div className="grid gap-3 rounded-xl bg-zinc-50 p-4 ring-1 ring-zinc-950/[0.06]">
-                    <p className="text-sm font-medium text-emerald-800">✓ Package inspected and verified</p>
+                <div className="flex flex-col gap-3 rounded-xl bg-muted/50 p-4">
+                    <p>
+                        <Badge>✓ Package inspected and verified</Badge>
+                    </p>
                     <dl className="grid gap-2 text-sm sm:grid-cols-[9rem_minmax(0,1fr)]">
-                        <dt className="text-zinc-600">Workspace</dt>
+                        <dt className="text-muted-foreground">Workspace</dt>
                         <dd className="min-w-0 break-words">{flow.inspection.workspace_name}</dd>
-                        <dt className="text-zinc-600">Workspace ID</dt>
-                        <dd className="min-w-0 break-all font-mono text-xs">{flow.inspection.workspace_id}</dd>
-                        <dt className="text-zinc-600">Snapshot</dt>
+                        <dt className="text-muted-foreground">Workspace ID</dt>
+                        <dd className="min-w-0 font-mono text-xs break-all">{flow.inspection.workspace_id}</dd>
+                        <dt className="text-muted-foreground">Snapshot</dt>
                         <dd>{new Date(flow.inspection.snapshot_at).toLocaleString()}</dd>
-                        <dt className="text-zinc-600">Historical owner</dt>
-                        <dd className="min-w-0 break-all font-mono text-xs">{flow.inspection.created_by_actor}</dd>
-                        <dt className="text-zinc-600">Access granted</dt>
+                        <dt className="text-muted-foreground">Historical owner</dt>
+                        <dd className="min-w-0 font-mono text-xs break-all">
+                            {flow.inspection.created_by_actor}
+                        </dd>
+                        <dt className="text-muted-foreground">Access granted</dt>
                         <dd className="min-w-0 break-words">{flow.inspection.access_granted_label}</dd>
-                        <dt className="text-zinc-600">Audit tail</dt>
+                        <dt className="text-muted-foreground">Audit tail</dt>
                         <dd>Sequence {flow.inspection.audit_tail_sequence}</dd>
                     </dl>
                     {flow.inspection.recovery && (
-                        <p className="rounded-lg bg-amber-100 p-3 text-sm text-amber-900">
-                            A matching unavailable workspace exists on this device. Its damaged files will be preserved,
-                            and the catalog will point to the verified restored copy.
-                        </p>
+                        <Alert>
+                            <AlertDescription>
+                                A matching unavailable workspace exists on this device. Its damaged files will be
+                                preserved, and the catalog will point to the verified restored copy.
+                            </AlertDescription>
+                        </Alert>
                     )}
-                    <label className="flex min-w-0 gap-2 text-sm">
-                        <input
-                            type="checkbox"
-                            className="mt-0.5 size-4 shrink-0 accent-zinc-900"
+                    <Field orientation="horizontal" className="items-start">
+                        <Checkbox
+                            id="restore-acknowledged"
                             checked={flow.acknowledged}
                             disabled={flow.busy}
-                            onChange={(e) => flow.setAcknowledged(e.target.checked)}
+                            onCheckedChange={(checked) => flow.setAcknowledged(checked)}
                         />
-                        <span>Restore and take local ownership of this independent copy.</span>
-                    </label>
+                        <FieldLabel htmlFor="restore-acknowledged" className="font-normal">
+                            Restore and take local ownership of this independent copy.
+                        </FieldLabel>
+                    </Field>
                     <div className="flex flex-wrap gap-2">
-                        <button className={primary} disabled={!flow.acknowledged || flow.busy} onClick={flow.confirm}>
+                        <Button disabled={!flow.acknowledged || flow.busy} onClick={flow.confirm}>
                             Restore and take local ownership
-                        </button>
-                        <button className={button} disabled={flow.busy} onClick={flow.reset}>
+                        </Button>
+                        <Button variant="outline" disabled={flow.busy} onClick={flow.reset}>
                             Choose another file
-                        </button>
+                        </Button>
                     </div>
                 </div>
             )}
             {flow.stage === 'restoring' && (
-                <p role="status" className="rounded-xl bg-indigo-50 p-3.5 text-sm text-indigo-900">
-                    Restoring, verifying the staged workspace and publishing the local ownership grant…
-                </p>
+                <Alert role="status">
+                    <AlertDescription className="flex items-center gap-2">
+                        <Spinner />
+                        Restoring, verifying the staged workspace and publishing the local ownership grant…
+                    </AlertDescription>
+                </Alert>
             )}
             {flow.stage === 'rejected' && (
-                <div
-                    role="alert"
-                    className="grid gap-2 rounded-xl bg-red-50 p-4 text-sm text-red-900 ring-1 ring-red-600/15"
-                >
-                    <strong>The backup was not restored.</strong>
-                    <span className="break-words">{flow.message || 'The package could not be verified.'}</span>
-                    <button className={`${button} justify-self-start`} onClick={flow.reset}>
-                        Try another backup
-                    </button>
-                </div>
+                <Alert variant="destructive">
+                    <AlertTitle>The backup was not restored.</AlertTitle>
+                    <AlertDescription className="flex flex-col items-start gap-2">
+                        <span className="break-words">
+                            {flow.message || 'The package could not be verified.'}
+                        </span>
+                        <Button variant="outline" size="sm" onClick={flow.reset}>
+                            Try another backup
+                        </Button>
+                    </AlertDescription>
+                </Alert>
             )}
         </div>
     );

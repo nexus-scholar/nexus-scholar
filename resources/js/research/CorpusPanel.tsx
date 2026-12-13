@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Field, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+
 import type { CorpusPreview, CorpusSnapshot, CorpusSource } from './api';
 import { base, problem, request, xsrfToken } from './api';
-import { chip, Field, input, primary } from './ui';
 
 type Props = {
     workspace: string;
@@ -99,73 +104,79 @@ export default function CorpusPanel({ workspace, reviewId, disabled = false, act
     const accepted = !!snapshot;
 
     return (
-        <section className="grid min-w-0 gap-3" aria-label="Import corpus">
+        <section className="flex min-w-0 flex-col gap-3" aria-label="Import corpus">
             {accepted ? (
-                <div className="grid min-w-0 gap-2">
+                <div className="flex min-w-0 flex-col gap-2">
                     <p className="flex flex-wrap items-center gap-2">
-                        <span className={`${chip} bg-emerald-500/10 text-emerald-700 ring-emerald-600/20`}>
-                            ✓ Corpus accepted
-                        </span>
-                        <span className="text-sm text-zinc-600">
+                        <Badge>✓ Corpus accepted</Badge>
+                        <span className="text-sm text-muted-foreground">
                             {snapshot.study_count} studies from {snapshot.record_count} records
                         </span>
                     </p>
-                    <p className="min-w-0 text-sm break-words text-zinc-600">
+                    <p className="min-w-0 text-sm break-words text-muted-foreground">
                         Snapshot fingerprint <span className="font-mono break-all">{snapshot.fingerprint}</span>
                     </p>
-                    <p className="min-w-0 text-sm break-words text-zinc-600">
+                    <p className="min-w-0 text-sm break-words text-muted-foreground">
                         bound to protocol{' '}
                         <span className="font-mono">{snapshot.protocol_fingerprint.slice(0, 19)}…</span>
                     </p>
                 </div>
             ) : (
-                <p className="text-sm text-zinc-600">
+                <p className="text-sm text-muted-foreground">
                     Stage RIS or NBIB exports for this confirmed protocol. Original files are stored unchanged, then
                     accepted once as the corpus snapshot.
                 </p>
             )}
             {!accepted && (
                 <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-                    <Field label="Source label" value={label} onChange={setLabel} />
-                    <label className="grid min-w-0 gap-1.5 text-sm font-medium text-zinc-700">
-                        RIS or NBIB file
-                        <input
+                    <Field>
+                        <FieldLabel htmlFor="corpus-source-label">Source label</FieldLabel>
+                        <Input
+                            id="corpus-source-label"
+                            value={label}
+                            onChange={(e) => setLabel(e.target.value)}
+                        />
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor="corpus-source-file">RIS or NBIB file</FieldLabel>
+                        <Input
+                            id="corpus-source-file"
                             type="file"
                             accept=".ris,.nbib"
-                            className={input}
                             disabled={busy || disabled}
                             onChange={(e) => setFile(e.target.files?.[0] ?? null)}
                         />
-                    </label>
+                    </Field>
                 </div>
             )}
             {!accepted && (
                 <div>
-                    <button
-                        className={primary}
+                    <Button
                         disabled={busy || disabled || !file || !label.trim()}
                         onClick={() => void stage()}
                     >
                         Stage source
-                    </button>
+                    </Button>
                 </div>
             )}
             {message && (
-                <p role="alert" className="min-w-0 break-words text-sm text-red-700">
-                    {message}
-                </p>
+                <Alert variant="destructive">
+                    <AlertDescription className="min-w-0 break-words">{message}</AlertDescription>
+                </Alert>
             )}
             {sources.length > 0 && (
-                <div className="grid min-w-0 gap-2">
+                <div className="flex min-w-0 flex-col gap-2">
                     {sources.map((source) => (
-                        <div key={source.id} className="min-w-0 rounded-lg bg-zinc-50 p-3">
-                            <p className="min-w-0 text-sm font-medium break-words text-zinc-950">
-                                {source.label} · {source.format.toUpperCase()} · {source.record_count} records
+                        <div key={source.id} className="flex min-w-0 flex-col gap-1 rounded-lg bg-muted/50 p-3">
+                            <p className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-medium break-words">
+                                {source.label}
+                                <Badge variant="secondary">{source.format.toUpperCase()}</Badge>
+                                <span className="text-muted-foreground">{source.record_count} records</span>
                             </p>
                             {source.diagnostics.length > 0 && (
-                                <ul className="mt-1 grid gap-0.5">
+                                <ul className="flex flex-col gap-0.5">
                                     {source.diagnostics.map((diagnostic, i) => (
-                                        <li key={i} className="min-w-0 text-sm break-words text-zinc-600">
+                                        <li key={i} className="min-w-0 text-sm break-words text-muted-foreground">
                                             Line {diagnostic.line} · {diagnostic.code} · {diagnostic.message}
                                         </li>
                                     ))}
@@ -176,13 +187,13 @@ export default function CorpusPanel({ workspace, reviewId, disabled = false, act
                 </div>
             )}
             {preview && preview.record_count > 0 && !accepted && (
-                <div className="grid min-w-0 gap-2">
-                    <p className="text-sm font-medium text-zinc-950">
+                <div className="flex min-w-0 flex-col gap-2">
+                    <p className="text-sm font-medium">
                         {preview.record_count} records → {preview.study_count} studies
                     </p>
-                    <ul className="grid gap-1">
+                    <ul className="flex flex-col gap-1">
                         {preview.studies.map((study, i) => (
-                            <li key={i} className="min-w-0 text-sm break-words text-zinc-600">
+                            <li key={i} className="min-w-0 text-sm break-words text-muted-foreground">
                                 {recordTitle(study.records[0]?.title)} — {study.records.length}{' '}
                                 {study.records.length === 1 ? 'record' : 'records'} ({study.rule})
                                 {study.records.length > 1 &&
@@ -191,16 +202,16 @@ export default function CorpusPanel({ workspace, reviewId, disabled = false, act
                         ))}
                     </ul>
                     <div>
-                        <button className={primary} disabled={busy || disabled} onClick={() => void accept()}>
+                        <Button disabled={busy || disabled} onClick={() => void accept()}>
                             Accept corpus
-                        </button>
+                        </Button>
                     </div>
                 </div>
             )}
             {preview && preview.record_count > 0 && accepted && (
-                <ul className="grid gap-1">
+                <ul className="flex flex-col gap-1">
                     {preview.studies.map((study, i) => (
-                        <li key={i} className="min-w-0 text-sm break-words text-zinc-600">
+                        <li key={i} className="min-w-0 text-sm break-words text-muted-foreground">
                             {recordTitle(study.records[0]?.title)} — {study.records.length}{' '}
                             {study.records.length === 1 ? 'record' : 'records'} ({study.rule})
                         </li>
