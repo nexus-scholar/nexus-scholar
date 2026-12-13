@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { button } from './ui';
+import { Button } from '@/components/ui/button';
 
 export type DetailRow = { key: string; label: string; value: string };
 
@@ -38,7 +38,7 @@ export default function TechnicalDetails({
         URL.revokeObjectURL(url);
     }
     return (
-        <details className="min-w-0 rounded-xl bg-zinc-50 p-4 ring-1 ring-zinc-950/[0.04]">
+        <details className="min-w-0 rounded-xl bg-muted/50 p-4">
             <summary className="cursor-pointer font-semibold">Technical details</summary>
             <div className="mt-4 grid min-w-0 gap-4">
                 <dl className="grid min-w-0 gap-3">
@@ -47,35 +47,37 @@ export default function TechnicalDetails({
                             key={row.key}
                             className="grid min-w-0 gap-1 sm:grid-cols-[180px_minmax(0,1fr)_auto] sm:items-start"
                         >
-                            <dt className="text-sm font-medium text-zinc-600">{row.label}</dt>
-                            <dd className="min-w-0 break-all font-mono text-xs leading-relaxed">{row.value}</dd>
-                            <button
+                            <dt className="text-sm font-medium text-muted-foreground">{row.label}</dt>
+                            <dd className="min-w-0 font-mono text-xs leading-relaxed break-all">{row.value}</dd>
+                            <Button
                                 type="button"
-                                className={button}
+                                variant="outline"
+                                size="sm"
                                 onClick={() => void copy(row)}
                                 aria-label={`Copy ${row.label}`}
                             >
                                 {copied === row.key ? 'Copied' : 'Copy'}
-                            </button>
+                            </Button>
                         </div>
                     ))}
                 </dl>
                 {bytes && (
                     <div className="grid min-w-0 gap-2">
                         <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-medium text-zinc-600">{bytesLabel}</span>
-                            <button
+                            <span className="text-sm font-medium text-muted-foreground">{bytesLabel}</span>
+                            <Button
                                 type="button"
-                                className={button}
+                                variant="outline"
+                                size="sm"
                                 onClick={() => void copy({ key: 'bytes', label: bytesLabel, value: bytes })}
                             >
                                 {copied === 'bytes' ? 'Copied' : 'Copy canonical bytes'}
-                            </button>
-                            <button type="button" className={button} onClick={downloadBytes}>
+                            </Button>
+                            <Button type="button" variant="outline" size="sm" onClick={downloadBytes}>
                                 Download canonical bytes
-                            </button>
+                            </Button>
                         </div>
-                        <pre className="max-h-64 min-w-0 overflow-auto whitespace-pre-wrap break-all rounded bg-white p-3 font-mono text-[11px] leading-relaxed">
+                        <pre className="max-h-64 min-w-0 overflow-auto rounded bg-background p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap break-all">
                             {bytes}
                         </pre>
                     </div>
