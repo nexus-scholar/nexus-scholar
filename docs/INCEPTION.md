@@ -14,16 +14,16 @@ Current presets reproduce the Python defaults. Illustrative databases, English, 
 
 The guided layer should capture title, a question, scope/search concepts, eligibility and a template-specific decision: outcome/evidence for systematic, coverage/charting for scoping, shortcuts and justification for rapid. Preview resolves all defaults and shows material restrictions before confirmation. Never generate an inclusion or exclusion rule and silently mark it approved. Advanced mode exposes the same typed draft, with edits to databases, date range, language, screening, extraction columns and verification. Keep one compiler. Distinguish user-entered values from defaults, and save the selected template ID and version plus effective choices beside the finalized protocol. A future template revision starts new drafts and never rewrites old ones.
 
-## API in this increment
+## API
 
-The compiler is served by the local research API in `handlers/researchworkspaces`, behind the loopback launch session and CSRF protection:
+The compiler is served by the local research API in `handlers/researchworkspaces`, behind the loopback launch session and CSRF protection. The shipped contracts are recorded in [P3 local draft HTTP](go-rewrite/production/p3-draft-http.md) and [P5 approved-protocol handoff](go-rewrite/production/p5-approved-protocol-handoff.md):
 
 - POST `/api/v1/research/workspaces/{workspace}/drafts/{draft}/previews` compiles the exact saved draft revision and returns the protocol object plus canonical bytes, fingerprint, effective values, search plan and question references. A client must hash the canonical bytes, not a reserialization of the protocol object. Request- or field-level errors do not write anything.
 - POST `/api/v1/research/workspaces/{workspace}/drafts/{draft}/confirmations` approves one preview and stores the immutable protocol version 1 with its receipt and Genesis event.
 - GET `/api/v1/research/workspaces/{workspace}/reviews/{review}/protocols/1` reads the confirmed protocol back.
 
-Fixtures compare exact bytes and fingerprints with the pinned Python compiler for each template plus an advanced case. python testdata generation is for development only, not part of the Go runtime. This is compiler parity on those cases, not parity with the entire Python draft wizard or all its input coercions.
+Fixtures compare exact bytes and fingerprints with the pinned Python compiler for each template plus an advanced case. Python testdata generation is for development only, not part of the Go runtime. This is compiler parity on those cases, not parity with the entire Python draft wizard or all its input coercions.
 
-## Next backend milestone
+## Status
 
-Store versioned editable drafts; map guided inputs to the typed intent; bind explicit criterion choices; add confirmation of material limitations; then implement atomic Genesis (review row, first protocol version, audit event, and draft finalization in one transaction). Require explicit confirmation and an unchanged draft revision, make retries idempotent, and keep imported snapshots read-only. Add list/open/edit-review-metadata endpoints. Neither workspace creation from Inception nor the UI is implemented in this increment. Live literature grounding and protocol replacement remain separate work.
+Versioned editable drafts, native workspace creation, review metadata, atomic Genesis, preview and confirmation receipts, audit verification and backup/restore are implemented and tested. Live literature grounding, protocol amendment or replacement and legacy import remain separate work; see the [phased plan](go-rewrite/full-project-review.md).

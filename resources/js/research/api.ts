@@ -88,8 +88,217 @@ export type Pending = {
     kind: 'workspace' | 'create' | 'save' | 'confirm';
     workspace?: string;
 };
-export type Problem = { code?: string; field?: string; message?: string; current_revision?: number };
-export type View = 'draft' | 'protocol' | 'audit';
+export type FieldRef = { field: string; row_id?: string; index?: number };
+export type ProposalValue = {
+    title?: string;
+    question?: Question;
+    criterion?: Criterion;
+    concept?: Concept;
+    term?: string;
+    language_scope?: { mode: string; languages?: string[] };
+};
+export type AssessedProposal = {
+    id: string;
+    operation: string;
+    target: FieldRef;
+    value: ProposalValue;
+    rationale: string;
+    assumptions?: string[];
+    evidence_ids?: string[];
+    material: boolean;
+    status: string;
+    block_reason?: string;
+};
+export type AssistanceOutput = {
+    contract_version: number;
+    clarifications?: string[];
+    warnings?: string[];
+    proposals?: AssessedProposal[];
+    issues?: { index: number; proposal_id?: string; code: string; field?: string; message: string }[];
+};
+export type AssistanceDecisionRecord = {
+    proposal_id: string;
+    provider_id?: string;
+    run_id: string;
+    action: string;
+    edited_value?: ProposalValue;
+    base_revision: number;
+    applied_revision?: number;
+    provider: string;
+    model: string;
+    prompt_version: string;
+    created_at: string;
+};
+export type AssistanceRun = {
+    id: string;
+    draft_id: string;
+    base_revision: number;
+    status: string;
+    provider: string;
+    model: string;
+    prompt_version: string;
+    request: { brief?: string; selected_fields?: FieldRef[]; locked_fields?: FieldRef[] };
+    output?: AssistanceOutput;
+    failure?: string;
+    decisions?: AssistanceDecisionRecord[];
+    created_at: string;
+    updated_at: string;
+    finished_at?: string;
+};
+export type AssistanceReceipt = {
+    receipt_id: string;
+    draft_id: string;
+    run_id: string;
+    base_revision: number;
+    applied_revision: number;
+    current_revision: number;
+    provider: string;
+    model: string;
+    prompt_version: string;
+    decisions: {
+        proposal_id: string;
+        run_id: string;
+        provider: string;
+        model: string;
+        prompt_version: string;
+        base_revision: number;
+        decision: string;
+        applied_revision?: number;
+    }[];
+    applied_at: string;
+};
+export type CorpusRecord = {
+    id: string;
+    source_id: string;
+    position: number;
+    title?: string | null;
+    authors: string[];
+    first_author_surname?: string | null;
+    year?: number | null;
+    doi_original?: string | null;
+    doi_normalized?: string | null;
+    pubmed_id?: string | null;
+    abstract?: string | null;
+};
+export type CorpusDiagnostic = { line: number; code: string; message: string };
+export type CorpusSource = {
+    id: string;
+    review_id: string;
+    label: string;
+    format: string;
+    file_name: string;
+    sha256: string;
+    byte_size: number;
+    staging_seq: number;
+    created_by: string;
+    created_at: string;
+    record_count: number;
+    records: CorpusRecord[];
+    diagnostics: CorpusDiagnostic[];
+};
+export type CorpusStudy = {
+    id?: string;
+    representative_record_id: string;
+    display_abstract?: string | null;
+    rule: string;
+    records: CorpusRecord[];
+};
+export type CorpusPreview = { record_count: number; study_count: number; studies: CorpusStudy[] };
+export type CorpusSnapshot = {
+    id: string;
+    review_id: string;
+    protocol_fingerprint: string;
+    protocol_version: number;
+    dedup_algorithm_version: string;
+    record_count: number;
+    study_count: number;
+    fingerprint: string;
+    created_by: string;
+    created_at: string;
+    studies: CorpusStudy[];
+};
+export type ScreeningEvent = {
+    id: string;
+    batch_id: string;
+    study_id: string;
+    seat: string;
+    actor: string;
+    kind: string;
+    outcome: string;
+    reason_code?: string | null;
+    note?: string | null;
+    supersedes_id?: string | null;
+    parent_ids?: string[];
+    decided_at: string;
+    created_at: string;
+};
+export type ScreeningStudy = {
+    id: string;
+    title?: string | null;
+    abstract?: string | null;
+    year?: number | null;
+    authors: string[];
+    own_head?: ScreeningEvent | null;
+    heads?: ScreeningEvent[];
+    events?: ScreeningEvent[];
+    adjudication?: ScreeningEvent | null;
+    conflict?: boolean;
+    disagreement?: boolean;
+};
+export type ScreeningBatch = {
+    id: string;
+    snapshot_id: string;
+    review_id: string;
+    protocol_fingerprint: string;
+    snapshot_fingerprint: string;
+    batch_sha256: string;
+    created_by: string;
+    created_at: string;
+    studies?: ScreeningStudy[];
+};
+export type ScreeningFinal = { study_id: string; outcome: string; source: string; parent_event_ids: string[] };
+export type ScreeningCollection = {
+    id: string;
+    batch_id: string;
+    finals: ScreeningFinal[];
+    data_digest: string;
+    created_by: string;
+    created_at: string;
+};
+export type CollectRefusal = { study_id: string; reason: string; message: string };
+export type Problem = {
+    code?: string;
+    field?: string;
+    message?: string;
+    current_revision?: number;
+    reasons?: CollectRefusal[];
+    protocol_fingerprint?: string;
+    snapshot_fingerprint?: string;
+};
+export type View = 'draft' | 'protocol' | 'corpus' | 'screening' | 'audit' | 'settings';
+export type KeyStatus = { configured: boolean; source: string };
+export type LLMProviderSettings = { base_url: string; model: string; api_key: KeyStatus };
+export type Settings = {
+    contact_email: string;
+    discovery: { openalex_api_key: KeyStatus; semantic_scholar_api_key: KeyStatus };
+    llm: Record<string, LLMProviderSettings>;
+    general: { default_seat: string };
+};
+export type LLMProviderPatch = { base_url?: string; model?: string; api_key?: string };
+export type SettingsPatch = {
+    contact_email?: string;
+    discovery?: { openalex_api_key?: string; semantic_scholar_api_key?: string };
+    llm?: { openai_compatible?: LLMProviderPatch; anthropic?: LLMProviderPatch; gemini?: LLMProviderPatch };
+    general?: { default_seat?: string };
+    clear_keys?: string[];
+};
+export const settingsPath = '/api/v1/research/settings';
+export function getSettings(): Promise<Settings> {
+    return request<Settings>(settingsPath);
+}
+export function updateSettings(patch: SettingsPatch): Promise<Settings> {
+    return request<Settings>(settingsPath, 'PUT', JSON.stringify(patch));
+}
 
 export const base = '/api/v1/research/workspaces';
 

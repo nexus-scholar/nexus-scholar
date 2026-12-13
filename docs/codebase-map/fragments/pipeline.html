@@ -1,0 +1,165 @@
+<section class="module" id="tab-pipeline">
+  <h2>Build &amp; release pipeline — current and gaps</h2>
+  <p class="lede"><strong>Today is a checkout runbook, not a release.</strong> From <code>docs/NEXUS.md</code>: <code>npm ci</code> → <code>npm run build</code> (<code>vp build</code> → <code>public/build/</code> on disk) → <code>go run .</code> / <code>research:serve</code> / <code>serve</code>, gated locally by <code>verify-local.ps1</code>. The binary therefore still needs its checkout beside it: <code>go:embed</code> covers only <code>resources/views</code> and schema dumps — <em>not</em> the built frontend — and there is no installer, signing, auto-update, or version/channel machinery at all (verified by glob/grep below). Sand/red-dashed boxes are the missing release stages, in ship-blocking order.</p>
+
+  <svg viewBox="0 0 960 520" role="img" aria-label="Build and release pipeline: solid left-to-right stages source, frontend build to public/build on disk, Go build and run, three run modes, and verify-local smoke test; below, dashed sand gap boxes for embedding frontend assets, installer, code signing, auto-update, versioning and channels, and partial data-root upgrade migration; a side contrast box shows the installed Python Nexus Scholar.exe with an uninstaller under Programs, which the Go app does not have" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+    <defs>
+      <marker id="pipeline-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#234969"></path>
+      </marker>
+      <marker id="pipeline-arrow-gap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#b33a2b"></path>
+      </marker>
+    </defs>
+    <style>
+      .today { fill:#e8f0f7; stroke:#234969; stroke-width:1.8; }
+      .today-dark { fill:#234969; stroke:#152b40; stroke-width:1.8; }
+      .gap { fill:#f7e3c3; stroke:#b33a2b; stroke-width:1.8; stroke-dasharray:7 4; }
+      .partial { fill:#f7e3c3; stroke:#b7791f; stroke-width:1.8; stroke-dasharray:7 4; }
+      .side { fill:#f2f6fa; stroke:#152b40; stroke-width:1.6; }
+      .t { font-size:13px; font-weight:700; fill:#152b40; }
+      .x { font-size:12px; fill:#152b40; }
+      .xw { font-size:12px; fill:#e8f0f7; }
+      .lab { font-size:12px; font-weight:700; fill:#234969; }
+      .lab-gap { font-size:12px; font-weight:700; fill:#b33a2b; }
+      .halo { fill:#ffffff; opacity:0.94; }
+      .edge { stroke:#234969; stroke-width:2; fill:none; marker-end:url(#pipeline-arrow); }
+      .edge-gap { stroke:#b33a2b; stroke-width:1.8; fill:none; stroke-dasharray:6 4; marker-end:url(#pipeline-arrow-gap); }
+    </style>
+
+    <!-- status banner -->
+    <rect x="12" y="2" width="934" height="20" rx="6" fill="#152b40"></rect>
+    <text x="479" y="16" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">CURRENT: checkout → build → run → verify · Solid blue = works today · Sand/red dashed = release gaps (absent unless marked PARTIAL)</text>
+
+    <!-- pipeline arrows (drawn under boxes) -->
+    <path class="edge" d="M180,99 L194,99"></path>
+    <path class="edge" d="M364,99 L378,99"></path>
+    <path class="edge" d="M548,99 L562,99"></path>
+    <path class="edge" d="M732,99 L746,99"></path>
+
+    <!-- 1 SOURCE -->
+    <rect class="today" x="12" y="40" width="168" height="118" rx="8"></rect>
+    <text class="t" x="22" y="59">1 · SOURCE</text>
+    <text class="x" x="22" y="78">Go: main.go, bootstrap/</text>
+    <text class="x" x="22" y="95">handlers/, internal/</text>
+    <text class="x" x="22" y="112">React: resources/js, css</text>
+    <text class="x" x="22" y="129">vite.config.ts (Vite+)</text>
+    <text class="x" x="22" y="146">Dev watch: .air.toml</text>
+
+    <!-- 2 FRONTEND BUILD -->
+    <rect class="today" x="196" y="40" width="168" height="118" rx="8"></rect>
+    <text class="t" x="206" y="59">2 · FRONTEND BUILD</text>
+    <text class="x" x="206" y="78">npm ci</text>
+    <text class="x" x="206" y="95">npm run build = vp build</text>
+    <text class="x" x="206" y="112">→ public/build/ on disk</text>
+    <text class="x" x="206" y="129">manifest.json + assets/</text>
+    <text class="x" x="206" y="146">~1.00 MB · gitignored</text>
+
+    <!-- 3 GO BUILD / RUN -->
+    <rect class="today" x="380" y="40" width="168" height="118" rx="8"></rect>
+    <text class="t" x="390" y="59">3 · GO BUILD / RUN</text>
+    <text class="x" x="390" y="78">go run . · go build -o</text>
+    <text class="x" x="390" y="95">toolchain.ps1 sets</text>
+    <text class="x" x="390" y="112">CGO=0 · GOWORK=off</text>
+    <text class="x" x="390" y="129">other cmds: laravel.Run(</text>
+    <text class="x" x="390" y="146">bootstrap.Options())</text>
+
+    <!-- 4 RUN MODES -->
+    <rect class="today" x="564" y="40" width="168" height="118" rx="8"></rect>
+    <text class="t" x="574" y="59">4 · RUN MODES</text>
+    <text class="x" x="574" y="78">(no args) launch(true)</text>
+    <text class="x" x="574" y="95">Serve 127.0.0.1:0 + browser</text>
+    <text class="x" x="574" y="112">research:serve → :18749</text>
+    <text class="x" x="574" y="129">ServeLocal prints URL</text>
+    <text class="x" x="574" y="146">serve → framework starter</text>
+
+    <!-- 5 VERIFY -->
+    <rect class="today-dark" x="748" y="40" width="200" height="118" rx="8"></rect>
+    <text x="758" y="59" font-size="13" font-weight="700" fill="#ffffff">5 · VERIFY — verify-local.ps1</text>
+    <text class="xw" x="758" y="78">go test ./... + go vet ./...</text>
+    <text class="xw" x="758" y="95">go build → .test-runs/…/</text>
+    <text class="xw" x="758" y="112">nexus.exe · smoke on free port,</text>
+    <text class="xw" x="758" y="129">disposable data root</text>
+    <text class="xw" x="758" y="146">/launch · /up · /api/version ✓</text>
+
+    <!-- missing-link connectors down to gap row -->
+    <path class="edge-gap" d="M464,158 L464,184 L160,184 L160,208"></path>
+    <path class="edge-gap" d="M848,158 L848,184 L492,184 L492,208"></path>
+    <rect class="halo" x="298" y="172" width="364" height="18"></rect>
+    <text class="lab-gap" x="480" y="185" text-anchor="middle">missing link: embed → package → sign → update</text>
+    <text class="lab-gap" x="12" y="202">NEEDED TO SHIP — GAPS, in ship-blocking order</text>
+
+    <!-- GAP ROW 1 -->
+    <rect class="gap" x="12" y="212" width="296" height="92" rx="8"></rect>
+    <text class="t" x="24" y="232">EMBED FRONTEND ASSETS — ABSENT ★1</text>
+    <text class="x" x="24" y="251">go:embed only views (resources/) +</text>
+    <text class="x" x="24" y="268">schema dumps (database/schema/)</text>
+    <text class="x" x="24" y="285">public/build NOT embedded → binary</text>
+    <text class="x" x="24" y="302">needs sibling checkout tree at run time</text>
+    <path class="edge-gap" d="M308,258 L326,258"></path>
+
+    <rect class="gap" x="332" y="212" width="296" height="92" rx="8"></rect>
+    <text class="t" x="344" y="232">INSTALLER — ABSENT ★2</text>
+    <text class="x" x="344" y="251">glob: no packaging/**, *.wxs, *.nsi,</text>
+    <text class="x" x="344" y="268">*.iss, goreleaser*; no .github/ CI</text>
+    <text class="x" x="344" y="285">no Programs install, shortcut,</text>
+    <text class="x" x="344" y="302">uninstall entry — loose .exe copy only</text>
+    <path class="edge-gap" d="M628,258 L646,258"></path>
+
+    <rect class="gap" x="652" y="212" width="296" height="92" rx="8"></rect>
+    <text class="t" x="664" y="232">CODE SIGNING — ABSENT ★3</text>
+    <text class="x" x="664" y="251">grep: no signtool step, no cert config</text>
+    <text class="x" x="664" y="268">unsigned .exe → SmartScreen warnings</text>
+    <text class="x" x="664" y="285">no timestamped release signature</text>
+    <text class="x" x="664" y="302">to anchor trust for auto-update</text>
+
+    <!-- GAP ROW 2 -->
+    <rect class="gap" x="12" y="316" width="296" height="92" rx="8"></rect>
+    <text class="t" x="24" y="336">AUTO-UPDATE — ABSENT ★4</text>
+    <text class="x" x="24" y="355">no update client, feed, or signed</text>
+    <text class="x" x="24" y="372">manifest check anywhere in Go sources</text>
+    <text class="x" x="24" y="389">upgrade today = manually replace</text>
+    <text class="x" x="24" y="406">the .exe (and keep public/build in step)</text>
+    <path class="edge-gap" d="M308,362 L326,362"></path>
+
+    <rect class="gap" x="332" y="316" width="296" height="92" rx="8"></rect>
+    <text class="t" x="344" y="336">VERSIONING / CHANNELS — ABSENT ★5</text>
+    <text class="x" x="344" y="355">/api/version returns framework</text>
+    <text class="x" x="344" y="372">laravel.Version only (api_test.go)</text>
+    <text class="x" x="344" y="389">no app semver, stable/beta channel,</text>
+    <text class="x" x="344" y="406">or release-tag config in repo</text>
+    <path class="edge-gap" d="M628,362 L646,362"></path>
+
+    <rect class="partial" x="652" y="316" width="296" height="92" rx="8"></rect>
+    <text class="t" x="664" y="336">DATA ROOT ON UPGRADE — PARTIAL ★6</text>
+    <text class="x" x="664" y="355">migrations.All = 3 framework tables;</text>
+    <text class="x" x="664" y="372">schema dumps embedded for rebuild</text>
+    <text class="x" x="664" y="389">root: NEXUS_DATA_ROOT or UserConfig/</text>
+    <text class="x" x="664" y="406">NexusScholar (catalog + workspace .sqlite)</text>
+
+    <!-- PYTHON CONTRAST (installed app, not the Go rewrite) -->
+    <rect class="side" x="12" y="420" width="468" height="84" rx="8"></rect>
+    <text class="t" x="24" y="440">Python installed app — contrast (installer exists there)</text>
+    <text class="x" x="24" y="459">%LOCALAPPDATA%\Programs\Nexus Scholar\Nexus Scholar.exe</text>
+    <text class="x" x="24" y="476">23,027,211 B ≈ 23 MB + _internal/ + unins000.exe (uninstall)</text>
+    <text class="x" x="24" y="493">That packaging belongs to the Python app — not this Go tree.</text>
+
+    <!-- TODAY'S ARTEFACT -->
+    <rect class="side" x="492" y="420" width="456" height="84" rx="8"></rect>
+    <text class="t" x="504" y="440">Go artefact today: loose file, not an install</text>
+    <text class="x" x="504" y="459">nexus-app.exe 53,186,048 B in repo root (gitignored)</text>
+    <text class="x" x="504" y="476">Run it from the checkout so public/build resolves;</text>
+    <text class="x" x="504" y="493">no Programs dir, shortcut, or uninstaller is produced.</text>
+  </svg>
+
+  <div class="notes">
+    <ul>
+      <li><strong>Current commands, exactly.</strong> Runbook (<code>docs/NEXUS.md</code>, PowerShell 7, Go 1.27+, Node 22.18/24.11+): <code>npm.cmd ci</code> → <code>npm.cmd run build</code> → <code>go run .</code> (browser on a random loopback port), <code>go run . research:serve</code> (fixed <code>127.0.0.1:18749</code>, <code>NEXUS_RESEARCH_PORT</code> override, prints the one-time URL), or <code>go run . serve</code> (framework starter welcome/health/version app via <code>laravel.Run(bootstrap.Options())</code> in <code>main.go</code>). <code>package.json</code> scripts: <code>build</code> = <code>vp build</code> (Vite+; <code>vite</code> is aliased to <code>@voidzero-dev/vite-plus-core</code>), <code>build:ssr</code> = <code>vp build &amp;&amp; vp build --ssr</code> with <code>ssr</code> = <code>node bootstrap/ssr/app.js</code> (not in the local runbook), <code>types:check</code> = <code>tsc --noEmit</code>, <code>check</code>/<code>check:fix</code> = <code>vp check</code>. Dev: <code>npm run dev</code> runs <code>concurrently</code> air (<code>go run github.com/air-verse/air@v1.67.4 -build.args_bin research:serve</code>) beside <code>vp dev</code>.</li>
+      <li><strong>What <code>verify-local.ps1</code> covers — and does not.</strong> It sources <code>toolchain.ps1</code> (<code>CGO_ENABLED=0</code>, <code>GOWORK=off</code>, <code>GOTELEMETRY=off</code>, optional local SDK cache), then <code>go test ./...</code> and <code>go vet ./...</code>, builds <code>nexus.exe</code> into a random <code>.test-runs/local-&lt;rand&gt;/</code>, starts <code>research:serve</code> on a free loopback port with a disposable <code>NEXUS_DATA_ROOT</code>, and polls until <code>/research/launch</code> renders “Opening Nexus”, then asserts <code>/up</code> and <code>/api/version</code> return 200. It does <em>not</em> run <code>npm ci</code>/<code>vp build</code>/<code>tsc</code>/<code>vp check</code>, sign, package, or test an installed/upgrade path — a stale or missing <code>public/build</code> (gitignored, ~1.00 MB present on this disk with <code>manifest.json</code> + hashed assets) is invisible to it because the launch page is inline HTML in <code>internal/localauth/launcher.go</code>.</li>
+      <li><strong>Gaps ordered by ship-blocking.</strong> (1) <em>Embed</em> <code>public/build</code> into the binary — without it a lone <code>.exe</code> cannot serve the React UI away from the checkout. (2) <em>Installer</em> — referenced-nowhere packaging: glob finds no <code>packaging/**</code>, <code>*.wxs</code>, <code>*.nsi</code>, <code>*.iss</code>, or <code>goreleaser*</code>, and no <code>.github/</code> CI at all. (3) <em>Code signing</em> — grep finds no <code>signtool</code>/certificate step. (4) <em>Auto-update</em> and (5) <em>versioning/channels</em> — no update client/feed; <code>/api/version</code> exposes only the framework’s <code>laravel.Version</code> (asserted in <code>tests/feature/api_test.go</code>). (6) <em>Data-root upgrade</em> — partial below. Nothing today produces a distributable artefact beyond <code>go build</code> output such as the gitignored repo-root <code>nexus-app.exe</code> (53,186,048 B).</li>
+      <li><strong>Embedding, precisely (grep-verified).</strong> <code>go:embed</code> exists in exactly two Go files: <code>resources/resources.go</code> (<code>//go:embed views</code>, wired as <code>Views: resources.Views</code> in <code>bootstrap/app.go</code>) and <code>database/schema/schema.go</code> (<code>//go:embed *</code> schema dumps). No Go source embeds <code>public/build</code>. Implication for dev (<code>.air.toml</code>): air watches only <code>.go</code> plus <code>go.mod</code>/<code>go.sum</code>/<code>.env</code> and excludes <code>public</code>, <code>resources</code>, <code>node_modules</code>, <code>bootstrap/ssr</code>, <code>storage</code> — frontend changes are served by <code>vp dev</code> separately, and <code>public/build</code> is a build-time input air will never regenerate. Embedding therefore needs an explicit “<code>vp build</code> before <code>go build</code>” release order (and likely an air rebuild trigger or a committed placeholder manifest), or dev must keep running unembedded from the checkout while release binaries embed.</li>
+      <li><strong>Data root on upgrade — the one partial.</strong> <code>main.go</code> resolves <code>NEXUS_DATA_ROOT</code> or <code>os.UserConfigDir()/NexusScholar</code>; <code>docs/NEXUS.md</code> documents <code>catalog.sqlite</code> plus per-workspace <code>workspace.sqlite</code> there. Framework schema <em>does</em> migrate: <code>bootstrap/app.go</code> passes <code>Migrations: migrations.All</code> (users/cache/jobs tables, <code>database/migrations/migrations.go</code>) and embedded schema dumps let <code>migrate</code> rebuild a database from the binary. What is missing is the <em>installed-upgrade</em> story around that root: backup-before-migrate, version-stamped workspace/catalog migration, and rollback are not part of any packaging step because there is no installer or updater to run them.</li>
+      <li><strong>Python contrast, kept separate.</strong> On this machine <code>%LOCALAPPDATA%\Programs\Nexus Scholar\</code> holds the <em>Python</em> app’s <code>Nexus Scholar.exe</code> (23,027,211 B ≈ 23 MB) beside <code>_internal/</code> and <code>unins000.exe</code>/<code>unins000.dat</code> — i.e. that app <em>was</em> installed by a real installer with an uninstaller. No equivalent exists for this Go tree: no <code>Programs</code> install, shortcut, or uninstall entry is produced by anything in the repo, per the absent-packaging globs above.</li>
+    </ul>
+  </div>
+</section>

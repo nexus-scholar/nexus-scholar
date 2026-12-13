@@ -1,0 +1,149 @@
+<section class="module" id="tab-entry">
+  <h2>Entry, bootstrap &amp; local security boundary</h2>
+  <p class="lede">One binary, three entrances: called bare it opens a browser on a random loopback port, called as <code>research:serve</code> it prints a one-time URL on a fixed loopback port, and called with any other argument it hands off to the stock Laravel-for-Go server — but only the first two build the research app, because only they first open the local workspace, derive the singleton local actor from the device catalog, and bind every research request to a per-process <code>localauth.Boundary</code> that admits nothing but exact-host loopback traffic carrying a two-hour session minted by a single-use launch secret.</p>
+
+  <svg viewBox="0 0 960 440" role="img" aria-label="Process start in main.go flows through workspace.Open and LocalActor into localauth.Boundary.New, then bootstrap.ResearchOptions, IssueLaunch/Exchange, routes.Research and ResearchWeb, handlers wrapped by protect(), and finally Actor(ctx) downstream; the alternate laravel.Run(bootstrap.Options()) path and the dashed deployment seam around Boundary are also shown" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+    <defs>
+      <marker id="entry-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#234969"></path>
+      </marker>
+    </defs>
+    <style>
+      .box { fill:#e8f0f7; stroke:#234969; stroke-width:1.5; }
+      .accent { fill:#f8edce; stroke:#234969; stroke-width:1.5; }
+      .alt { fill:#ffffff; stroke:#234969; stroke-width:1.5; }
+      .seam { fill:none; stroke:#152b40; stroke-width:1.8; stroke-dasharray:7 5; }
+      .t { font-size:13px; font-weight:700; fill:#152b40; }
+      .x { font-size:12px; fill:#152b40; }
+      .lab { font-size:12px; fill:#234969; }
+      .edge { stroke:#234969; stroke-width:1.8; fill:none; marker-end:url(#entry-arrow); }
+      .stepcap { font-size:12px; font-weight:700; fill:#152b40; text-anchor:middle; dominant-baseline:central; }
+    </style>
+
+    <!-- deployment seam around the Boundary box -->
+    <rect class="seam" x="490" y="8" width="238" height="124" rx="10"></rect>
+    <text class="lab" x="609" y="149" text-anchor="middle">deployment seam: server mode would swap *Boundary here</text>
+
+    <!-- row 1 -->
+    <rect class="box" x="14" y="18" width="218" height="104" rx="8"></rect>
+    <text class="t" x="26" y="38">main.go — main()</text>
+    <text class="x" x="26" y="56">no args → launch(true)</text>
+    <text class="x" x="26" y="71">  Serve · browser · random port</text>
+    <text class="x" x="26" y="86">research:serve → launch(false)</text>
+    <text class="x" x="26" y="101">  ServeLocal · prints launch URL</text>
+    <text class="x" x="26" y="116">other args → laravel.Run(...)</text>
+    <circle cx="218" cy="32" r="11" fill="#f8edce" stroke="#152b40" stroke-width="1.5"></circle><text class="stepcap" x="218" y="32">1</text>
+
+    <rect class="box" x="262" y="18" width="208" height="104" rx="8"></rect>
+    <text class="t" x="274" y="38">launch() — store + actor</text>
+    <text class="x" x="274" y="56">workspace.Open(root)</text>
+    <text class="x" x="274" y="71">root = $NEXUS_DATA_ROOT or</text>
+    <text class="x" x="274" y="86">%UserConfigDir%/NexusScholar</text>
+    <text class="x" x="274" y="101">actor = store.LocalActor(ctx)</text>
+    <text class="x" x="274" y="116">NotifyContext on os.Interrupt</text>
+    <circle cx="456" cy="32" r="11" fill="#f8edce" stroke="#152b40" stroke-width="1.5"></circle><text class="stepcap" x="456" y="32">2</text>
+
+    <rect class="box" x="500" y="18" width="218" height="104" rx="8"></rect>
+    <text class="t" x="512" y="38">localauth.New — Boundary</text>
+    <text class="x" x="512" y="56">serve(): net.Listen tcp4 first</text>
+    <text class="x" x="512" y="71">host == 127.0.0.1:port exactly</text>
+    <text class="x" x="512" y="86">actor != "" · device catalog</text>
+    <text class="x" x="512" y="101">per-process instance secret</text>
+    <text class="x" x="512" y="116">rejects localhost / 0.0.0.0 / :0</text>
+    <circle cx="704" cy="32" r="11" fill="#f8edce" stroke="#152b40" stroke-width="1.5"></circle><text class="stepcap" x="704" y="32">3</text>
+
+    <rect class="box" x="748" y="18" width="198" height="104" rx="8"></rect>
+    <text class="t" x="760" y="38">bootstrap.ResearchOptions</text>
+    <text class="t" x="760" y="53">(boundary, store)</text>
+    <text class="x" x="760" y="71">handler → laravel.New(...)</text>
+    <text class="x" x="760" y="86">Web: ResearchWeb + Research</text>
+    <text class="x" x="760" y="101">API + Channels + /up kept</text>
+    <text class="x" x="760" y="116">App.URL = boundary.URL()</text>
+    <circle cx="932" cy="32" r="11" fill="#f8edce" stroke="#152b40" stroke-width="1.5"></circle><text class="stepcap" x="932" y="32">4</text>
+
+    <path class="edge" d="M234,70 L258,70"></path>
+    <path class="edge" d="M472,70 L496,70"></path>
+    <path class="edge" d="M720,70 L744,70"></path>
+    <path class="edge" d="M847,124 L847,158"></path>
+
+    <!-- row 2 (snake, right to left) -->
+    <rect class="accent" x="748" y="162" width="198" height="104" rx="8"></rect>
+    <text class="t" x="760" y="182">IssueLaunch()</text>
+    <text class="t" x="760" y="197">→ Exchange()</text>
+    <text class="x" x="760" y="215">stores only SHA-256 hash</text>
+    <text class="x" x="760" y="230">single-use · 1-min expiry</text>
+    <text class="x" x="760" y="245">POST …/exchange + XSRF</text>
+    <text class="x" x="760" y="260">→ 2h session, then /research</text>
+    <circle cx="932" cy="176" r="11" fill="#e8f0f7" stroke="#152b40" stroke-width="1.5"></circle><text class="stepcap" x="932" y="176">5</text>
+
+    <rect class="box" x="500" y="162" width="218" height="104" rx="8"></rect>
+    <text class="t" x="512" y="182">routes.Research +</text>
+    <text class="t" x="512" y="197">ResearchWeb</text>
+    <text class="x" x="512" y="215">LaunchPage + Exchange routes</text>
+    <text class="x" x="512" y="230">GET /research → Boundary.Handle</text>
+    <text class="x" x="512" y="245">Handler{Store, Security} register</text>
+    <text class="x" x="512" y="260">prototypes only if Env==Local</text>
+    <circle cx="704" cy="176" r="11" fill="#f8edce" stroke="#152b40" stroke-width="1.5"></circle><text class="stepcap" x="704" y="176">6</text>
+
+    <rect class="box" x="262" y="162" width="208" height="104" rx="8"></rect>
+    <text class="t" x="274" y="182">handlers — protect()</text>
+    <text class="x" x="274" y="200">every handler wrapped:</text>
+    <text class="x" x="274" y="215">protect → Security.Handle</text>
+    <text class="x" x="274" y="230">(r, web.Next(next))</text>
+    <text class="x" x="274" y="245">403 bad host / peer / origin</text>
+    <text class="x" x="274" y="260">401 missing / expired session</text>
+    <circle cx="456" cy="176" r="11" fill="#f8edce" stroke="#152b40" stroke-width="1.5"></circle><text class="stepcap" x="456" y="176">7</text>
+
+    <rect class="box" x="14" y="162" width="218" height="104" rx="8"></rect>
+    <text class="t" x="26" y="182">downstream — Actor(ctx)</text>
+    <text class="x" x="26" y="200">injects actorKey{} = actor</text>
+    <text class="x" x="26" y="215">localauth.Actor(r) returns it</text>
+    <text class="x" x="26" y="230">handlers: 401 if actor == ""</text>
+    <text class="x" x="26" y="245">all Store calls scoped by actor</text>
+    <text class="x" x="26" y="260">actor never from the request</text>
+    <circle cx="218" cy="176" r="11" fill="#f8edce" stroke="#152b40" stroke-width="1.5"></circle><text class="stepcap" x="218" y="176">8</text>
+
+    <path class="edge" d="M746,214 L722,214"></path>
+    <path class="edge" d="M498,214 L474,214"></path>
+    <path class="edge" d="M260,214 L236,214"></path>
+
+    <!-- alternate entry + guard details -->
+    <path class="edge" d="M247,124 L247,294"></path>
+    <text class="lab" x="255" y="286">other args ↓</text>
+
+    <rect class="alt" x="14" y="298" width="446" height="118" rx="8"></rect>
+    <text class="t" x="26" y="320">Alternate entry — laravel.Run(bootstrap.Options())</text>
+    <text class="x" x="26" y="342">Other args bypass launch() / workspace.Open / Boundary</text>
+    <text class="x" x="26" y="360">routes.Web: /framework + ResearchWeb · API: /version</text>
+    <text class="x" x="26" y="378">Channels: example-channel · Health: /up</text>
+    <text class="x" x="26" y="396">middleware: auth.Session[models.User] + inertia.Middleware</text>
+
+    <rect class="alt" x="486" y="298" width="460" height="118" rx="8"></rect>
+    <text class="t" x="498" y="320">Boundary.Handle guards — validRequest(r, requireOrigin)</text>
+    <text class="x" x="498" y="342">exact Host == bound host AND RemoteAddr is loopback</text>
+    <text class="x" x="498" y="360">writes: Origin == boundary.URL() (Origin required)</text>
+    <text class="x" x="498" y="378">session value == per-process instance secret, unexpired</text>
+    <text class="x" x="498" y="396">on pass: actor in ctx · Cache-Control: no-store</text>
+  </svg>
+
+  <div class="notes">
+    <ul>
+      <li><strong>Responsibility.</strong> <code>main.go</code> picks the entrance, <code>bootstrap</code> assembles the Laravel options, and <code>internal/localauth</code> replaces user accounts with a single device-catalog actor proven by loopback topology plus a short-lived launch secret — correctness means an attacker who can merely reach the port (or spoof <code>Host</code>/<code>Origin</code>) still cannot mint a session.</li>
+      <li><strong>Key files &amp; symbols.</strong> <code>main.go</code>: <code>main</code>, <code>launch(open bool)</code>. <code>bootstrap/app.go</code>: <code>Options()</code>, <code>share</code>. <code>bootstrap/research.go</code>: <code>ResearchOptions(boundary, store)</code>. <code>routes/web.go</code>: <code>Web</code>, <code>ResearchWeb</code>, <code>registerPrototypes</code>; <code>routes/api.go</code>: <code>API</code>; <code>routes/channels.go</code>: <code>Channels</code>; <code>routes/research.go</code>: <code>Research</code>. <code>internal/localauth/boundary.go</code>: <code>Boundary</code>, <code>New</code>, <code>URL</code>, <code>IssueLaunch</code>, <code>Exchange</code>, <code>Handle</code>, <code>Actor</code>, <code>validRequest</code>, <code>secret</code>; <code>launcher.go</code>: <code>LaunchPage</code>, <code>Serve</code>, <code>ServeLocal</code>, <code>serve</code>, <code>openBrowser</code>. Downstream seam: <code>handlers/researchworkspaces</code> <code>Security</code> interface, <code>Handler.Register</code>, <code>Handler.protect</code>.</li>
+      <li><strong>Request lifecycle.</strong>
+        <ol>
+          <li><code>main()</code>: no args → <code>launch(true)</code>; <code>research:serve</code> → <code>launch(false)</code>; anything else → <code>laravel.Run(bootstrap.Options())</code> and steps 2–8 never run.</li>
+          <li><code>launch()</code> resolves the data root (<code>$NEXUS_DATA_ROOT</code> or <code>%UserConfigDir%/NexusScholar</code>), calls <code>workspace.Open(root)</code> and <code>store.LocalActor(ctx)</code>.</li>
+          <li><code>localauth.serve()</code> binds first (<code>net.Listen("tcp4", …)</code> — <code>127.0.0.1:0</code> for <code>Serve</code>, <code>127.0.0.1:$NEXUS_RESEARCH_PORT</code> default 18749 for <code>ServeLocal</code>), then <code>New(listener.Addr().String(), actor)</code> validates the exact loopback host and mints the per-process <code>instance</code> secret.</li>
+          <li>The handler closure runs <code>laravel.New(bootstrap.ResearchOptions(boundary, store))</code>, which starts from <code>Options()</code>, swaps <code>Web</code> for <code>ResearchWeb</code> + <code>Research</code>, and hardens config (below).</li>
+          <li><code>Boundary.IssueLaunch()</code> stores only the SHA-256 hash of a fresh secret with a 1-minute TTL; the plaintext goes to the browser as a URL fragment or is printed to stdout by <code>ServeLocal</code>.</li>
+          <li><code>LaunchPage</code> strips the fragment from history and POSTs it as <code>X-Nexus-Launch</code> (plus the XSRF cookie); <code>Exchange</code> constant-time-compares the hash, clears it, regenerates the session and stores <code>research_local_session</code> = <code>instance</code> with a 2-hour expiry.</li>
+          <li>Every research route — <code>GET /research</code> directly, the rest via <code>Handler.protect()</code> → <code>Security.Handle</code> — passes <code>validRequest</code> host/peer/origin checks, then the session-secret/expiry check (403 vs 401).</li>
+          <li><code>Handle</code> injects the actor via <code>context.WithValue(r, actorKey{}, b.actor)</code>; handlers read it with <code>localauth.Actor(r)</code>, abort 401 if empty, and scope all <code>Store</code> calls by it.</li>
+        </ol>
+      </li>
+      <li><strong>Depends on / used by.</strong> Depends on <code>internal/workspace</code> (<code>Open</code>, <code>LocalActor</code>) and <code>go.laravel.com</code> (<code>laravel.New/Run</code>, <code>crypt.GenerateKey</code>, <code>routing</code>, <code>inertia</code>, session/CSRF middleware from <code>Options()</code>); <code>routes.Web</code>/<code>API</code>/<code>Channels</code> are shared with the framework entry. Used by every <code>researchworkspaces</code> handler through the <code>Security</code> interface (<code>var _ Security = (*localauth.Boundary)(nil)</code>) and by tests, which construct real boundaries via <code>store.LocalActor(ctx)</code> (see <code>boundary_test.go</code>: loopback/host/origin table plus rejection of <code>localhost</code>, <code>0.0.0.0</code>, port <code>0</code> and leading-zero ports).</li>
+      <li><strong>Watch-outs.</strong> <code>ResearchOptions</code> regenerates the app key per process (<code>cfg.App.Key = crypt.GenerateKey(...)</code>, <code>PreviousKeys = nil</code>) and uses the in-memory session driver (<code>HttpOnly</code>, <code>SameSiteStrict</code>, empty domain, <code>Debug = false</code>) — restart or a second process invalidates sessions and encrypted values, so this topology is single-instance by design. <code>ServeLocal</code>'s printed URL is a live credential for one minute on fixed port 18749. Exact-host matching deliberately rejects <code>localhost</code>; any proxy/port-forward silently breaks (or, if it forwards loopback peers, silently widens) the boundary. Prototypes are registered only when <code>cfg.App.Env == config.Local</code>, inside both entrances via <code>ResearchWeb</code>.</li>
+    </ul>
+  </div>
+</section>

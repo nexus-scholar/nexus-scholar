@@ -18,6 +18,8 @@ import (
 	"sync"
 	"time"
 
+	"app/internal/assistance"
+
 	_ "modernc.org/sqlite"
 )
 
@@ -41,6 +43,11 @@ type Store struct {
 	mu          sync.Mutex
 	verified    map[string]verificationEntry
 	checkpoints map[string]auditCheckpoint
+
+	assistanceMu       sync.Mutex
+	assistanceProvider assistance.Provider
+	assistanceWG       sync.WaitGroup
+	assistanceCancels  map[string]context.CancelFunc
 }
 
 // verificationEntry binds a cached verification to the exact catalog row, file
@@ -88,7 +95,7 @@ func Open(root string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err = migrate(db, catalogSchema, 4); err != nil {
+	if err = migrate(db, catalogSchema, 5); err != nil {
 		db.Close()
 		return nil, err
 	}
@@ -96,7 +103,7 @@ func Open(root string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	s := &Store{root: resolved, db: db}
+	s := &Store{root: resolved, db: db, assistanceProvider: assistance.NewFake(), assistanceCancels: map[string]context.CancelFunc{}}
 	if err = s.reconcileRestores(context.Background()); err != nil {
 		db.Close()
 		return nil, err
@@ -506,7 +513,7 @@ func (s *Store) verifyWorkspace(ctx context.Context, id string, fresh bool) erro
 	}
 	defer tx.Rollback()
 	var version int
-	if err = tx.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&version); err != nil || (version != workspaceSchemaV1 && version != workspaceSchemaDrafts && version != workspaceSchemaProtocols) {
+	if err = tx.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&version); err != nil || (version != workspaceSchemaV1 && version != workspaceSchemaDrafts && version != workspaceSchemaProtocols && version != workspaceSchemaAssistance && version != workspaceSchemaCorpus && version != workspaceSchemaScreening) {
 		return ErrUnavailable
 	}
 	if err = checkReceipt(ctx, tx, id, name, actor, op); err != nil {
@@ -697,6 +704,15 @@ func migrateClaims(db *sql.DB) error {
 			return err
 		}
 		if _, err = tx.Exec(`PRAGMA user_version=4`); err != nil {
+			return err
+		}
+		version = 4
+	}
+	if version == 4 {
+		if _, err = tx.Exec(`CREATE TABLE IF NOT EXISTS installation_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)`); err != nil {
+			return err
+		}
+		if _, err = tx.Exec(`PRAGMA user_version=5`); err != nil {
 			return err
 		}
 	}

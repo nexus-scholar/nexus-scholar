@@ -45,7 +45,7 @@ export default function DraftHeader({
                 <h2
                     ref={heading}
                     tabIndex={-1}
-                    className="min-w-0 basis-full break-words text-[clamp(1.55rem,3vw,2.25rem)] leading-tight font-semibold tracking-[-0.035em] text-zinc-950"
+                    className="min-w-0 basis-full break-words font-serif text-[clamp(2rem,4vw,3.25rem)] leading-tight text-[#182a3a]"
                 >
                     {reviewTitle}
                 </h2>

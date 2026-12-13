@@ -468,6 +468,22 @@ export function useResearchSession(navigate?: Navigate) {
         setPending(null);
     }
 
+    // Adopt a freshly read server draft (assistance apply/replay paths):
+    // update the saved revision, keep local unsaved edits on top of it
+    // (the existing keep-my-edits semantics), otherwise show server content.
+    function adoptFreshDraft(fresh: Draft) {
+        const wasDirty = dirty;
+        const revisionChanged = !draft || fresh.revision !== draft.revision;
+        setDraft(fresh);
+        setDrafts((list) => list.map((d) => (d.id === fresh.id ? fresh : d)));
+        if (!wasDirty) setSnapshot(fresh.snapshot);
+        setCurrent(null);
+        if (revisionChanged) {
+            setPreview(null);
+            setAcks([]);
+        }
+    }
+
     function discardRetry() {
         clearPending();
         setPreview(null);
@@ -539,6 +555,7 @@ export function useResearchSession(navigate?: Navigate) {
         retryReadback,
         reloadCurrent,
         keepEdits,
+        adoptFreshDraft,
         discardRetry,
         lockAudit,
         unlockAudit,

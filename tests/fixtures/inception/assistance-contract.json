@@ -1,0 +1,118 @@
+{
+  "fixture": "inception-assistance-contract",
+  "version": 1,
+  "purpose": "Reviewed M0 contract fixture for the pinned Systematic assistance request/output/decision shapes. Covers a valid search-term suggestion, a locked language-scope change that must stay blocked, and an unsupported search-completion claim that must create no proposal. It is a contract fixture only: no provider run, persistence, route, or UI is exercised here.",
+  "provenance_plan": {
+    "status": "planned for M1; no M0 storage",
+    "server_messages": "Proposal provenance is stored server-side in separate workspace tables (assistance_runs and assistance_proposals/proposal_decisions), written only inside the transaction that applies a decision command. Each applied row links proposal_id, run_id, provider, model, prompt_version, base_revision, decision, and applied_revision.",
+    "field_origins": "The draft snapshot keeps its existing field_origins vocabulary (researcher|template) unchanged and readable. Client-submitted origin strings can never assert an accepted AI proposal, because the snapshot validator rejects any other origin value and provenance authority lives in the server tables, not in the snapshot.",
+    "proposal_ids": "The ids in provider_output are provider-local labels in this fixture. In M1 the server assigns the authoritative proposal ids on ingest, and decision commands reference those server ids."
+  },
+  "request": {
+    "contract_version": 1,
+    "draft_id": "DRF-fixture-1",
+    "base_revision": 3,
+    "template_id": "PRISMA_SLR",
+    "template_version": 1,
+    "brief": "I want to review how UAV multispectral weed segmentation holds up when spectral bands are missing or misaligned, or when the sensor changes. No language restriction: include non-English studies.",
+    "selected_fields": [
+      {"field": "research_questions"},
+      {"field": "inclusion_criteria"},
+      {"field": "exclusion_criteria"},
+      {"field": "core_concepts"},
+      {"field": "language_scope"}
+    ],
+    "locked_fields": [
+      {"field": "language_scope"}
+    ],
+    "evidence_ids": ["ev-brief-1"],
+    "question_row_ids": ["q-missing-bands", "q-sensor-change"]
+  },
+  "base_intent": {
+    "project_slug": "uav-weed-segmentation",
+    "title": "UAV multispectral weed segmentation under sensor faults",
+    "lead_researcher": "Researcher",
+    "unit_of_analysis": "Empirical study reporting a weed segmentation metric",
+    "epistemological_rationale": "Comparative synthesis of empirical segmentation studies under sensor faults.",
+    "research_questions": [
+      {"row_id": "q-missing-bands", "text": "How do missing spectral bands affect UAV weed segmentation performance?", "target_facet": "missing bands", "required_evidence_type": "empirical segmentation study"},
+      {"row_id": "q-sensor-change", "text": "How does a sensor change affect UAV weed segmentation performance?", "target_facet": "sensor change", "required_evidence_type": "empirical segmentation study"}
+    ],
+    "inclusion_criteria": [
+      {"criterion": "Empirical UAV studies that report a segmentation metric under a sensor change or spectral fault.", "maps_to_rqs": ["q-missing-bands", "q-sensor-change"]}
+    ],
+    "exclusion_criteria": [
+      {"criterion": "Studies without a measured segmentation outcome.", "maps_to_rqs": ["q-missing-bands"]}
+    ],
+    "core_concepts": [
+      {"concept": "UAV", "synonyms": ["drone"], "boolean_operator": "OR"},
+      {"concept": "weed segmentation", "synonyms": ["weed detection"], "boolean_operator": "OR"}
+    ],
+    "language_scope": {"mode": "unrestricted"}
+  },
+  "provider_output": {
+    "contract_version": 1,
+    "clarifications": ["Should registration-only papers without an evaluation count as contextual evidence?"],
+    "warnings": ["The brief states no language restriction; the template default is English-only, so any change needs an explicit researcher decision."],
+    "proposals": [
+      {
+        "id": "prov-term-1",
+        "operation": "add_concept_term",
+        "target": {"field": "core_concepts", "index": 1},
+        "value": {"term": "weed mapping"},
+        "rationale": "The brief uses weed mapping as a synonym for weed segmentation; adding it broadens retrieval without changing the concept.",
+        "assumptions": ["The concept group keeps its OR operator."],
+        "evidence_ids": ["ev-brief-1"]
+      },
+      {
+        "id": "prov-language-1",
+        "operation": "set_language_scope",
+        "target": {"field": "language_scope"},
+        "value": {"language_scope": {"mode": "restricted", "languages": ["en"]}},
+        "rationale": "Restricting to English would make screening simpler.",
+        "assumptions": ["English-only sources are sufficient for this review."],
+        "evidence_ids": ["ev-brief-1"]
+      },
+      {
+        "id": "prov-claim-1",
+        "operation": "add_concept_term",
+        "target": {"field": "core_concepts", "index": 0},
+        "value": {"term": "aerial robot"},
+        "rationale": "Search is complete: 1247 results found, consistent with the cited corpus in ev-fabricated-9.",
+        "assumptions": ["The executed search already covers the topic."],
+        "evidence_ids": ["ev-fabricated-9"]
+      }
+    ]
+  },
+  "expected_validation": {
+    "eligible_proposal_ids": ["prov-term-1"],
+    "blocked_proposal_ids": ["prov-language-1"],
+    "invalid_proposals": [
+      {"proposal_id": "prov-claim-1", "code": "unsupported_claim"}
+    ],
+    "notes": [
+      "prov-term-1 is material (a term change can alter retrieval) and eligible.",
+      "prov-language-1 is well-formed but targets the locked language_scope, so it is blocked and can never be applied, including via accept_with_edit.",
+      "prov-claim-1 claims a completed search with a fabricated count and citation; it is invalid and creates no proposal and no search evidence."
+    ]
+  },
+  "decision": {
+    "contract_version": 1,
+    "draft_id": "DRF-fixture-1",
+    "base_revision": 3,
+    "run_id": "run-fixture-1",
+    "decisions": [
+      {"proposal_id": "prov-term-1", "action": "accept_with_edit", "edited_value": {"term": "weed mapping"}},
+      {"proposal_id": "prov-language-1", "action": "dismiss"}
+    ],
+    "dismiss_remaining": false
+  },
+  "expected_decision": {
+    "applied_revision": 4,
+    "new_revision_count": 1,
+    "notes": [
+      "Applying the fixture decision to base_intent adds the edited term to core_concepts[1].synonyms and leaves language_scope unrestricted.",
+      "A decision command naming base_revision 2 against this request is stale and cannot be applied."
+    ]
+  }
+}

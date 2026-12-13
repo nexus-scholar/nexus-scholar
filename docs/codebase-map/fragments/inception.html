@@ -1,0 +1,118 @@
+<section class="module" id="tab-inception">
+  <h2>Inception domain — draft snapshot → compiled protocol</h2>
+  <p class="lede">The pure protocol compiler in <code>internal/inception</code>: an editable draft snapshot is structurally validated without any server-allocated identity, then compiled server-side into a canonical, fingerprinted native protocol (<code>nexus-native-protocol-v1</code>) preview. A typed assistance-proposal contract sits alongside it and feeds transformed intents back into the same compile path — proposals never write a protocol directly.</p>
+
+  <svg viewBox="0 0 960 440" role="img" aria-label="Inception compile flow: Intent JSON through ValidateDraftSnapshot and CompileDraftSnapshot to CompileNative and NativePreview, with the proposals.go assistance contract feeding a transformed Intent back">
+    <defs>
+      <marker id="tab-inception-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#1b2a4e"/>
+      </marker>
+      <marker id="tab-inception-arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#2b5ea7"/>
+      </marker>
+      <marker id="tab-inception-arrow-sand" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#8a6d1f"/>
+      </marker>
+    </defs>
+
+    <!-- ===== Main compile chain ===== -->
+
+    <!-- 1. Intent -->
+    <rect x="10" y="80" width="150" height="150" rx="8" fill="#eef3fb" stroke="#1b2a4e" stroke-width="1.5"/>
+    <text x="85" y="104" text-anchor="middle" font-size="14" font-weight="bold" fill="#1b2a4e">Intent (JSON)</text>
+    <text x="22" y="128" font-size="12" fill="#1b2a4e">snapshot.intent</text>
+    <text x="22" y="148" font-size="12" fill="#1b2a4e">questions[].row_id</text>
+    <text x="22" y="168" font-size="12" fill="#1b2a4e">language_scope?</text>
+    <text x="22" y="188" font-size="12" fill="#1b2a4e">title · slug · lead</text>
+    <text x="22" y="208" font-size="12" fill="#1b2a4e">unit · rationale</text>
+    <text x="22" y="228" font-size="12" fill="#5a6b8a">no protocol_id / genesis</text>
+
+    <line x1="160" y1="155" x2="178" y2="155" stroke="#1b2a4e" stroke-width="2" marker-end="url(#tab-inception-arrow)"/>
+
+    <!-- 2. ValidateDraftSnapshot -->
+    <rect x="182" y="80" width="180" height="150" rx="8" fill="#ffffff" stroke="#2b5ea7" stroke-width="1.5"/>
+    <text x="272" y="102" text-anchor="middle" font-size="13" font-weight="bold" fill="#1b2a4e">ValidateDraftSnapshot</text>
+    <text x="272" y="120" text-anchor="middle" font-size="12" fill="#5a6b8a">draft.go · not readiness</text>
+    <text x="194" y="142" font-size="12" fill="#1b2a4e">UTF-8 · unique JSON keys</text>
+    <text x="194" y="162" font-size="12" fill="#1b2a4e">envelope: intent +</text>
+    <text x="206" y="180" font-size="12" fill="#1b2a4e">field_origins only</text>
+    <text x="194" y="200" font-size="12" fill="#1b2a4e">origins: researcher|template</text>
+    <text x="194" y="220" font-size="12" fill="#1b2a4e">rejects client protocol_id</text>
+    <text x="194" y="238" font-size="12" fill="#5a6b8a">exact fields · unique row_id</text>
+
+    <line x1="362" y1="155" x2="380" y2="155" stroke="#1b2a4e" stroke-width="2" marker-end="url(#tab-inception-arrow)"/>
+
+    <!-- 3. CompileDraftSnapshot -->
+    <rect x="384" y="80" width="182" height="150" rx="8" fill="#ffffff" stroke="#2b5ea7" stroke-width="1.5"/>
+    <text x="475" y="102" text-anchor="middle" font-size="13" font-weight="bold" fill="#1b2a4e">CompileDraftSnapshot</text>
+    <text x="475" y="120" text-anchor="middle" font-size="12" fill="#5a6b8a">preview.go · server identity</text>
+    <text x="396" y="142" font-size="12" fill="#1b2a4e">allocates ID + timestamp</text>
+    <text x="396" y="162" font-size="12" fill="#1b2a4e">pins playbook: PRISMA_SLR</text>
+    <text x="396" y="182" font-size="12" fill="#1b2a4e">requires slug/title/lead</text>
+    <text x="396" y="202" font-size="12" fill="#1b2a4e">unit/rationale/questions</text>
+    <text x="396" y="222" font-size="12" fill="#1b2a4e">concepts/criteria ≥ 1 each</text>
+
+    <line x1="566" y1="155" x2="584" y2="155" stroke="#1b2a4e" stroke-width="2" marker-end="url(#tab-inception-arrow)"/>
+
+    <!-- 4. CompileNative -->
+    <rect x="588" y="80" width="190" height="150" rx="8" fill="#dbe7f5" stroke="#1b2a4e" stroke-width="1.5"/>
+    <text x="683" y="102" text-anchor="middle" font-size="14" font-weight="bold" fill="#1b2a4e">CompileNative</text>
+    <text x="683" y="120" text-anchor="middle" font-size="12" fill="#5a6b8a">compiler.go · native profile</text>
+    <text x="600" y="140" font-size="12" fill="#1b2a4e">row_id → RQ1..RQn projection</text>
+    <text x="600" y="160" font-size="12" fill="#1b2a4e">language_scope resolved:</text>
+    <text x="612" y="178" font-size="12" fill="#1b2a4e">template English-only default</text>
+    <text x="612" y="196" font-size="12" fill="#1b2a4e">vs explicit unrestricted</text>
+    <text x="600" y="216" font-size="12" fill="#1b2a4e">canonical bytes + sha256</text>
+    <text x="600" y="234" font-size="12" fill="#8a6d1f">status OUTSIDE the bytes</text>
+
+    <line x1="778" y1="155" x2="796" y2="155" stroke="#1b2a4e" stroke-width="2" marker-end="url(#tab-inception-arrow)"/>
+
+    <!-- 5. NativePreview -->
+    <rect x="800" y="80" width="150" height="150" rx="8" fill="#f5ead1" stroke="#8a6d1f" stroke-width="1.5"/>
+    <text x="875" y="104" text-anchor="middle" font-size="14" font-weight="bold" fill="#1b2a4e">NativePreview</text>
+    <text x="812" y="128" font-size="12" fill="#1b2a4e">effective</text>
+    <text x="812" y="148" font-size="12" fill="#1b2a4e">search_plan</text>
+    <text x="812" y="168" font-size="12" fill="#1b2a4e">question_references</text>
+    <text x="812" y="190" font-size="12" fill="#5a6b8a">protocol · fingerprint</text>
+    <text x="812" y="210" font-size="12" fill="#5a6b8a">template_version</text>
+    <text x="812" y="232" font-size="12" fill="#8a6d1f">“Planned, not run”</text>
+
+    <!-- ===== Side box: proposals.go contract ===== -->
+    <rect x="130" y="272" width="820" height="118" rx="8" fill="#fdf8ec" stroke="#8a6d1f" stroke-width="1.5" stroke-dasharray="7 4"/>
+    <text x="540" y="294" text-anchor="middle" font-size="14" font-weight="bold" fill="#1b2a4e">proposals.go — assistance contract (side channel, no provider / persistence in M0)</text>
+
+    <text x="150" y="320" font-size="13" font-weight="bold" fill="#1b2a4e">AssistanceRequest</text>
+    <text x="150" y="340" font-size="12" fill="#1b2a4e">selected/locked fields · evidence</text>
+    <text x="150" y="360" font-size="12" fill="#1b2a4e">question_row_ids · PRISMA_SLR v1</text>
+    <text x="150" y="380" font-size="12" fill="#5a6b8a">Validate() · DecodeAssistanceRequest</text>
+
+    <line x1="392" y1="342" x2="412" y2="342" stroke="#2b5ea7" stroke-width="2" marker-end="url(#tab-inception-arrow-blue)"/>
+
+    <text x="420" y="320" font-size="13" font-weight="bold" fill="#1b2a4e">DecodeAndValidateProviderOutput</text>
+    <text x="420" y="340" font-size="12" fill="#1b2a4e">partial validity: valid kept, invalid</text>
+    <text x="420" y="360" font-size="12" fill="#1b2a4e">→ ProposalIssue · locked → blocked</text>
+    <text x="420" y="380" font-size="12" fill="#5a6b8a">materiality server-derived</text>
+
+    <line x1="680" y1="342" x2="700" y2="342" stroke="#2b5ea7" stroke-width="2" marker-end="url(#tab-inception-arrow-blue)"/>
+
+    <text x="708" y="320" font-size="13" font-weight="bold" fill="#1b2a4e">ApplyDecisions</text>
+    <text x="708" y="340" font-size="12" fill="#1b2a4e">pure transform: cloneIntent →</text>
+    <text x="708" y="360" font-size="12" fill="#1b2a4e">applyValue · stale/lock rechecked</text>
+    <text x="708" y="380" font-size="12" fill="#5a6b8a">ValidateDecisionCommand first</text>
+
+    <!-- Feedback loop: transformed Intent back to the start -->
+    <path d="M 830 390 L 830 408 L 45 408 L 45 238" fill="none" stroke="#8a6d1f" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#tab-inception-arrow-sand)"/>
+    <text x="440" y="428" text-anchor="middle" font-size="12" fill="#8a6d1f">transformed Intent → new draft revision, re-validated and re-compiled above</text>
+  </svg>
+
+  <div class="notes">
+    <ul>
+      <li><strong>Responsibility.</strong> <code>internal/inception</code> is the pure protocol compiler (<code>compiler.go</code>, <code>draft.go</code>, <code>preview.go</code>): it turns an editable draft snapshot into a canonical native protocol preview. There is no database, provider, route, or UI here — <code>proposals.go</code> pins only the M0 assistance contract shapes and transforms; persistence/provenance rows are planned for the M1 workspace transaction.</li>
+      <li><strong>Key types / functions.</strong> <code>Intent</code>, <code>Template</code>/<code>Templates()</code>, <code>NativePreview</code>, <code>EffectiveField</code>, <code>QuestionRef</code>, <code>SearchPlan</code>, <code>Result</code>, <code>LanguageScope</code>/<code>ResolvedLanguageScope</code>; <code>ValidateDraftSnapshot</code> (draft.go), <code>CompileDraftSnapshot(raw, protocolID, genesisTimestamp)</code> (preview.go), <code>CompileNative</code> / legacy <code>Compile</code> / <code>DecodeNative</code> / <code>resolveLanguageScope</code> / <code>QuerySummary</code> (compiler.go); <code>AssistanceRequest</code>, <code>ProviderOutput</code>, <code>AssessedProposal</code>, <code>DecisionCommand</code>, <code>DecodeAndValidateProviderOutput</code>, <code>ApplyDecisions</code>, <code>LockBlocks</code>/<code>MaterialForOperation</code> (proposals.go).</li>
+      <li><strong>Data flow.</strong> Snapshot <code>intent</code> JSON → <code>ValidateDraftSnapshot</code> (structure only, no readiness: envelope is exactly <code>intent</code>+<code>field_origins</code>, origins ∈ <code>researcher|template</code>, client <code>protocol_id</code>/<code>genesis_timestamp</code> refused, exact <code>Intent</code> fields, unique question <code>row_id</code>s, criterion <code>maps_to_rqs</code> must resolve) → <code>CompileDraftSnapshot</code> (caller must first verify the stored pin is <code>PRISMA_SLR</code> v1; the function then pins the playbook, injects the server-allocated ID + RFC3339 UTC timestamp, and enforces readiness: slug, title, lead, unit, rationale, ≥1 question/concept/inclusion/exclusion) → <code>CompileNative</code> (projects <code>row_id → RQ1..RQn</code>, rewrites criterion links, resolves <code>language_scope</code>) → <code>NativePreview {effective, search_plan, question_references}</code>. The proposals side channel runs <code>AssistanceRequest → DecodeAndValidateProviderOutput → ApplyDecisions</code> and returns a transformed <code>Intent</code> that re-enters this same path as a new draft revision.</li>
+      <li><strong>Invariants.</strong> Existing compiled bytes stay readable: <code>fingerprint = "sha256:" + sha256(canonicalBytes)</code> where the bytes come from the deterministic ordered <code>rawJSON</code> encoding (golden-tested against the legacy Python profile). <code>PlannedStatus</code> (“Planned, not run”) is transport-only — it lives on <code>NativePreview.Status</code>, never inside the canonical protocol bytes, so it cannot change the fingerprint. <code>field_origins</code> vocabulary stays exactly <code>researcher|template</code>; AI provenance is server-owned and cannot be forged by snapshot strings. Legacy <code>Compile</code> refuses native-only fields (<code>row_id</code>, <code>language_scope</code>) and preserves the Python-compatible profile.</li>
+      <li><strong>Language scope.</strong> Resolution order in <code>resolveLanguageScope</code>: explicit researcher <code>language_scope</code> (or legacy <code>languages</code> → restricted) wins; if unset, the pinned template’s <code>DefaultLanguageScope</code> applies — for <code>PRISMA_SLR</code> v1 that is English-only <code>restricted {en}</code> with origin <code>template</code>, surfaced in <code>effective[]</code>. “Unrestricted” is only ever an explicit researcher choice (<code>{mode:"unrestricted"}</code>, no languages listed); setting both <code>language_scope</code> and <code>languages</code> is refused.</li>
+      <li><strong>Watch-outs.</strong> Criteria and concepts have no stable IDs — <code>FieldRef.Index</code> targets them positionally, so they are only safe because <code>ValidateDecisionCommand</code>/<code>ApplyDecisions</code> pin <code>base_revision</code> and refuse stale revisions (<code>ErrStaleBaseRevision</code>); any reordering invalidates index targets. Locks and materiality are server-derived and rechecked at apply time (<code>recheckedProposal</code>, <code>requireEligible</code>, <code>LockBlocks</code>) — a forged <code>AssessedProposal.Status</code>/<code>Material</code> is refused. Opaque <code>query_text</code> is rejected at decode and compile (“opaque query text is not supported”): the search plan is always derived deterministically from structured concepts via <code>QuerySummary</code>. Provider output is size-capped before decode (<code>MaxAssistanceOutputBytes</code>), envelope failures are malformed, but individual invalid proposals degrade to <code>ProposalIssue</code>s while valid siblings are retained (partial validity).</li>
+    </ul>
+  </div>
+</section>

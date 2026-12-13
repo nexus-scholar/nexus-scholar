@@ -1,0 +1,204 @@
+<section class="module" id="tab-parity">
+  <h2>Python ↔ Go parity — implemented, partial, absent</h2>
+  <p class="lede">Each journey row reads left to right: the Python capability as shipped in the harness, then what this Go repo has today — committed at <code>4c78c40</code> plus the uncommitted corpus, screening, assistance and settings work. The money is downstream: Go stops at screening collection, while Python continues through discovery execution, full-text retrieval, charting and publication-bound reporting.</p>
+
+  <svg viewBox="0 0 960 560" role="img" aria-labelledby="parity-svg-title parity-svg-desc" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+    <title id="parity-svg-title">Python to Go parity by journey stage: plan, protocol approval, discovery, corpus, screening, full-text retrieval, charting, reporting, AI assistance, settings, backup</title>
+    <desc id="parity-svg-desc">Eleven journey rows. Go is implemented for protocol approval and corpus import with dedup; partial for plan, screening, reporting, AI assistance, settings and backup; absent for discovery execution, full-text retrieval and charting.</desc>
+    <defs>
+      <marker id="tab-parity-arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <path d="M0,0 L12,6 L0,12 z" fill="#2f5aa6"></path>
+      </marker>
+    </defs>
+
+    <!-- Legend -->
+    <g font-size="10.5" font-weight="700">
+      <rect x="16" y="8" width="150" height="20" rx="10" fill="#136a7d"></rect>
+      <text x="91" y="22" text-anchor="middle" fill="#ffffff" letter-spacing="0.4">IMPLEMENTED</text>
+      <rect x="176" y="8" width="112" height="20" rx="10" fill="#f3e2b8" stroke="#b07d2b"></rect>
+      <text x="232" y="22" text-anchor="middle" fill="#6b4e12" letter-spacing="0.4">PARTIAL</text>
+      <rect x="298" y="8" width="160" height="20" rx="10" fill="#e6def5" stroke="#7a6aa6"></rect>
+      <text x="378" y="22" text-anchor="middle" fill="#4c3f78" letter-spacing="0.4">PROTOTYPE-ONLY</text>
+      <rect x="468" y="8" width="108" height="20" rx="10" fill="#f6dcd8" stroke="#b4443c"></rect>
+      <text x="522" y="22" text-anchor="middle" fill="#8a2f28" letter-spacing="0.4">ABSENT</text>
+    </g>
+    <text x="944" y="22" text-anchor="end" font-size="11" font-weight="700" fill="#1b2a4e">PYTHON (left) → GO (right)</text>
+    <text x="16" y="44" font-size="12" font-weight="700" fill="#1b2a4e">Journey</text>
+    <text x="146" y="44" font-size="12" font-weight="700" fill="#2f5aa6">Python has</text>
+    <text x="544" y="44" font-size="12" font-weight="700" fill="#136a7d">Go today (incl. uncommitted)</text>
+
+    <!-- Row 1: Plan / Inception -->
+    <g>
+      <text x="16" y="72" font-size="12" font-weight="700" fill="#1b2a4e">Plan /</text>
+      <text x="16" y="88" font-size="12" font-weight="700" fill="#1b2a4e">Inception</text>
+      <rect x="140" y="54" width="358" height="40" rx="8" fill="#eaf1fa" stroke="#24457e" stroke-width="1.2"></rect>
+      <text x="150" y="71" font-size="11" fill="#1b2a4e">Guided scope/shape/criteria; recon explore+</text>
+      <text x="150" y="87" font-size="11" fill="#1b2a4e">direction; explicit suggestion decisions</text>
+      <line x1="503" y1="74" x2="527" y2="74" stroke="#2f5aa6" stroke-width="2" marker-end="url(#tab-parity-arrow)"></line>
+      <rect x="532" y="54" width="412" height="40" rx="8" fill="#fbf3dd" stroke="#b07d2b" stroke-width="1.2"></rect>
+      <text x="542" y="71" font-size="11" fill="#1b2a4e">Draft editor + compiler; proposal ingest</text>
+      <text x="542" y="87" font-size="11" fill="#1b2a4e">No recon grounding; InceptionChat = prototype</text>
+      <rect x="812" y="59" width="120" height="17" rx="8.5" fill="#c9973f"></rect>
+      <text x="872" y="71" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff" letter-spacing="0.4">PARTIAL</text>
+    </g>
+
+    <!-- Row 2: Protocol approval -->
+    <g>
+      <text x="16" y="117" font-size="12" font-weight="700" fill="#1b2a4e">Protocol</text>
+      <text x="16" y="133" font-size="12" font-weight="700" fill="#1b2a4e">approval</text>
+      <rect x="140" y="99" width="358" height="40" rx="8" fill="#eaf1fa" stroke="#24457e" stroke-width="1.2"></rect>
+      <text x="150" y="116" font-size="11" fill="#1b2a4e">Preview → typed Genesis confirm; new</text>
+      <text x="150" y="132" font-size="11" fill="#1b2a4e">fingerprint re-stamped at genesis</text>
+      <line x1="503" y1="119" x2="527" y2="119" stroke="#2f5aa6" stroke-width="2" marker-end="url(#tab-parity-arrow)"></line>
+      <rect x="532" y="99" width="412" height="40" rx="8" fill="#e2f0f2" stroke="#136a7d" stroke-width="1.2"></rect>
+      <text x="542" y="116" font-size="11" fill="#1b2a4e">Preview ID+fingerprint+ack; exact bytes</text>
+      <text x="542" y="132" font-size="11" fill="#1b2a4e">confirmed; stale refused; receipt readback</text>
+      <rect x="800" y="104" width="132" height="17" rx="8.5" fill="#136a7d"></rect>
+      <text x="866" y="116" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff" letter-spacing="0.4">IMPLEMENTED</text>
+    </g>
+
+    <!-- Row 3: Discovery / search execution -->
+    <g>
+      <text x="16" y="162" font-size="12" font-weight="700" fill="#1b2a4e">Discovery /</text>
+      <text x="16" y="178" font-size="12" font-weight="700" fill="#1b2a4e">search exec.</text>
+      <rect x="140" y="144" width="358" height="40" rx="8" fill="#eaf1fa" stroke="#24457e" stroke-width="1.2"></rect>
+      <text x="150" y="161" font-size="11" fill="#1b2a4e">Plan/run/cancel/recall + SSE; 6-provider</text>
+      <text x="150" y="177" font-size="11" fill="#1b2a4e">fan-out; citation-chase rounds (CLI+UI)</text>
+      <line x1="503" y1="164" x2="527" y2="164" stroke="#b4443c" stroke-width="2" marker-end="url(#tab-parity-arrow)"></line>
+      <rect x="532" y="144" width="412" height="40" rx="8" fill="#f9e8e5" stroke="#b4443c" stroke-width="1.2"></rect>
+      <text x="542" y="161" font-size="11" fill="#1b2a4e">No provider drivers, search runs,</text>
+      <text x="542" y="177" font-size="11" fill="#1b2a4e">recall, SSE progress, or chase</text>
+      <rect x="828" y="149" width="104" height="17" rx="8.5" fill="#b4443c"></rect>
+      <text x="880" y="161" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff" letter-spacing="0.4">ABSENT</text>
+    </g>
+
+    <!-- Row 4: Corpus import + dedup -->
+    <g>
+      <text x="16" y="207" font-size="12" font-weight="700" fill="#1b2a4e">Corpus import</text>
+      <text x="16" y="223" font-size="12" font-weight="700" fill="#1b2a4e">+ dedup</text>
+      <rect x="140" y="189" width="358" height="40" rx="8" fill="#eaf1fa" stroke="#24457e" stroke-width="1.2"></rect>
+      <text x="150" y="206" font-size="11" fill="#1b2a4e">RIS/NBIB/JSON staging; dedup tiers;</text>
+      <text x="150" y="222" font-size="11" fill="#1b2a4e">preview → accept freeze (accept-corpus)</text>
+      <line x1="503" y1="209" x2="527" y2="209" stroke="#2f5aa6" stroke-width="2" marker-end="url(#tab-parity-arrow)"></line>
+      <rect x="532" y="189" width="412" height="40" rx="8" fill="#e2f0f2" stroke="#136a7d" stroke-width="1.2"></rect>
+      <text x="542" y="206" font-size="11" fill="#1b2a4e">Multipart RIS/NBIB stage·preview·dedup·</text>
+      <text x="542" y="222" font-size="11" fill="#1b2a4e">accept; frozen snapshot (uncommitted)</text>
+      <rect x="800" y="194" width="132" height="17" rx="8.5" fill="#136a7d"></rect>
+      <text x="866" y="206" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff" letter-spacing="0.4">IMPLEMENTED</text>
+    </g>
+
+    <!-- Row 5: Screening + adjudication -->
+    <g>
+      <text x="16" y="252" font-size="12" font-weight="700" fill="#1b2a4e">Screening +</text>
+      <text x="16" y="268" font-size="12" font-weight="700" fill="#1b2a4e">adjudication</text>
+      <rect x="140" y="234" width="358" height="40" rx="8" fill="#eaf1fa" stroke="#24457e" stroke-width="1.2"></rect>
+      <text x="150" y="251" font-size="11" fill="#1b2a4e">Batches, votes, blind reveal, adjudication;</text>
+      <text x="150" y="267" font-size="11" fill="#1b2a4e">publication generations + currentness</text>
+      <line x1="503" y1="254" x2="527" y2="254" stroke="#2f5aa6" stroke-width="2" marker-end="url(#tab-parity-arrow)"></line>
+      <rect x="532" y="234" width="412" height="40" rx="8" fill="#fbf3dd" stroke="#b07d2b" stroke-width="1.2"></rect>
+      <text x="542" y="251" font-size="11" fill="#1b2a4e">Batch·seat·votes·adjudicate·collect built</text>
+      <text x="542" y="267" font-size="11" fill="#1b2a4e">(uncommitted); no publication/currentness</text>
+      <rect x="812" y="239" width="120" height="17" rx="8.5" fill="#c9973f"></rect>
+      <text x="872" y="251" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff" letter-spacing="0.4">PARTIAL</text>
+    </g>
+
+    <!-- Row 6: Full-text retrieval -->
+    <g>
+      <text x="16" y="297" font-size="12" font-weight="700" fill="#1b2a4e">Full-text</text>
+      <text x="16" y="313" font-size="12" font-weight="700" fill="#1b2a4e">retrieval</text>
+      <rect x="140" y="279" width="358" height="40" rx="8" fill="#eaf1fa" stroke="#24457e" stroke-width="1.2"></rect>
+      <text x="150" y="296" font-size="11" fill="#1b2a4e">OA lookup/fetch; lawful acquisition service;</text>
+      <text x="150" y="312" font-size="11" fill="#1b2a4e">PDF extract status/publish/index</text>
+      <line x1="503" y1="299" x2="527" y2="299" stroke="#b4443c" stroke-width="2" marker-end="url(#tab-parity-arrow)"></line>
+      <rect x="532" y="279" width="412" height="40" rx="8" fill="#f9e8e5" stroke="#b4443c" stroke-width="1.2"></rect>
+      <text x="542" y="296" font-size="11" fill="#1b2a4e">No acquisition, PDF text extraction,</text>
+      <text x="542" y="312" font-size="11" fill="#1b2a4e">chunking, or retrieval index</text>
+      <rect x="828" y="284" width="104" height="17" rx="8.5" fill="#b4443c"></rect>
+      <text x="880" y="296" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff" letter-spacing="0.4">ABSENT</text>
+    </g>
+
+    <!-- Row 7: Charting / extraction -->
+    <g>
+      <text x="16" y="342" font-size="12" font-weight="700" fill="#1b2a4e">Charting /</text>
+      <text x="16" y="358" font-size="12" font-weight="700" fill="#1b2a4e">extraction</text>
+      <rect x="140" y="324" width="358" height="40" rx="8" fill="#eaf1fa" stroke="#24457e" stroke-width="1.2"></rect>
+      <text x="150" y="341" font-size="11" fill="#1b2a4e">Typed grid, form/pilot, cells+locators,</text>
+      <text x="150" y="357" font-size="11" fill="#1b2a4e">full-text eligibility, charting report</text>
+      <line x1="503" y1="344" x2="527" y2="344" stroke="#b4443c" stroke-width="2" marker-end="url(#tab-parity-arrow)"></line>
+      <rect x="532" y="324" width="412" height="40" rx="8" fill="#f9e8e5" stroke="#b4443c" stroke-width="1.2"></rect>
+      <text x="542" y="341" font-size="11" fill="#1b2a4e">Go routes stop at Screening; no charting</text>
+      <text x="542" y="357" font-size="11" fill="#1b2a4e">form, typed grid, or study work surface</text>
+      <rect x="828" y="329" width="104" height="17" rx="8.5" fill="#b4443c"></rect>
+      <text x="880" y="341" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff" letter-spacing="0.4">ABSENT</text>
+    </g>
+
+    <!-- Row 8: Reporting / export -->
+    <g>
+      <text x="16" y="387" font-size="12" font-weight="700" fill="#1b2a4e">Reporting /</text>
+      <text x="16" y="403" font-size="12" font-weight="700" fill="#1b2a4e">export</text>
+      <rect x="140" y="369" width="358" height="40" rx="8" fill="#eaf1fa" stroke="#24457e" stroke-width="1.2"></rect>
+      <text x="150" y="386" font-size="11" fill="#1b2a4e">PRISMA/methods, RIS/CSV/workbook exports;</text>
+      <text x="150" y="402" font-size="11" fill="#1b2a4e">synthesis, matrix, graph artifacts</text>
+      <line x1="503" y1="389" x2="527" y2="389" stroke="#2f5aa6" stroke-width="2" marker-end="url(#tab-parity-arrow)"></line>
+      <rect x="532" y="369" width="412" height="40" rx="8" fill="#fbf3dd" stroke="#b07d2b" stroke-width="1.2"></rect>
+      <text x="542" y="386" font-size="11" fill="#1b2a4e">Audit export + screening collection only;</text>
+      <text x="542" y="402" font-size="11" fill="#1b2a4e">no publication-bound PRISMA/methods/RIS</text>
+      <rect x="812" y="374" width="120" height="17" rx="8.5" fill="#c9973f"></rect>
+      <text x="872" y="386" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff" letter-spacing="0.4">PARTIAL</text>
+    </g>
+
+    <!-- Row 9: AI assistance -->
+    <g>
+      <text x="16" y="432" font-size="12" font-weight="700" fill="#1b2a4e">AI</text>
+      <text x="16" y="448" font-size="12" font-weight="700" fill="#1b2a4e">assistance</text>
+      <rect x="140" y="414" width="358" height="40" rx="8" fill="#eaf1fa" stroke="#24457e" stroke-width="1.2"></rect>
+      <text x="150" y="431" font-size="11" fill="#1b2a4e">Live Anthropic/Gemini/OpenAI-compat drivers;</text>
+      <text x="150" y="447" font-size="11" fill="#1b2a4e">prompt-gate estimate/run; calibration</text>
+      <line x1="503" y1="434" x2="527" y2="434" stroke="#2f5aa6" stroke-width="2" marker-end="url(#tab-parity-arrow)"></line>
+      <rect x="532" y="414" width="412" height="40" rx="8" fill="#fbf3dd" stroke="#b07d2b" stroke-width="1.2"></rect>
+      <text x="542" y="431" font-size="11" fill="#1b2a4e">Deterministic fake provider seam + proposal</text>
+      <text x="542" y="447" font-size="11" fill="#1b2a4e">copy/import gate (uncommitted); no live calls</text>
+      <rect x="812" y="419" width="120" height="17" rx="8.5" fill="#c9973f"></rect>
+      <text x="872" y="431" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff" letter-spacing="0.4">PARTIAL</text>
+    </g>
+
+    <!-- Row 10: Settings / keys -->
+    <g>
+      <text x="16" y="477" font-size="12" font-weight="700" fill="#1b2a4e">Settings /</text>
+      <text x="16" y="493" font-size="12" font-weight="700" fill="#1b2a4e">keys</text>
+      <rect x="140" y="459" width="358" height="40" rx="8" fill="#eaf1fa" stroke="#24457e" stroke-width="1.2"></rect>
+      <text x="150" y="476" font-size="11" fill="#1b2a4e">keys set/status/clear; workspace settings;</text>
+      <text x="150" y="492" font-size="11" fill="#1b2a4e">provider/model config for runs</text>
+      <line x1="503" y1="479" x2="527" y2="479" stroke="#2f5aa6" stroke-width="2" marker-end="url(#tab-parity-arrow)"></line>
+      <rect x="532" y="459" width="412" height="40" rx="8" fill="#fbf3dd" stroke="#b07d2b" stroke-width="1.2"></rect>
+      <text x="542" y="476" font-size="11" fill="#1b2a4e">Catalog-DB settings + key status (uncommitted);</text>
+      <text x="542" y="492" font-size="11" fill="#1b2a4e">keys stored but not yet consumed live</text>
+      <rect x="812" y="464" width="120" height="17" rx="8.5" fill="#c9973f"></rect>
+      <text x="872" y="476" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff" letter-spacing="0.4">PARTIAL</text>
+    </g>
+
+    <!-- Row 11: Backup / sync -->
+    <g>
+      <text x="16" y="522" font-size="12" font-weight="700" fill="#1b2a4e">Backup /</text>
+      <text x="16" y="538" font-size="12" font-weight="700" fill="#1b2a4e">sync</text>
+      <rect x="140" y="504" width="358" height="40" rx="8" fill="#eaf1fa" stroke="#24457e" stroke-width="1.2"></rect>
+      <text x="150" y="521" font-size="11" fill="#1b2a4e">Workspace files + journal audit; sync =</text>
+      <text x="150" y="537" font-size="11" fill="#1b2a4e">reconcile; local launch/phone tokens</text>
+      <line x1="503" y1="524" x2="527" y2="524" stroke="#2f5aa6" stroke-width="2" marker-end="url(#tab-parity-arrow)"></line>
+      <rect x="532" y="504" width="412" height="40" rx="8" fill="#fbf3dd" stroke="#b07d2b" stroke-width="1.2"></rect>
+      <text x="542" y="521" font-size="11" fill="#1b2a4e">Per-workspace SQLite backup/restore +</text>
+      <text x="542" y="537" font-size="11" fill="#1b2a4e">hash chain; web/account sync absent</text>
+      <rect x="812" y="509" width="120" height="17" rx="8.5" fill="#c9973f"></rect>
+      <text x="872" y="521" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff" letter-spacing="0.4">PARTIAL</text>
+    </g>
+  </svg>
+
+  <ul class="notes">
+    <li><strong>How to read.</strong> Left box = short Python capability; arrow = parity gap; right box = Go today with status chip. Counts: <strong>IMPLEMENTED 2</strong> (protocol approval, corpus import+dedup), <strong>PARTIAL 6</strong> (plan/inception, screening+adjudication, reporting/export, AI assistance, settings/keys, backup/sync), <strong>ABSENT 3</strong> (discovery execution, full-text retrieval, charting/extraction), <strong>PROTOTYPE-ONLY 0</strong> rows — the InceptionChat page and the walkthrough mock are prototype-grade but sit inside the PARTIAL plan row. “Uncommitted” marks Go work present in the working tree, not yet in <code>4c78c40</code>.</li>
+    <li><strong>Biggest gap: discovery execution.</strong> Python runs protocol-bound multi-provider search (plan/run/cancel/recall, SSE, citation chase) via 6 adapters; Go has no provider drivers or runs at all — manual RIS/NBIB file import is the only way studies enter, so recon grounding and chase rounds are also missing (modules 03, 06).</li>
+    <li><strong>Biggest gaps: retrieval, charting, reporting.</strong> Everything downstream of screening collection is absent in Go: OA lookup/lawful acquisition, PDF extraction/indexing, the typed charting grid/form/pilot, and publication-bound PRISMA/methods/RIS-CSV exports. Python charting needs a Go publication/currentness boundary first (modules 02, 04, 05).</li>
+    <li><strong>Intentional difference — one typed event pipeline.</strong> Python has disjoint paths (event-intake screening vs file-based dual screening); Go unifies them into a single typed, append-only event log with rebuildable heads/projections. Likewise fabricated placeholder titles become diagnostic-backed <code>NULL</code> titles — never “Unknown Title” written into source text (module 02, phase-3 fixture).</li>
+    <li><strong>Intentional differences — import over drivers, SQLite over files.</strong> AI assistance enters by copy/import of proposal batches through a fake-provider seam, not Python-style live Anthropic/Gemini drivers; authority lives in per-workspace SQLite with a hash-chained audit journal, not workspace folders + journal files, and backup/restore replaces file copying (modules 06–08).</li>
+    <li><strong>Sources / pinned revisions.</strong> Go module reports <code>docs/go-rewrite/modules/01–08</code> (Python audited at <code>a0191cc6</code>); <code>docs/ui-reference/legacy-python/reuse-map.md</code> and <code>charting.md</code> (release <code>v1.1.0b7</code>, <code>cc0e8fa1</code>); walkthrough README (design prototype, fictional data). Python demo repo at <code>a0191cc6</code> (<code>v1.1.0b6-82-ga0191cc6</code>): <code>apps/research-ui/components</code> listing (35 screens, no charting-* there — charting is the b7 tag) and <code>cli.py</code> commands (<code>status init inception doctor serve ui setup-mcp run supervise accept-corpus chase extract export sync log keys prompt-gate</code>). Go status checked against this repo’s working tree, including uncommitted files.</li>
+  </ul>
+</section>

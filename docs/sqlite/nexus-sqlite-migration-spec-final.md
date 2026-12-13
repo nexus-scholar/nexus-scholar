@@ -1,5 +1,10 @@
 # Nexus Scholar SQLite migration specification
 
+> **Scope (2026-12-13):** this is the specification for the Python-side SQLite
+> migration effort. It is not the Go workspace authority design; the Go store is
+> described in [module 07](../go-rewrite/modules/07-sqlite-storage-migration.md).
+> It is retained for its invariants and fixture evidence.
+
 **Decision.** Build a fixture-only shadow verifier first. The eventual v1 uses one local SQLite database per registered workspace, a single repository service for authority, and SQLite-resident exact bytes for all bounded v1 authoritative content. The database commits publication. Compatibility is through typed readers and explicit, immutable, offline export bundles. Legacy file workflows continue in file-mode workspaces. Cutover requires the separate release gates in this specification.
 
 **Status and provenance.** This consolidated specification supersedes the draft for implementation planning. It clears Milestone 1 for build from a design standpoint. The repository still requires researcher approval to start a milestone and architecture approval for authority/contract changes. Source inspected read-only on Windows in `C:\Users\mouadh\Documents\nexus-scholar-harness-demo`, branch `main`, commit `a0191cc6b9d2eb39f2739aad7b4b808b745dc45d`. Git reported only untracked `.taste-skill/` and `qa-smoke-fixture.ris`; their contents and study directories were outside this review. Repository references below are relative to that commit. In tables, paths starting with `h/` abbreviate `src/scholar_harness/`; `a/` abbreviates `src/scholar_agent/`.

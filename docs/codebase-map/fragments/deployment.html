@@ -1,0 +1,190 @@
+<section class="module" id="tab-deployment">
+  <h2>Future deployment — desktop, web, sync, OAuth (proposed)</h2>
+  <p class="lede"><strong>PROPOSED — not built.</strong> This is the recorded future direction from <code>docs/go-rewrite/production/deployment-desktop-web-sync.md</code> (2026-12-13, “Not scheduled”): run one Go binary in two modes (<code>NEXUS_MODE=local|server</code> [NEW]) — today’s single-device loopback desktop app, plus a hosted multi-user web mode with real accounts, server-authoritative sync, and OAuth device-code linking of a desktop to its web account. Everything dashed and marked [NEW] below is unbuilt; solid boxes are the seams that already exist and are meant to be reused unchanged.</p>
+
+  <svg viewBox="0 0 960 520" role="img" aria-label="Proposed deployment: left, desktop local-first zone with solid localauth loopback boundary and local catalog/workspace databases plus a dashed sync outbox; middle, proposed server zone behind HTTPS with a server boundary implementing the same Security seam, memberships catalog, server-sequenced audit, and Bearer sync API for push/pull since a cursor; right, proposed identity zone with OIDC IdP, device-code flow, refresh token in the OS credential store, and a linked_accounts row; arrows show desktop pushing its outbox, server pulling events back, IdP device approval routed over the top to the desktop, and a browser reaching the web app from below" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+    <defs>
+      <marker id="deployment-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#234969"></path>
+      </marker>
+      <marker id="deployment-arrow-new" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#152b40"></path>
+      </marker>
+    </defs>
+    <style>
+      .zone { fill:#f2f6fa; stroke:#152b40; stroke-width:1.8; }
+      .zone-new { fill:#f2f6fa; stroke:#152b40; stroke-width:1.8; stroke-dasharray:8 5; }
+      .today { fill:#e8f0f7; stroke:#234969; stroke-width:1.8; }
+      .new { fill:#f8edce; stroke:#152b40; stroke-width:1.8; stroke-dasharray:6 4; }
+      .zone-t { font-size:13px; font-weight:700; fill:#152b40; text-anchor:middle; }
+      .t { font-size:13px; font-weight:700; fill:#152b40; }
+      .x { font-size:12px; fill:#152b40; }
+      .lab { font-size:12px; font-weight:700; fill:#234969; }
+      .halo { fill:#ffffff; opacity:0.92; }
+      .edge { stroke:#234969; stroke-width:1.8; fill:none; marker-end:url(#deployment-arrow); }
+      .edge-new { stroke:#152b40; stroke-width:1.8; fill:none; stroke-dasharray:6 4; marker-end:url(#deployment-arrow-new); }
+      .link { stroke:#152b40; stroke-width:1.6; fill:none; stroke-dasharray:5 4; marker-end:url(#deployment-arrow-new); }
+    </style>
+
+    <!-- status banner -->
+    <rect x="12" y="2" width="934" height="20" rx="6" fill="#152b40"></rect>
+    <text x="479" y="16" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">PROPOSED — NOT BUILT · One binary, two modes · Solid = today · Dashed + [NEW] = proposed</text>
+
+    <!-- IdP -> desktop device approval, routed over the top -->
+    <path class="edge-new" d="M805,134 L805,33 L152,33 L152,72"></path>
+    <rect class="halo" x="322" y="24" width="316" height="18"></rect>
+    <text class="lab" x="480" y="37" text-anchor="middle">IdP → desktop: device approval in browser [NEW]</text>
+
+    <!-- zone frames -->
+    <rect class="zone" x="12" y="44" width="280" height="360" rx="10"></rect>
+    <rect class="zone-new" x="328" y="44" width="300" height="360" rx="10"></rect>
+    <rect class="zone-new" x="664" y="44" width="282" height="360" rx="10"></rect>
+    <text class="zone-t" x="152" y="64">1 · DESKTOP — local-first</text>
+    <path d="M24,70 L280,70" stroke="#152b40" stroke-width="1.2"></path>
+    <text class="zone-t" x="478" y="64">2 · SERVER — multi-user [NEW]</text>
+    <path d="M340,70 L616,70" stroke="#152b40" stroke-width="1.2" stroke-dasharray="6 4"></path>
+    <text class="zone-t" x="805" y="64">3 · IDENTITY — OAuth linking [NEW]</text>
+    <path d="M676,70 L934,70" stroke="#152b40" stroke-width="1.2" stroke-dasharray="6 4"></path>
+
+    <!-- DESKTOP boxes -->
+    <rect class="new" x="26" y="76" width="252" height="50" rx="8"></rect>
+    <text class="t" x="38" y="93">Installer + Go binary [NEW]</text>
+    <text class="x" x="38" y="109">NEXUS_MODE=local|server · no account</text>
+    <text class="x" x="38" y="123">go:embed · Inno/NSIS · signing [NEW]</text>
+
+    <rect class="today" x="26" y="134" width="252" height="64" rx="8"></rect>
+    <text class="t" x="38" y="151">localauth.Boundary · loopback (today)</text>
+    <text class="x" x="38" y="167">New(host, actor) = 127.0.0.1:port only</text>
+    <text class="x" x="38" y="181">IssueLaunch → Exchange → Handle</text>
+    <text class="x" x="38" y="195">Actor(ctx) · 2h session · not from request</text>
+
+    <rect class="today" x="26" y="206" width="252" height="62" rx="8"></rect>
+    <text class="t" x="38" y="223">Local catalog + workspace DBs (today)</text>
+    <text class="x" x="38" y="239">workspace.Open: catalog.sqlite</text>
+    <text class="x" x="38" y="253">workspace_catalog WHERE actor = ?</text>
+    <text class="x" x="38" y="267">per-workspace workspace.sqlite · chain</text>
+
+    <rect class="today" x="26" y="276" width="252" height="50" rx="8"></rect>
+    <text class="t" x="38" y="293">Settings screen (today)</text>
+    <text class="x" x="38" y="309">installation_settings · masked keys</text>
+    <text class="x" x="38" y="323">→ “Connect Nexus account” [NEW]</text>
+
+    <rect class="new" x="26" y="334" width="252" height="58" rx="8"></rect>
+    <text class="t" x="38" y="351">Sync outbox [NEW]</text>
+    <text class="x" x="38" y="367">catalog pending queue · temporary ids</text>
+    <text class="x" x="38" y="381">idempotency keys + receipts reused</text>
+
+    <!-- SERVER boxes (all proposed) -->
+    <rect class="new" x="342" y="76" width="272" height="50" rx="8"></rect>
+    <text class="t" x="354" y="93">HTTPS + server mode [NEW]</text>
+    <text class="x" x="354" y="109">NEXUS_MODE=server · single node · HTTPS</text>
+    <text class="x" x="354" y="123">same binary + frontend · persistent volume</text>
+
+    <rect class="new" x="342" y="134" width="272" height="64" rx="8"></rect>
+    <text class="t" x="354" y="151">Server boundary [NEW]</text>
+    <text class="x" x="354" y="167">implements Security seam (Handle/Actor)</text>
+    <text class="x" x="354" y="181">actor = session / OAuth user</text>
+    <text class="x" x="354" y="195">replaces localauth.Boundary · handlers same</text>
+
+    <rect class="new" x="342" y="206" width="272" height="62" rx="8"></rect>
+    <text class="t" x="354" y="223">Memberships catalog [NEW]</text>
+    <text class="x" x="354" y="239">users · workspace_memberships</text>
+    <text class="x" x="354" y="253">owner / editor / viewer, not owner-only</text>
+    <text class="x" x="354" y="267">linked_accounts · actor_kind: local→user</text>
+
+    <rect class="new" x="342" y="276" width="272" height="50" rx="8"></rect>
+    <text class="t" x="354" y="293">Server-sequenced audit [NEW]</text>
+    <text class="x" x="354" y="309">server stamps sequence + previous_hash</text>
+    <text class="x" x="354" y="323">on push — central sequencer, no fork</text>
+
+    <rect class="new" x="342" y="334" width="272" height="58" rx="8"></rect>
+    <text class="t" x="354" y="351">Sync API [NEW]</text>
+    <text class="x" x="354" y="367">Bearer, scope-limited (≠ browser cookies)</text>
+    <text class="x" x="354" y="381">push outbox · pull since cursor · sync state</text>
+
+    <!-- IDENTITY boxes (all proposed) -->
+    <rect class="new" x="678" y="76" width="254" height="50" rx="8"></rect>
+    <text class="t" x="690" y="93">IdP — OIDC [NEW integration]</text>
+    <text class="x" x="690" y="109">Google · GitHub · Microsoft</text>
+    <text class="x" x="690" y="123">university SSO · self-hosted accounts</text>
+
+    <rect class="new" x="678" y="134" width="254" height="64" rx="8"></rect>
+    <text class="t" x="690" y="151">Device-code flow [NEW]</text>
+    <text class="x" x="690" y="167">desktop shows code → browser approves</text>
+    <text class="x" x="690" y="181">no fixed callback port · headless-safe</text>
+    <text class="x" x="690" y="195">alt: loopback redirect (RFC 8252)</text>
+
+    <rect class="new" x="678" y="206" width="254" height="62" rx="8"></rect>
+    <text class="t" x="690" y="223">Refresh token → OS store [NEW]</text>
+    <text class="x" x="690" y="239">Windows Credential Manager / DPAPI</text>
+    <text class="x" x="690" y="253">access token memory-only</text>
+    <text class="x" x="690" y="267">never in DBs / backups / audit payloads</text>
+
+    <rect class="new" x="678" y="276" width="254" height="50" rx="8"></rect>
+    <text class="t" x="690" y="293">linked_accounts row [NEW]</text>
+    <text class="x" x="690" y="309">provider · subject · user_id</text>
+    <text class="x" x="690" y="323">device actor · linked_at (server catalog)</text>
+
+    <rect class="new" x="678" y="334" width="254" height="58" rx="8"></rect>
+    <text class="t" x="690" y="351">Linking never rewrites history [NEW]</text>
+    <text class="x" x="690" y="367">grant recorded separately from audit</text>
+    <text class="x" x="690" y="381">historical audit actors unchanged</text>
+
+    <!-- internal chains -->
+    <path class="link" d="M152,126 L152,132"></path>
+    <path class="link" d="M152,198 L152,204"></path>
+    <path class="link" d="M152,268 L152,274"></path>
+    <path class="link" d="M152,326 L152,332"></path>
+    <path class="link" d="M478,126 L478,132"></path>
+    <path class="link" d="M478,198 L478,204"></path>
+    <path class="link" d="M478,268 L478,274"></path>
+    <path class="link" d="M478,326 L478,332"></path>
+    <path class="link" d="M805,126 L805,132"></path>
+    <path class="link" d="M805,198 L805,204"></path>
+    <path class="link" d="M805,268 L805,274"></path>
+    <path class="link" d="M805,326 L805,332"></path>
+
+    <!-- desktop <-> server sync arrows -->
+    <path class="edge-new" d="M278,355 L338,355"></path>
+    <rect class="halo" x="258" y="340" width="100" height="16"></rect>
+    <text class="lab" x="308" y="352" text-anchor="middle">push outbox [NEW]</text>
+    <path class="edge-new" d="M342,378 L282,378"></path>
+    <rect class="halo" x="248" y="382" width="120" height="16"></rect>
+    <text class="lab" x="308" y="394" text-anchor="middle">pull since cursor [NEW]</text>
+    <text class="x" x="478" y="398" text-anchor="middle">drafts stay CAS-guarded · confirmed protocols server-sequenced</text>
+
+    <!-- browser -> web app -->
+    <path class="edge-new" d="M480,444 L480,408"></path>
+    <rect class="halo" x="486" y="414" width="150" height="16"></rect>
+    <text class="lab" x="490" y="426">browser → web app [NEW]</text>
+
+    <!-- bottom strip -->
+    <rect class="today" x="12" y="416" width="300" height="92" rx="8"></rect>
+    <text class="t" x="24" y="434">Legend</text>
+    <text class="x" x="24" y="452">Solid = exists today (local single-device)</text>
+    <text class="x" x="24" y="468">Dashed + [NEW] = proposed, not built</text>
+    <text class="x" x="24" y="484">Sand fill = proposed component · seam = Security</text>
+    <text class="x" x="24" y="500">desktop ↔ server only via new Sync API</text>
+
+    <rect class="new" x="352" y="444" width="256" height="52" rx="8"></rect>
+    <text class="t" x="364" y="463">Browser</text>
+    <text class="x" x="364" y="481">today: loopback app · [NEW] web app (HTTPS)</text>
+
+    <rect class="new" x="640" y="416" width="306" height="92" rx="8"></rect>
+    <text class="t" x="652" y="434">Phased path [NEW]</text>
+    <text class="x" x="652" y="454">1 Installer · 2 Server mode + accounts</text>
+    <text class="x" x="652" y="472">3 Linking + Tier-1 sync · 4 realtime (optional)</text>
+    <text class="x" x="652" y="490">simultaneous editing stays CAS · no CRDT planned</text>
+  </svg>
+
+  <div class="notes">
+    <ul>
+      <li><strong>Responsibility of the proposal.</strong> <code>docs/go-rewrite/production/deployment-desktop-web-sync.md</code> records how the shipped single-device app later grows into a hosted, multi-user, syncing system <em>without</em> rewriting handlers: one Go binary selected by <code>NEXUS_MODE=local|server</code> [NEW], desktop local-first as today, web behind HTTPS with OAuth/OIDC accounts and workspace memberships, a server-authoritative sync path, and workstation↔account linking that never rewrites historical audit actors. It is a design record (2026-12-13, not scheduled), not implemented code — the shipped build remains the loopback-only desktop described in solid boxes above.</li>
+      <li><strong>What exists today and is reused.</strong> The mode flag plugs into <code>bootstrap.ResearchOptions(boundary *localauth.Boundary, store *workspace.Store)</code> (<code>bootstrap/research.go</code>), which already parameterizes the app by security boundary + store — server mode just supplies a different boundary implementing the handlers’ <code>Security</code> seam (<code>Handle</code>/<code>Actor</code>) with the authenticated user as actor. <code>localauth.Boundary</code> itself stays the desktop boundary: exact <code>127.0.0.1:port</code> host, launcher secret via <code>IssueLaunch</code>/<code>Exchange</code>, two-hour session, actor derived server-side and never from a request. <code>internal/workspace.Store</code> is already actor-scoped — <code>Create</code>/<code>List</code>/<code>Get</code> filter <code>workspace_catalog</code> by <code>actor = ?</code> over <code>catalog.sqlite</code> plus per-workspace <code>workspace.sqlite</code> files — so server mode swaps owner-only checks for memberships around the same calls. Also reused: draft-revision CAS (stale → 409, so multi-user and offline conflicts surface in the existing UI), immutable screening/corpus/assistance events with idempotency keys + receipts (exactly the outbox payload semantics; <code>ErrConflict</code> = “idempotency key reused”), backup/restore ZIP with verified audit snapshot + ownership-recovery event (today’s migration path; tomorrow’s linking model — record the grant separately), and the installation-local settings screen (<code>internal/workspace/settings.go</code>: <code>installation_settings</code> in the catalog, <code>SettingsView</code>/<code>KeyStatus</code> masked with stored/environment/none source, values never over HTTP) as the natural home for “Connect Nexus account” + token status.</li>
+      <li><strong>What must be built — blockers, numbered.</strong> (1) <em>Chain fork / server sequencing:</em> per-workspace <code>sequence</code> + <code>previous_hash</code> assume a single writer; sync needs the server to stamp sequence/hash on push (central sequencer) while clients hold a pending outbox with temporary ids — append-only data merges offline, confirmed protocols are server-sequenced only. (2) <em>Stable key + sessions:</em> <code>bootstrap/research.go</code> currently generates a per-process <code>cfg.App.Key = crypt.GenerateKey(...)</code> and sets <code>cfg.Session.Driver = "memory"</code>; server mode needs a stable env <code>APP_KEY</code> and a database-backed session driver. (3) <em>Identity/membership schema:</em> new <code>users</code>, <code>workspace_memberships</code> (owner/editor/viewer), and <code>linked_accounts</code> (provider, subject, user_id, device actor, linked_at) tables, with audit-envelope <code>actor_kind</code> gaining <code>user</code> alongside today’s <code>local</code>. (4) <em>Packaging:</em> <code>go:embed</code> built frontend assets, Inno/NSIS installer, code signing, optional WebView shell and signed auto-update — no packaging exists for the Go app today. (5) <em>Sync API + outbox:</em> new authenticated, scope-limited <code>Bearer</code> endpoints distinct from browser cookies — push outbox, pull events since cursor, per-workspace sync state — with outbox tables in the catalog.</li>
+      <li><strong>OAuth linking flow (desktop → web account).</strong> Preferred: <em>device-code flow</em> — the desktop displays a code, the user approves it in a browser at the IdP/server, no fixed callback port and headless-safe (this is the top arrow). Alternative: loopback redirect <code>http://127.0.0.1:&lt;port&gt;/oauth/callback</code> (RFC 8252 native-app pattern; the launcher <code>Exchange</code> already uses the same loopback trust muscle). Providers: self-hosted framework session accounts plus OIDC (Google/GitHub/Microsoft/university SSO). The <em>refresh token</em> goes to the OS credential store (Windows Credential Manager/DPAPI), the access token stays in memory only, and tokens never enter workspace DBs, backups, or audit payloads; the server records the grant as a <code>linked_accounts</code> row and linking never rewrites historical audit actors.</li>
+      <li><strong>Explicit non-goals.</strong> No peer-to-peer sync (conflicts with the hash-chain audit design); no offline <em>confirmed-protocol</em> creation on two replicas (confirmation is server-sequenced by design); no multi-node server scaling before single-node proves out (per-workspace SQLite files assume one process); and — from the phased path — no CRDT for simultaneous draft editing unless product demand justifies it (CAS stays).</li>
+      <li><strong>Phased path.</strong> (1) Desktop installer — embed assets, installer, browser-or-WebView shell, per-user data root; ship single-user. (2) Server mode behind <code>NEXUS_MODE=server</code> — accounts + OAuth sign-in, memberships, stable key/sessions, single-node deployment with persistent volume. (3) Linking + Tier-1 sync — device flow, server-sequenced push/pull for shared workspaces; private workspaces stay local-only until linked. (4) Optional realtime presence/notifications over framework channels later.</li>
+    </ul>
+  </div>
+</section>

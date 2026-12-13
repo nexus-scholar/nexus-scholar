@@ -1,0 +1,276 @@
+<section class="module" id="tab-datamodel">
+  <h2>Data model — catalog (v5) &amp; workspace (v6) schemas</h2>
+  <p class="lede">Two SQLite files, two version ladders (<code>internal/workspace/store.go</code>, <code>drafts.go</code>): <code>catalog.sqlite</code> (schema v5) is the installation registry — which workspaces exist, who owns them, pending restores, and every installation setting/credential. Each <code>workspace.sqlite</code> (schema v6) is self-contained research state — genesis receipt and audit chain, drafts, confirmed protocols, assistance runs, the accepted corpus snapshot, and screening. There is no foreign key between the two databases: the catalog reaches a workspace only through its directory <code>path</code> plus the <code>operation</code> marker file, re-verified against <code>workspace_metadata</code>/<code>creation_receipt</code> on every open.</p>
+
+  <svg viewBox="0 0 960 560" role="img" aria-labelledby="datamodel-svg-title datamodel-svg-desc" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+    <title id="datamodel-svg-title">ER diagram: catalog.sqlite v5 (5 tables) on the left and workspace.sqlite v6 (25 tables grouped by domain) on the right, linked only by directory path</title>
+    <desc id="datamodel-svg-desc">Catalog v5: workspace_catalog (id PK, operation_id UNIQUE, UNIQUE(actor,request_key), path, state), provisioning_claims (operation_id PK), local_actor (singleton PK, id UNIQUE), restore_operations (actor, workspace_id, digests, staged_directory, state), installation_settings (key PK, value, updated_at; holds contact_email, discovery and llm API keys, general.default_seat). Workspace v6 foundation: workspace_metadata, audit_events, creation_receipt FK to audit_events. Drafts: drafts, draft_revisions PK(draft_id,revision), draft_requests PK(actor,operation,request_key). Protocols: previews FK to draft_revisions, reviews draft_id UNIQUE, protocol_versions PK(review_id,version), confirmation_requests. Assistance: runs, proposals, decisions, requests. Corpus: sources with original_bytes BLOB, records, diagnostics, one snapshot per review, studies, study_records, requests. Screening: one batch per snapshot, events with self-FK supersedes_id, requests, one collection per batch. Solid arrows are FK references (child to referenced); the dashed sand arrow is the catalog path to the per-workspace directory, not a database FK.</desc>
+    <defs>
+      <marker id="tab-datamodel-arrow-navy" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <path d="M0,0 L12,6 L0,12 z" fill="#1b2a4e"></path>
+      </marker>
+      <marker id="tab-datamodel-arrow-blue" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <path d="M0,0 L12,6 L0,12 z" fill="#2f5aa6"></path>
+      </marker>
+      <marker id="tab-datamodel-arrow-sand" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <path d="M0,0 L12,6 L0,12 z" fill="#8a6d2f"></path>
+      </marker>
+    </defs>
+
+    <!-- Panels -->
+    <rect x="8" y="8" width="224" height="544" rx="12" fill="#f7eed3" stroke="#1b2a4e" stroke-width="1.5"></rect>
+    <rect x="244" y="8" width="708" height="544" rx="12" fill="#eaf1fa" stroke="#1b2a4e" stroke-width="1.5"></rect>
+    <text x="20" y="30" font-size="14" font-weight="700" fill="#1b2a4e">catalog.sqlite — v5</text>
+    <text x="20" y="47" font-size="11" fill="#2f5aa6">one per installation · data root</text>
+    <text x="258" y="30" font-size="14" font-weight="700" fill="#1b2a4e">workspace.sqlite — v6</text>
+    <text x="938" y="30" font-size="11" fill="#2f5aa6" text-anchor="end">one file per WSP-… workspace</text>
+
+    <!-- LEFT: catalog tables -->
+    <g>
+      <rect x="20" y="56" width="200" height="84" rx="6" fill="#ffffff" stroke="#8a6d2f" stroke-width="1.3"></rect>
+      <text x="29" y="74" font-size="13" font-weight="700" fill="#1b2a4e">workspace_catalog</text>
+      <text x="29" y="90" font-size="11" fill="#1b2a4e">id PK · name · actor</text>
+      <text x="29" y="104" font-size="11" fill="#1b2a4e">operation_id UNIQUE</text>
+      <text x="29" y="118" font-size="11" fill="#1b2a4e">UNIQUE(actor, request_key)</text>
+      <text x="29" y="132" font-size="11" fill="#1b2a4e">path (v4) · state pending|active</text>
+    </g>
+    <g>
+      <rect x="20" y="148" width="200" height="52" rx="6" fill="#ffffff" stroke="#8a6d2f" stroke-width="1.3"></rect>
+      <text x="29" y="166" font-size="13" font-weight="700" fill="#1b2a4e">provisioning_claims</text>
+      <text x="29" y="182" font-size="11" fill="#1b2a4e">operation_id PK</text>
+      <text x="29" y="195" font-size="11" fill="#1b2a4e">one claim per OP-… (v2)</text>
+    </g>
+    <g>
+      <rect x="20" y="208" width="200" height="52" rx="6" fill="#ffffff" stroke="#8a6d2f" stroke-width="1.3"></rect>
+      <text x="29" y="226" font-size="13" font-weight="700" fill="#1b2a4e">local_actor</text>
+      <text x="29" y="242" font-size="11" fill="#1b2a4e">singleton PK CHECK(=1)</text>
+      <text x="29" y="255" font-size="11" fill="#1b2a4e">id UNIQUE (ACT-…, v3)</text>
+    </g>
+    <g>
+      <rect x="20" y="268" width="200" height="104" rx="6" fill="#ffffff" stroke="#8a6d2f" stroke-width="1.3"></rect>
+      <text x="29" y="286" font-size="13" font-weight="700" fill="#1b2a4e">restore_operations</text>
+      <text x="29" y="302" font-size="11" fill="#1b2a4e">id PK · actor · workspace_id</text>
+      <text x="29" y="316" font-size="11" fill="#1b2a4e">original_operation_id</text>
+      <text x="29" y="330" font-size="11" fill="#1b2a4e">manifest·package·snapshot_digest</text>
+      <text x="29" y="344" font-size="11" fill="#1b2a4e">staged_directory · state</text>
+      <text x="29" y="358" font-size="11" fill="#1b2a4e">schema_version · audit_tail_*</text>
+    </g>
+    <g>
+      <rect x="20" y="380" width="200" height="112" rx="6" fill="#ffffff" stroke="#8a6d2f" stroke-width="1.3"></rect>
+      <text x="29" y="398" font-size="13" font-weight="700" fill="#1b2a4e" textLength="150">installation_settings</text>
+      <text x="29" y="414" font-size="11" fill="#1b2a4e">key PK · value · updated_at</text>
+      <text x="29" y="428" font-size="11" fill="#1b2a4e">contact_email · default_seat</text>
+      <text x="29" y="442" font-size="11" fill="#1b2a4e">discovery.*_api_key ×2</text>
+      <text x="29" y="456" font-size="11" fill="#1b2a4e">llm.&lt;p&gt;.base_url · model</text>
+      <text x="29" y="470" font-size="11" fill="#1b2a4e">llm.&lt;p&gt;.api_key (secret)</text>
+      <text x="29" y="484" font-size="11" fill="#1b2a4e">p: openai_compat·anthropic·gemini</text>
+    </g>
+    <text x="20" y="512" font-size="11" fill="#1b2a4e">dir = root / path (catalog)</text>
+    <text x="20" y="526" font-size="11" fill="#1b2a4e">&lt;WSP-id&gt;/workspace.sqlite</text>
+    <text x="20" y="540" font-size="11" fill="#1b2a4e">+ operation marker = OP id</text>
+
+    <!-- RIGHT: foundation v1 (3-col, w216: x258/490/722) -->
+    <text x="258" y="48" font-size="11" font-weight="700" fill="#1b2a4e" letter-spacing="1">FOUNDATION · v1</text>
+    <g>
+      <rect x="258" y="54" width="216" height="48" rx="6" fill="#ffffff" stroke="#24457e" stroke-width="1.3"></rect>
+      <text x="267" y="72" font-size="13" font-weight="700" fill="#1b2a4e">workspace_metadata</text>
+      <text x="267" y="86" font-size="11" fill="#1b2a4e">id PK · name · owner</text>
+      <text x="267" y="99" font-size="11" fill="#1b2a4e">operation_id UNIQUE</text>
+    </g>
+    <g>
+      <rect x="490" y="54" width="216" height="48" rx="6" fill="#ffffff" stroke="#24457e" stroke-width="1.3"></rect>
+      <text x="499" y="72" font-size="13" font-weight="700" fill="#1b2a4e">audit_events</text>
+      <text x="499" y="86" font-size="11" fill="#1b2a4e">sequence PK · event_id UNIQUE</text>
+      <text x="499" y="99" font-size="11" fill="#1b2a4e">envelope BLOB · event_hash</text>
+    </g>
+    <g>
+      <rect x="722" y="54" width="216" height="48" rx="6" fill="#ffffff" stroke="#24457e" stroke-width="1.3"></rect>
+      <text x="731" y="72" font-size="13" font-weight="700" fill="#1b2a4e">creation_receipt</text>
+      <text x="731" y="86" font-size="11" fill="#1b2a4e">workspace_id PK · actor_id</text>
+      <text x="731" y="99" font-size="11" fill="#1b2a4e">operation_id UQ · event_id FK→audit</text>
+    </g>
+
+    <!-- RIGHT: drafts v2 -->
+    <text x="258" y="116" font-size="11" font-weight="700" fill="#1b2a4e" letter-spacing="1">DRAFTS · v2</text>
+    <g>
+      <rect x="258" y="122" width="216" height="48" rx="6" fill="#ffffff" stroke="#24457e" stroke-width="1.3"></rect>
+      <text x="267" y="140" font-size="13" font-weight="700" fill="#1b2a4e">drafts</text>
+      <text x="267" y="154" font-size="11" fill="#1b2a4e">id PK · current_revision</text>
+      <text x="267" y="167" font-size="11" fill="#1b2a4e">state draft|confirmed</text>
+    </g>
+    <g>
+      <rect x="490" y="122" width="216" height="48" rx="6" fill="#ffffff" stroke="#24457e" stroke-width="1.3"></rect>
+      <text x="499" y="140" font-size="13" font-weight="700" fill="#1b2a4e">draft_revisions</text>
+      <text x="499" y="154" font-size="11" fill="#1b2a4e">PK(draft_id, revision)</text>
+      <text x="499" y="167" font-size="11" fill="#1b2a4e">snapshot BLOB · digest · template_*</text>
+    </g>
+    <g>
+      <rect x="722" y="122" width="216" height="48" rx="6" fill="#ffffff" stroke="#24457e" stroke-width="1.3"></rect>
+      <text x="731" y="140" font-size="13" font-weight="700" fill="#1b2a4e">draft_requests</text>
+      <text x="731" y="154" font-size="11" fill="#1b2a4e">PK(actor, operation, request_key)</text>
+      <text x="731" y="167" font-size="11" fill="#1b2a4e">FK(draft_id,revision) · response</text>
+    </g>
+
+    <!-- RIGHT: protocols v3 (4-col, w156: x258/426/594/762) -->
+    <text x="258" y="184" font-size="11" font-weight="700" fill="#1b2a4e" letter-spacing="1">PROTOCOLS · v3</text>
+    <g>
+      <rect x="258" y="190" width="156" height="48" rx="6" fill="#ffffff" stroke="#24457e" stroke-width="1.3"></rect>
+      <text x="267" y="208" font-size="13" font-weight="700" fill="#1b2a4e">previews</text>
+      <text x="267" y="222" font-size="11" fill="#1b2a4e">id PK · actor · expires_at</text>
+      <text x="267" y="235" font-size="11" fill="#1b2a4e">FK(draft_id,revision) · BLOB</text>
+    </g>
+    <g>
+      <rect x="426" y="190" width="156" height="48" rx="6" fill="#ffffff" stroke="#24457e" stroke-width="1.3"></rect>
+      <text x="435" y="208" font-size="13" font-weight="700" fill="#1b2a4e">reviews</text>
+      <text x="435" y="222" font-size="11" fill="#1b2a4e">id PK · draft_id UNIQUE</text>
+      <text x="435" y="235" font-size="11" fill="#1b2a4e">one review per draft</text>
+    </g>
+    <g>
+      <rect x="594" y="190" width="156" height="48" rx="6" fill="#ffffff" stroke="#24457e" stroke-width="1.3"></rect>
+      <text x="603" y="208" font-size="13" font-weight="700" fill="#1b2a4e" textLength="138">protocol_versions</text>
+      <text x="603" y="222" font-size="11" fill="#1b2a4e">PK(review_id, version)</text>
+      <text x="603" y="235" font-size="11" fill="#1b2a4e">preview_id UQ · event_id UQ</text>
+    </g>
+    <g>
+      <rect x="762" y="190" width="156" height="48" rx="6" fill="#ffffff" stroke="#24457e" stroke-width="1.3"></rect>
+      <text x="771" y="208" font-size="13" font-weight="700" fill="#1b2a4e" textLength="140">confirmation_requests</text>
+      <text x="771" y="222" font-size="11" fill="#1b2a4e">PK(actor, request_key)</text>
+      <text x="771" y="235" font-size="11" fill="#1b2a4e">review_id FK · response</text>
+    </g>
+
+    <!-- RIGHT: assistance v4 -->
+    <text x="258" y="252" font-size="11" font-weight="700" fill="#1b2a4e" letter-spacing="1">ASSISTANCE · v4</text>
+    <g>
+      <rect x="258" y="258" width="156" height="48" rx="6" fill="#ffffff" stroke="#24457e" stroke-width="1.3"></rect>
+      <text x="267" y="276" font-size="13" font-weight="700" fill="#1b2a4e">assistance_runs</text>
+      <text x="267" y="290" font-size="11" fill="#1b2a4e">id PK · draft_id FK</text>
+      <text x="267" y="303" font-size="11" fill="#1b2a4e">status · provider/model</text>
+    </g>
+    <g>
+      <rect x="426" y="258" width="156" height="48" rx="6" fill="#ffffff" stroke="#24457e" stroke-width="1.3"></rect>
+      <text x="435" y="276" font-size="13" font-weight="700" fill="#1b2a4e" textLength="140">assistance_proposals</text>
+      <text x="435" y="290" font-size="11" fill="#1b2a4e">id PK · run_id FK</text>
+      <text x="435" y="303" font-size="11" fill="#1b2a4e">provider_id · operation</text>
+    </g>
+    <g>
+      <rect x="594" y="258" width="156" height="48" rx="6" fill="#ffffff" stroke="#24457e" stroke-width="1.3"></rect>
+      <text x="603" y="276" font-size="13" font-weight="700" fill="#1b2a4e" textLength="140">assistance_decisions</text>
+      <text x="603" y="290" font-size="11" fill="#1b2a4e">id PK · proposal_id UNIQUE</text>
+      <text x="603" y="303" font-size="11" fill="#1b2a4e">run_id+draft_id FK · action</text>
+    </g>
+    <g>
+      <rect x="762" y="258" width="156" height="48" rx="6" fill="#ffffff" stroke="#24457e" stroke-width="1.3"></rect>
+      <text x="771" y="276" font-size="13" font-weight="700" fill="#1b2a4e" textLength="140">assistance_requests</text>
+      <text x="771" y="290" font-size="11" fill="#1b2a4e">PK(actor,operation,key)</text>
+      <text x="771" y="303" font-size="11" fill="#1b2a4e">run_id FK · response BLOB</text>
+    </g>
+
+    <!-- RIGHT: corpus v5, row 1 (4-col) -->
+    <text x="258" y="320" font-size="11" font-weight="700" fill="#1b2a4e" letter-spacing="1">CORPUS · v5</text>
+    <g>
+      <rect x="258" y="326" width="156" height="48" rx="6" fill="#ffffff" stroke="#24457e" stroke-width="1.3"></rect>
+      <text x="267" y="344" font-size="13" font-weight="700" fill="#1b2a4e">corpus_sources</text>
+      <text x="267" y="358" font-size="11" fill="#1b2a4e">id PK · original_bytes BLOB</text>
+      <text x="267" y="371" font-size="11" fill="#1b2a4e">review_id FK · sha256</text>
+    </g>
+    <g>
+      <rect x="426" y="326" width="156" height="48" rx="6" fill="#ffffff" stroke="#24457e" stroke-width="1.3"></rect>
+      <text x="435" y="344" font-size="13" font-weight="700" fill="#1b2a4e">corpus_records</text>
+      <text x="435" y="358" font-size="11" fill="#1b2a4e">id PK · source_id FK</text>
+      <text x="435" y="371" font-size="11" fill="#1b2a4e">UNIQUE(source_id,position)</text>
+    </g>
+    <g>
+      <rect x="594" y="326" width="156" height="48" rx="6" fill="#ffffff" stroke="#24457e" stroke-width="1.3"></rect>
+      <text x="603" y="344" font-size="13" font-weight="700" fill="#1b2a4e" textLength="138">corpus_diagnostics</text>
+      <text x="603" y="358" font-size="11" fill="#1b2a4e">source_id FK · line</text>
+      <text x="603" y="371" font-size="11" fill="#1b2a4e">code · message (no PK)</text>
+    </g>
+    <g>
+      <rect x="762" y="326" width="156" height="48" rx="6" fill="#ffffff" stroke="#24457e" stroke-width="1.3"></rect>
+      <text x="771" y="344" font-size="13" font-weight="700" fill="#1b2a4e">corpus_snapshots</text>
+      <text x="771" y="358" font-size="11" fill="#1b2a4e">id PK · review_id UNIQUE</text>
+      <text x="771" y="371" font-size="11" fill="#1b2a4e">fingerprint · protocol_fp</text>
+    </g>
+
+    <!-- RIGHT: corpus v5, row 2 (3-col) -->
+    <g>
+      <rect x="258" y="388" width="216" height="48" rx="6" fill="#ffffff" stroke="#24457e" stroke-width="1.3"></rect>
+      <text x="267" y="406" font-size="13" font-weight="700" fill="#1b2a4e">corpus_studies</text>
+      <text x="267" y="420" font-size="11" fill="#1b2a4e">id PK · snapshot_id FK</text>
+      <text x="267" y="433" font-size="11" fill="#1b2a4e">representative_record_id FK</text>
+    </g>
+    <g>
+      <rect x="490" y="388" width="216" height="48" rx="6" fill="#ffffff" stroke="#24457e" stroke-width="1.3"></rect>
+      <text x="499" y="406" font-size="13" font-weight="700" fill="#1b2a4e">corpus_study_records</text>
+      <text x="499" y="420" font-size="11" fill="#1b2a4e">PK(study_id, record_id)</text>
+      <text x="499" y="433" font-size="11" fill="#1b2a4e">snapshot+record FK · rule</text>
+    </g>
+    <g>
+      <rect x="722" y="388" width="216" height="48" rx="6" fill="#ffffff" stroke="#24457e" stroke-width="1.3"></rect>
+      <text x="731" y="406" font-size="13" font-weight="700" fill="#1b2a4e">corpus_requests</text>
+      <text x="731" y="420" font-size="11" fill="#1b2a4e">PK(actor,operation,key)</text>
+      <text x="731" y="433" font-size="11" fill="#1b2a4e">snapshot_id FK (nullable)</text>
+    </g>
+
+    <!-- RIGHT: screening v6 -->
+    <text x="258" y="450" font-size="11" font-weight="700" fill="#1b2a4e" letter-spacing="1">SCREENING · v6</text>
+    <g>
+      <rect x="258" y="456" width="156" height="48" rx="6" fill="#ffffff" stroke="#24457e" stroke-width="1.3"></rect>
+      <text x="267" y="474" font-size="13" font-weight="700" fill="#1b2a4e">screening_batches</text>
+      <text x="267" y="488" font-size="11" fill="#1b2a4e">id PK · snapshot_id UNIQUE</text>
+      <text x="267" y="501" font-size="11" fill="#1b2a4e">review_id FK · batch_sha256</text>
+    </g>
+    <g>
+      <rect x="426" y="456" width="156" height="48" rx="6" fill="#ffffff" stroke="#24457e" stroke-width="1.3"></rect>
+      <text x="435" y="474" font-size="13" font-weight="700" fill="#1b2a4e">screening_events</text>
+      <text x="435" y="488" font-size="11" fill="#1b2a4e">id PK · batch_id+study_id FK</text>
+      <text x="435" y="501" font-size="11" fill="#1b2a4e">seat · kind · outcome</text>
+    </g>
+    <g>
+      <rect x="594" y="456" width="156" height="48" rx="6" fill="#ffffff" stroke="#24457e" stroke-width="1.3"></rect>
+      <text x="603" y="474" font-size="13" font-weight="700" fill="#1b2a4e">screening_requests</text>
+      <text x="603" y="488" font-size="11" fill="#1b2a4e">PK(actor,operation,key)</text>
+      <text x="603" y="501" font-size="11" fill="#1b2a4e">event_id · response BLOB</text>
+    </g>
+    <g>
+      <rect x="762" y="456" width="156" height="48" rx="6" fill="#ffffff" stroke="#24457e" stroke-width="1.3"></rect>
+      <text x="771" y="474" font-size="13" font-weight="700" fill="#1b2a4e" textLength="140">screening_collections</text>
+      <text x="771" y="488" font-size="11" fill="#1b2a4e">id PK · batch_id UNIQUE</text>
+      <text x="771" y="501" font-size="11" fill="#1b2a4e">response BLOB · data_digest</text>
+    </g>
+    <text x="258" y="536" font-size="11" fill="#1b2a4e">Arrows = FK references (child → referenced PK) · only key FKs drawn; full FKs are named in each box.</text>
+
+    <!-- FK / ownership arrows: within-row -->
+    <path d="M722,78 L709,78" fill="none" stroke="#1b2a4e" stroke-width="1.8" marker-end="url(#tab-datamodel-arrow-navy)"></path>
+    <path d="M490,146 L477,146" fill="none" stroke="#1b2a4e" stroke-width="1.8" marker-end="url(#tab-datamodel-arrow-navy)"></path>
+    <path d="M722,146 L709,146" fill="none" stroke="#1b2a4e" stroke-width="1.8" marker-end="url(#tab-datamodel-arrow-navy)"></path>
+    <path d="M594,214 L585,214" fill="none" stroke="#2f5aa6" stroke-width="1.8" marker-end="url(#tab-datamodel-arrow-blue)"></path>
+    <path d="M426,282 L417,282" fill="none" stroke="#2f5aa6" stroke-width="1.8" marker-end="url(#tab-datamodel-arrow-blue)"></path>
+    <path d="M594,282 L585,282" fill="none" stroke="#2f5aa6" stroke-width="1.8" marker-end="url(#tab-datamodel-arrow-blue)"></path>
+    <path d="M426,350 L417,350" fill="none" stroke="#2f5aa6" stroke-width="1.8" marker-end="url(#tab-datamodel-arrow-blue)"></path>
+    <path d="M490,412 L477,412" fill="none" stroke="#2f5aa6" stroke-width="1.8" marker-end="url(#tab-datamodel-arrow-blue)"></path>
+    <path d="M426,480 L417,480" fill="none" stroke="#2f5aa6" stroke-width="1.8" marker-end="url(#tab-datamodel-arrow-blue)"></path>
+
+    <!-- FK arrows: adjacent / routed in gaps and channels -->
+    <path d="M400,190 L400,174 L598,174 L598,172" fill="none" stroke="#2f5aa6" stroke-width="1.8" marker-end="url(#tab-datamodel-arrow-blue)"></path>
+    <path d="M520,190 L520,180 L382,180 L382,172" fill="none" stroke="#1b2a4e" stroke-width="1.8" marker-end="url(#tab-datamodel-arrow-navy)"></path>
+    <path d="M414,350 L420,350 L420,214 L424,214" fill="none" stroke="#2f5aa6" stroke-width="1.8" marker-end="url(#tab-datamodel-arrow-blue)"></path>
+    <path d="M366,388 L366,381 L840,381 L840,376" fill="none" stroke="#2f5aa6" stroke-width="1.8" marker-end="url(#tab-datamodel-arrow-blue)"></path>
+    <path d="M426,480 L420,480 L420,442 L402,442 L402,438" fill="none" stroke="#2f5aa6" stroke-width="1.8" marker-end="url(#tab-datamodel-arrow-blue)"></path>
+    <path d="M366,504 L366,510 L945,510 L945,351 L920,351" fill="none" stroke="#1b2a4e" stroke-width="1.8" marker-end="url(#tab-datamodel-arrow-navy)"></path>
+    <path d="M840,504 L840,518 L348,518 L348,506" fill="none" stroke="#1b2a4e" stroke-width="1.8" marker-end="url(#tab-datamodel-arrow-navy)"></path>
+
+    <!-- Cross-DB link: by directory path, not a FK -->
+    <path d="M220,78 L255,78" fill="none" stroke="#8a6d2f" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tab-datamodel-arrow-sand)"></path>
+    <text x="238" y="78" font-size="11" fill="#8a6d2f" text-anchor="middle" transform="rotate(-90 238 78)">directory path — no FK</text>
+  </svg>
+
+  <ul class="notes">
+    <li><strong>Responsibility — which DB owns what.</strong> The catalog (<code>catalog.sqlite</code>, v5) owns installation scope only: the workspace registry (<code>workspace_catalog</code>), one-shot provisioning claims, the singleton <code>local_actor</code>, pending <code>restore_operations</code>, and <code>installation_settings</code>. Every research artifact lives in the per-workspace DB. Settings and credentials therefore <strong>never</strong> enter a workspace DB or a workspace backup (backups copy only <code>workspace.sqlite</code>): <code>settings.go</code> stores <code>contact_email</code>, <code>general.default_seat</code>, <code>discovery.openalex_api_key</code>, <code>discovery.semantic_scholar_api_key</code>, and <code>llm.&lt;provider&gt;.{base_url,model,api_key}</code> for <code>openai_compatible</code>/<code>anthropic</code>/<code>gemini</code> in the catalog, plaintext under the 0700 data root, with env fallback (<code>SCHOLAR_OPENALEX_KEY</code>, <code>OPENAI_API_KEY</code>, …) resolved server-side and never returned over HTTP.</li>
+    <li><strong>Key constraints — idempotency and one-of-each invariants live in UNIQUEs.</strong> Every mutating command has a receipt table keyed <code>PK(actor, operation, request_key)</code> (+ <code>request_hash</code>, so a reused key with a different payload conflicts): <code>draft_requests</code>, <code>assistance_requests</code>, <code>corpus_requests</code>, <code>screening_requests</code>, plus <code>confirmation_requests PK(actor, request_key)</code> and catalog <code>UNIQUE(actor, request_key)</code> on <code>workspace_catalog</code> (whose <code>operation_id</code> is also UNIQUE and claimed once in <code>provisioning_claims</code>). One-of-each rules are likewise declarative: <code>reviews.draft_id UNIQUE</code> (one review per draft), <code>corpus_snapshots.review_id UNIQUE</code> (one accepted snapshot per review, bound to the protocol fingerprint), <code>screening_batches.snapshot_id UNIQUE</code> (one batch per snapshot), <code>screening_collections.batch_id UNIQUE</code> (one collection per batch), <code>assistance_decisions.proposal_id UNIQUE</code> (one decision per proposal), and <code>corpus_sources UNIQUE(review_id, staging_seq)</code>.</li>
+    <li><strong>Migration chains (forward-only, <code>PRAGMA user_version</code>).</strong> Catalog: v1 <code>workspace_catalog</code> → v2 <code>provisioning_claims</code> → v3 <code>local_actor</code> → v4 <code>workspace_catalog.path</code> + <code>restore_operations</code> → v5 <code>installation_settings</code> (<code>migrate</code> + <code>migrateClaims</code> in <code>store.go</code>). Workspace: v1 foundation (<code>workspace_metadata</code>, <code>audit_events</code>, <code>creation_receipt</code>) → v2 drafts → v3 protocols → v4 assistance → v5 corpus → v6 screening, all in the single <code>migrateDrafts</code> transaction in <code>drafts.go</code>; it runs on <code>Get</code>, so even reads migrate, and any version above the max is refused as unavailable.</li>
+    <li><strong>Ownership spine.</strong> Inside a workspace DB the chain is <code>drafts → reviews (draft_id UNIQUE) → protocol_versions</code>; corpus staging hangs off <code>reviews</code> (<code>corpus_sources.review_id FK</code>), acceptance freezes one <code>corpus_snapshots</code> row pinned to <code>protocol_fingerprint</code>/<code>protocol_version</code>, and screening binds to that snapshot (<code>batch_id</code> + <code>study_id</code> FKs on <code>screening_events</code>, self-FK <code>supersedes_id</code> for vote supersession, JSON <code>parent_ids</code> for adjudications). Across databases there is deliberately no FK: <code>workspace_catalog.path</code> (defaulting to the WSP id) plus the <code>operation</code> marker file locate the directory, and <code>checkReceipt</code> re-binds <code>workspace_metadata</code>/<code>creation_receipt</code>/genesis <code>audit_events</code> sequence 1 to the catalog row before any workspace access.</li>
+    <li><strong>Watch-out — schema bounds are duplicated.</strong> The acceptable workspace range <code>1…workspaceSchemaScreening (6)</code> is restated independently in <code>store.go</code> (<code>verifyWorkspace</code>), <code>audit.go</code> (<code>verifyAuditSnapshot</code>, incl. per-version table expectations), <code>backup.go</code> (<code>inspectSnapshot</code>) and <code>restore.go</code> (<code>decodeManifest</code>). A v7 bump must update every copy plus the <code>migrateDrafts</code> chain, or verification, backup inspection and restore will disagree about whether a database is valid — the same failure mode as the catalog's separate <code>migrate(…, 5)</code> ceiling.</li>
+    <li><strong>Watch-out — originals and payloads are BLOBs inside the workspace DB.</strong> <code>corpus_sources.original_bytes</code> stores each staged RIS/NBIB export verbatim (up to <code>MaxCorpusSourceBytes</code> = 16 MiB per source in <code>corpus.go</code>), so source files inflate <code>workspace.sqlite</code> and are copied into every <code>VACUUM INTO</code> backup. The same pattern repeats elsewhere: <code>audit_events.envelope</code>, <code>draft_revisions.snapshot</code>, <code>previews.data</code>, <code>protocol_versions.protocol/receipt</code>, assistance <code>request/assessed/target/value</code>, and every <code>*_requests.response</code> receipt are BLOBs — <code>sha256</code>/<code>digest</code>/<code>fingerprint</code> columns exist precisely so integrity can be checked without trusting the payload bytes.</li>
+  </ul>
+</section>

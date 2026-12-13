@@ -1,0 +1,198 @@
+<section class="module" id="tab-errors">
+  <h2>Error &amp; refusal catalog</h2>
+  <p class="lede">Every refusal in <code>handlers/researchworkspaces/</code> is one of two shapes: the JSON envelope <code>{detail:{code,field,message}}</code> built by <code>problem(status, code, field, message)</code> (<code>workspaces.go</code>), always sent with <code>Cache-Control: no-store</code>, or a bare <code>web.Abort</code> from the <code>localauth.Boundary</code> (403 host/peer/Origin, 401 expired session) that carries <strong>no code at all</strong>. Inside the boundary, actor-scoped store lookups collapse “not yours” into “not found” — 404s, never 403s — while sentinels in <code>internal/workspace</code> (<code>ErrNotFound</code>, <code>ErrConflict</code>, <code>ErrUnavailable</code>, <code>ErrStaleDraft</code>, <code>ErrAssistance*</code>, <code>ErrCorpus*</code>, screening errors) are translated per surface by <code>draftError</code>, <code>protocolError</code>, <code>assistanceError</code>, <code>corpusError</code>, <code>screeningError</code>, <code>restoreStageError</code>/<code>restoreError</code> and the shared <code>storageError</code> fallback. Counts below are from grepping <code>problem(http.Status…, "CODE"</code> in the non-test handler files (123 calls, 51 distinct codes), plus the custom <code>COLLECT_REFUSED</code> response and the five dynamic <code>ScreeningError</code> codes that never pass through <code>problem()</code>.</p>
+
+  <svg viewBox="0 0 960 560" role="img" aria-label="Error and refusal catalog grouped by surface: session and boundary codes including bare 403 and 401 aborts with no code, shared idempotency and JSON helpers, and storage fallback codes; drafts, protocols, assistance, corpus, screening, audit backup restore, and settings panels each listing real codes with HTTP status; bottom strip showing the detail envelope with code field message, Cache-Control no-store, and enriched stale and collect-refused responses" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+    <defs>
+      <marker id="errors-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#234969"></path>
+      </marker>
+    </defs>
+    <style>
+      .pt { font-size:14px; font-weight:700; fill:#ffffff; }
+      .ps { font-size:11px; fill:#f8edce; }
+      .code { font-size:11px; fill:#152b40; }
+      .box { fill:#ffffff; stroke:#234969; stroke-width:1.1; }
+      .fine { font-size:11px; fill:#33475b; }
+    </style>
+
+    <!-- ============ SESSION / BOUNDARY + SHARED + WORKSPACES FALLBACK (x12 y8 w612 h118) ============ -->
+    <rect x="12" y="8" width="612" height="118" rx="10" fill="#eaf1f8" stroke="#152b40" stroke-width="1.6"></rect>
+    <rect x="12" y="8" width="612" height="26" rx="10" fill="#152b40"></rect>
+    <rect x="12" y="24" width="612" height="10" fill="#152b40"></rect>
+    <text class="pt" x="24" y="26">Session / boundary · shared helpers · workspaces</text>
+    <text class="ps" x="612" y="26" text-anchor="end">localauth.Boundary + problem() · Aborts carry no code</text>
+    <!-- row1 y40 -->
+    <rect class="box" x="24" y="40" width="188" height="19" rx="4"></rect><text class="code" x="31" y="53">401 SESSION_REQUIRED</text>
+    <rect class="box" x="222" y="40" width="188" height="19" rx="4"></rect><text class="code" x="229" y="53">403 — no code · boundary Abort</text>
+    <rect class="box" x="420" y="40" width="188" height="19" rx="4"></rect><text class="code" x="427" y="53">401 — no code · expired session</text>
+    <!-- row2 y61 -->
+    <rect class="box" x="24" y="61" width="188" height="19" rx="4"></rect><text class="code" x="31" y="74" textLength="174" lengthAdjust="spacingAndGlyphs">422 IDEMPOTENCY_KEY_REQUIRED</text>
+    <rect class="box" x="222" y="61" width="188" height="19" rx="4"></rect><text class="code" x="229" y="74" textLength="174" lengthAdjust="spacingAndGlyphs">409 IDEMPOTENCY_KEY_REUSED</text>
+    <rect class="box" x="420" y="61" width="188" height="19" rx="4"></rect><text class="code" x="427" y="74">400 INVALID_REQUEST</text>
+    <!-- row3 y82 -->
+    <rect class="box" x="24" y="82" width="188" height="19" rx="4"></rect><text class="code" x="31" y="95">415 JSON_REQUIRED</text>
+    <rect class="box" x="222" y="82" width="188" height="19" rx="4"></rect><text class="code" x="229" y="95" textLength="174" lengthAdjust="spacingAndGlyphs">404 WORKSPACE_NOT_FOUND</text>
+    <rect class="box" x="420" y="82" width="188" height="19" rx="4"></rect><text class="code" x="427" y="95">409 INTEGRITY_FAILURE</text>
+    <!-- row4 y103 -->
+    <rect class="box" x="24" y="103" width="188" height="19" rx="4"></rect><text class="code" x="31" y="116" textLength="174" lengthAdjust="spacingAndGlyphs">503 STORAGE_UNAVAILABLE</text>
+    <rect x="222" y="103" width="386" height="19" rx="4" fill="#f8edce" stroke="#152b40" stroke-width="1.1"></rect><text class="code" x="229" y="116">storageError() fallback · AuditIntegrityError → 409 above</text>
+
+    <!-- ============ SETTINGS (x632 y8 w316 h118) ============ -->
+    <rect x="632" y="8" width="316" height="118" rx="10" fill="#eaf1f8" stroke="#152b40" stroke-width="1.6"></rect>
+    <rect x="632" y="8" width="316" height="26" rx="10" fill="#152b40"></rect>
+    <rect x="632" y="24" width="316" height="10" fill="#152b40"></rect>
+    <text class="pt" x="644" y="26">Settings</text>
+    <text class="ps" x="936" y="26" text-anchor="end">settings.go · 3 problem() distinct</text>
+    <rect class="box" x="644" y="40" width="142" height="19" rx="4"></rect><text class="code" x="650" y="53">422 INVALID_SETTING</text>
+    <rect class="box" x="794" y="40" width="142" height="19" rx="4"></rect><text class="code" x="800" y="53">400 INVALID_REQUEST</text>
+    <rect class="box" x="644" y="61" width="142" height="19" rx="4"></rect><text class="code" x="650" y="74">401 SESSION_REQUIRED</text>
+    <rect class="box" x="794" y="61" width="142" height="19" rx="4"></rect><text class="code" x="800" y="74" textLength="128" lengthAdjust="spacingAndGlyphs">503 STORAGE_UNAVAILABLE</text>
+    <text class="fine" x="644" y="98">SettingsValidationError → 422 INVALID_SETTING,</text>
+    <text class="fine" x="644" y="112">field/message passthrough · unknown JSON field → 400.</text>
+
+    <!-- ============ DRAFTS (x12 y134 w304 h162) ============ -->
+    <rect x="12" y="134" width="304" height="162" rx="10" fill="#f4f7fa" stroke="#152b40" stroke-width="1.6"></rect>
+    <rect x="12" y="134" width="304" height="26" rx="10" fill="#152b40"></rect>
+    <rect x="12" y="150" width="304" height="10" fill="#152b40"></rect>
+    <text class="pt" x="24" y="152">Drafts</text>
+    <text class="ps" x="304" y="152" text-anchor="end">drafts.go · draftError()</text>
+    <rect class="box" x="22" y="168" width="140" height="16" rx="4"></rect><text class="code" x="28" y="180">409 STALE_DRAFT *</text>
+    <rect class="box" x="170" y="168" width="140" height="16" rx="4"></rect><text class="code" x="176" y="180">422 INVALID_DRAFT</text>
+    <rect class="box" x="22" y="186" width="140" height="16" rx="4"></rect><text class="code" x="28" y="198">404 DRAFT_NOT_FOUND</text>
+    <rect class="box" x="170" y="186" width="140" height="16" rx="4"></rect><text class="code" x="176" y="198">415 JSON_REQUIRED</text>
+    <rect class="box" x="22" y="204" width="140" height="16" rx="4"></rect><text class="code" x="28" y="216" textLength="128" lengthAdjust="spacingAndGlyphs">422 IDEMPOTENCY_KEY_REQUIRED</text>
+    <rect class="box" x="170" y="204" width="140" height="16" rx="4"></rect><text class="code" x="176" y="216">400 INVALID_REQUEST</text>
+    <text class="fine" x="22" y="240">* StaleDraftError (wraps ErrStaleDraft): 409 with</text>
+    <text class="fine" x="22" y="254">current_revision + reload_path — reload class.</text>
+    <text class="fine" x="22" y="272">inception.Invalid → 422 · ErrNotFound → 404 above ·</text>
+    <text class="fine" x="22" y="286">else storageError(). 6 problem() distinct in file.</text>
+
+    <!-- ============ PROTOCOLS (x324 y134 w304 h162) ============ -->
+    <rect x="324" y="134" width="304" height="162" rx="10" fill="#f4f7fa" stroke="#152b40" stroke-width="1.6"></rect>
+    <rect x="324" y="134" width="304" height="26" rx="10" fill="#152b40"></rect>
+    <rect x="324" y="150" width="304" height="10" fill="#152b40"></rect>
+    <text class="pt" x="336" y="152">Protocols</text>
+    <text class="ps" x="616" y="152" text-anchor="end">protocols.go · protocolError()</text>
+    <rect class="box" x="334" y="168" width="140" height="16" rx="4"></rect><text class="code" x="340" y="180">422 INVALID_PROTOCOL</text>
+    <rect class="box" x="482" y="168" width="140" height="16" rx="4"></rect><text class="code" x="488" y="180">422 INVALID_PREVIEW</text>
+    <rect class="box" x="334" y="186" width="140" height="16" rx="4"></rect><text class="code" x="340" y="198" textLength="128" lengthAdjust="spacingAndGlyphs">404 RESOURCE_NOT_FOUND</text>
+    <rect class="box" x="482" y="186" width="140" height="16" rx="4"></rect><text class="code" x="488" y="198">409 EXPIRED_PREVIEW</text>
+    <rect class="box" x="334" y="204" width="140" height="16" rx="4"></rect><text class="code" x="340" y="216">409 PREVIEW_MISMATCH</text>
+    <rect class="box" x="482" y="204" width="140" height="16" rx="4"></rect><text class="code" x="488" y="216">409 ALREADY_CONFIRMED</text>
+    <rect class="box" x="334" y="222" width="140" height="16" rx="4"></rect><text class="code" x="340" y="234">409 STALE_DRAFT *</text>
+    <rect class="box" x="482" y="222" width="140" height="16" rx="4"></rect><text class="code" x="488" y="234">415 JSON_REQUIRED</text>
+    <rect class="box" x="334" y="240" width="140" height="16" rx="4"></rect><text class="code" x="340" y="252">400 INVALID_REQUEST</text>
+    <rect class="box" x="482" y="240" width="140" height="16" rx="4"></rect><text class="code" x="488" y="252" textLength="128" lengthAdjust="spacingAndGlyphs">422 IDEMPOTENCY_KEY_REQUIRED</text>
+    <text class="fine" x="334" y="274">* Same enriched STALE_DRAFT (409 + current_revision /</text>
+    <text class="fine" x="334" y="288">reload_path). 10 problem() distinct in file.</text>
+
+    <!-- ============ ASSISTANCE (x636 y134 w312 h162) ============ -->
+    <rect x="636" y="134" width="312" height="162" rx="10" fill="#f8edce" stroke="#152b40" stroke-width="1.6"></rect>
+    <rect x="636" y="134" width="312" height="26" rx="10" fill="#152b40"></rect>
+    <rect x="636" y="150" width="312" height="10" fill="#152b40"></rect>
+    <text class="pt" x="648" y="152">Assistance</text>
+    <text class="ps" x="936" y="152" text-anchor="end">assistance.go · assistanceError()</text>
+    <rect class="box" x="646" y="166" width="144" height="16" rx="4"></rect><text class="code" x="652" y="178" textLength="132" lengthAdjust="spacingAndGlyphs">422 INVALID_ASSISTANCE</text>
+    <rect class="box" x="798" y="166" width="144" height="16" rx="4"></rect><text class="code" x="804" y="178">422 PROPOSAL_BLOCKED</text>
+    <rect class="box" x="646" y="184" width="144" height="16" rx="4"></rect><text class="code" x="652" y="196">409 STALE_DRAFT *</text>
+    <rect class="box" x="798" y="184" width="144" height="16" rx="4"></rect><text class="code" x="804" y="196">409 RUN_CANCELLED</text>
+    <rect class="box" x="646" y="202" width="144" height="16" rx="4"></rect><text class="code" x="652" y="214">409 RUN_FAILED</text>
+    <rect class="box" x="798" y="202" width="144" height="16" rx="4"></rect><text class="code" x="804" y="214">409 RUN_NOT_READY</text>
+    <rect class="box" x="646" y="220" width="144" height="16" rx="4"></rect><text class="code" x="652" y="232" textLength="132" lengthAdjust="spacingAndGlyphs">409 RUN_ALREADY_DECIDED</text>
+    <rect class="box" x="798" y="220" width="144" height="16" rx="4"></rect><text class="code" x="804" y="232" textLength="132" lengthAdjust="spacingAndGlyphs">413/422 INVALID_PROVIDER_OUTPUT</text>
+    <rect class="box" x="646" y="238" width="144" height="16" rx="4"></rect><text class="code" x="652" y="250" textLength="132" lengthAdjust="spacingAndGlyphs">409 ASSISTANCE_RUN_CONFLICT</text>
+    <rect class="box" x="798" y="238" width="144" height="16" rx="4"></rect><text class="code" x="804" y="250" textLength="132" lengthAdjust="spacingAndGlyphs">404 RESOURCE_NOT_FOUND</text>
+    <rect class="box" x="646" y="256" width="144" height="16" rx="4"></rect><text class="code" x="652" y="268" textLength="132" lengthAdjust="spacingAndGlyphs">409 IDEMPOTENCY_KEY_REUSED</text>
+    <rect class="box" x="798" y="256" width="144" height="16" rx="4"></rect><text class="code" x="804" y="268">400 INVALID_REQUEST</text>
+    <rect class="box" x="646" y="274" width="144" height="16" rx="4"></rect><text class="code" x="652" y="286" textLength="132" lengthAdjust="spacingAndGlyphs">422 IDEMPOTENCY_KEY_REQUIRED</text>
+    <rect class="box" x="798" y="274" width="144" height="16" rx="4"></rect><text class="code" x="804" y="286">401 SESSION_REQUIRED</text>
+
+    <!-- ============ CORPUS (x12 y304 w304 h162) ============ -->
+    <rect x="12" y="304" width="304" height="162" rx="10" fill="#f4f7fa" stroke="#152b40" stroke-width="1.6"></rect>
+    <rect x="12" y="304" width="304" height="26" rx="10" fill="#152b40"></rect>
+    <rect x="12" y="320" width="304" height="10" fill="#152b40"></rect>
+    <text class="pt" x="24" y="322">Corpus</text>
+    <text class="ps" x="304" y="322" text-anchor="end">corpus.go · corpusError()</text>
+    <rect class="box" x="22" y="338" width="140" height="16" rx="4"></rect><text class="code" x="28" y="350">400 INVALID_UPLOAD</text>
+    <rect class="box" x="170" y="338" width="140" height="16" rx="4"></rect><text class="code" x="176" y="350" textLength="128" lengthAdjust="spacingAndGlyphs">422 CORPUS_FILE_REQUIRED</text>
+    <rect class="box" x="22" y="356" width="140" height="16" rx="4"></rect><text class="code" x="28" y="368" textLength="128" lengthAdjust="spacingAndGlyphs">413 CORPUS_SOURCE_TOO_LARGE</text>
+    <rect class="box" x="170" y="356" width="140" height="16" rx="4"></rect><text class="code" x="176" y="368">422 INVALID_CORPUS</text>
+    <rect class="box" x="22" y="374" width="140" height="16" rx="4"></rect><text class="code" x="28" y="386" textLength="128" lengthAdjust="spacingAndGlyphs">409 CORPUS_ALREADY_ACCEPTED</text>
+    <rect class="box" x="170" y="374" width="140" height="16" rx="4"></rect><text class="code" x="176" y="386" textLength="128" lengthAdjust="spacingAndGlyphs">409 REVIEW_NOT_CONFIRMED</text>
+    <rect class="box" x="22" y="392" width="140" height="16" rx="4"></rect><text class="code" x="28" y="404" textLength="128" lengthAdjust="spacingAndGlyphs">404 CORPUS_NOT_ACCEPTED</text>
+    <rect class="box" x="170" y="392" width="140" height="16" rx="4"></rect><text class="code" x="176" y="404">422 CORPUS_EMPTY</text>
+    <rect class="box" x="22" y="410" width="140" height="16" rx="4"></rect><text class="code" x="28" y="422" textLength="128" lengthAdjust="spacingAndGlyphs">422 CORPUS_INVALID_ENCODING</text>
+    <rect class="box" x="170" y="410" width="140" height="16" rx="4"></rect><text class="code" x="176" y="422" textLength="128" lengthAdjust="spacingAndGlyphs">422 CORPUS_FORMAT_MISMATCH</text>
+    <rect class="box" x="22" y="428" width="140" height="16" rx="4"></rect><text class="code" x="28" y="440" textLength="128" lengthAdjust="spacingAndGlyphs">422 CORPUS_INVALID_FORMAT</text>
+    <rect class="box" x="170" y="428" width="140" height="16" rx="4"></rect><text class="code" x="176" y="440" textLength="128" lengthAdjust="spacingAndGlyphs">404 RESOURCE_NOT_FOUND</text>
+    <text class="fine" x="22" y="460">CorpusInvalid → 422 INVALID_CORPUS (field/message).</text>
+
+    <!-- ============ SCREENING (x324 y304 w304 h162) ============ -->
+    <rect x="324" y="304" width="304" height="162" rx="10" fill="#f8edce" stroke="#152b40" stroke-width="1.6"></rect>
+    <rect x="324" y="304" width="304" height="26" rx="10" fill="#152b40"></rect>
+    <rect x="324" y="320" width="304" height="10" fill="#152b40"></rect>
+    <text class="pt" x="336" y="322">Screening</text>
+    <text class="ps" x="616" y="322" text-anchor="end">screening.go · screeningError()</text>
+    <rect class="box" x="334" y="338" width="140" height="16" rx="4"></rect><text class="code" x="340" y="350">422 COLLECT_REFUSED *</text>
+    <rect class="box" x="482" y="338" width="140" height="16" rx="4"></rect><text class="code" x="488" y="350">409 STALE_BINDING *</text>
+    <rect class="box" x="334" y="356" width="140" height="16" rx="4"></rect><text class="code" x="340" y="368" textLength="128" lengthAdjust="spacingAndGlyphs">409 ALREADY_COLLECTED</text>
+    <rect class="box" x="482" y="356" width="140" height="16" rx="4"></rect><text class="code" x="488" y="368" textLength="128" lengthAdjust="spacingAndGlyphs">422 REASON_CODE_INVALID</text>
+    <rect class="box" x="334" y="374" width="140" height="16" rx="4"></rect><text class="code" x="340" y="386">422 INVALID_OUTPUT</text>
+    <rect class="box" x="482" y="374" width="140" height="16" rx="4"></rect><text class="code" x="488" y="386" textLength="128" lengthAdjust="spacingAndGlyphs">422 INVALID_ADJUDICATION</text>
+    <rect class="box" x="334" y="392" width="140" height="16" rx="4"></rect><text class="code" x="340" y="404" textLength="128" lengthAdjust="spacingAndGlyphs">404 CORPUS_NOT_ACCEPTED</text>
+    <rect class="box" x="482" y="392" width="140" height="16" rx="4"></rect><text class="code" x="488" y="404" textLength="128" lengthAdjust="spacingAndGlyphs">409 REVIEW_NOT_CONFIRMED</text>
+    <rect class="box" x="334" y="410" width="140" height="16" rx="4"></rect><text class="code" x="340" y="422" textLength="128" lengthAdjust="spacingAndGlyphs">404 RESOURCE_NOT_FOUND</text>
+    <rect class="box" x="482" y="410" width="140" height="16" rx="4"></rect><text class="code" x="488" y="422" textLength="128" lengthAdjust="spacingAndGlyphs">409 IDEMPOTENCY_KEY_REUSED</text>
+    <rect class="box" x="334" y="428" width="140" height="16" rx="4"></rect><text class="code" x="340" y="440" textLength="128" lengthAdjust="spacingAndGlyphs">422 IDEMPOTENCY_KEY_REQUIRED</text>
+    <rect class="box" x="482" y="428" width="140" height="16" rx="4"></rect><text class="code" x="488" y="440">400 INVALID_REQUEST</text>
+    <text class="fine" x="334" y="460">* COLLECT_REFUSED +reasons[] · STALE_BINDING +fingerprints</text>
+
+    <!-- ============ AUDIT / BACKUP / RESTORE (x636 y304 w312 h162) ============ -->
+    <rect x="636" y="304" width="312" height="162" rx="10" fill="#eaf1f8" stroke="#152b40" stroke-width="1.6"></rect>
+    <rect x="636" y="304" width="312" height="26" rx="10" fill="#152b40"></rect>
+    <rect x="636" y="320" width="312" height="10" fill="#152b40"></rect>
+    <text class="pt" x="648" y="322">Audit / Backup / Restore</text>
+    <text class="ps" x="936" y="322" text-anchor="end">audit+backups+restores.go</text>
+    <rect class="box" x="646" y="336" width="144" height="16" rx="4"></rect><text class="code" x="652" y="348" textLength="132" lengthAdjust="spacingAndGlyphs">422 INVALID_AUDIT_CURSOR</text>
+    <rect class="box" x="798" y="336" width="144" height="16" rx="4"></rect><text class="code" x="804" y="348" textLength="132" lengthAdjust="spacingAndGlyphs">413 AUDIT_EXPORT_TOO_LARGE</text>
+    <rect class="box" x="646" y="354" width="144" height="16" rx="4"></rect><text class="code" x="652" y="366" textLength="132" lengthAdjust="spacingAndGlyphs">409 WORKSPACE_UNVERIFIED</text>
+    <rect class="box" x="798" y="354" width="144" height="16" rx="4"></rect><text class="code" x="804" y="366">400 INVALID_UPLOAD</text>
+    <rect class="box" x="646" y="372" width="144" height="16" rx="4"></rect><text class="code" x="652" y="384">422 PACKAGE_REQUIRED</text>
+    <rect class="box" x="798" y="372" width="144" height="16" rx="4"></rect><text class="code" x="804" y="384">413 PACKAGE_TOO_LARGE</text>
+    <rect class="box" x="646" y="390" width="144" height="16" rx="4"></rect><text class="code" x="652" y="402">422 INVALID_PACKAGE</text>
+    <rect class="box" x="798" y="390" width="144" height="16" rx="4"></rect><text class="code" x="804" y="402" textLength="132" lengthAdjust="spacingAndGlyphs">422 UNSUPPORTED_PACKAGE</text>
+    <rect class="box" x="646" y="408" width="144" height="16" rx="4"></rect><text class="code" x="652" y="420" textLength="132" lengthAdjust="spacingAndGlyphs">409 WORKSPACE_ALREADY_ACTIVE</text>
+    <rect class="box" x="798" y="408" width="144" height="16" rx="4"></rect><text class="code" x="804" y="420" textLength="132" lengthAdjust="spacingAndGlyphs">409 RESTORE_IN_PROGRESS</text>
+    <rect class="box" x="646" y="426" width="144" height="16" rx="4"></rect><text class="code" x="652" y="438">404 RESTORE_NOT_FOUND</text>
+    <rect class="box" x="798" y="426" width="144" height="16" rx="4"></rect><text class="code" x="804" y="438">409 RESTORE_MISMATCH</text>
+    <rect class="box" x="646" y="444" width="144" height="16" rx="4"></rect><text class="code" x="652" y="456" textLength="132" lengthAdjust="spacingAndGlyphs">409 RESTORE_NOT_CONFIRMED</text>
+    <rect class="box" x="798" y="444" width="144" height="16" rx="4"></rect><text class="code" x="804" y="456" textLength="132" lengthAdjust="spacingAndGlyphs">422 RESTORE_ACKNOWLEDGMENT_REQUIRED</text>
+
+    <!-- ============ BOTTOM STRIP: ENVELOPE (x12 y474 w936 h78) ============ -->
+    <rect x="12" y="474" width="936" height="78" rx="10" fill="#152b40"></rect>
+    <text x="24" y="494" font-size="14" font-weight="700" fill="#ffffff">Envelope — problem() · Cache-Control: no-store · enriched refusals</text>
+    <rect x="24" y="502" width="300" height="42" rx="6" fill="#f8edce"></rect>
+    <text class="code" x="34" y="518">{ "detail": { "code": "…",</text>
+    <text class="code" x="34" y="532">"field": "…", "message": "…" } }</text>
+    <rect x="336" y="502" width="300" height="42" rx="6" fill="#e8f0f7"></rect>
+    <text class="code" x="346" y="516">Cache-Control: no-store</text>
+    <text class="code" x="346" y="530">response() on every JSON response</text>
+    <text class="code" x="346" y="542" opacity="0.75">Boundary.Handle sets it on pass-through too</text>
+    <rect x="648" y="502" width="288" height="42" rx="6" fill="#ffffff"></rect>
+    <text class="code" x="658" y="516" textLength="272" lengthAdjust="spacingAndGlyphs">STALE_DRAFT 409 → +current_revision, +reload_path</text>
+    <text class="code" x="658" y="530" textLength="272" lengthAdjust="spacingAndGlyphs">COLLECT_REFUSED 422 → +reasons[] · STALE_BINDING →</text>
+    <text class="code" x="658" y="542" textLength="272" lengthAdjust="spacingAndGlyphs">+protocol_fingerprint / snapshot_fingerprint</text>
+  </svg>
+
+  <div class="notes">
+    <ul>
+      <li><strong>Envelope contract — and the two shapes that break it.</strong> <code>problem()</code> (<code>workspaces.go:168</code>) always emits <code>{"detail":{"code":…,"field":…,"message":…}}</code> via <code>response()</code>, which sets <code>Cache-Control: no-store</code> on every JSON response (the backup download sets it too, plus <code>X-Content-Type-Options: nosniff</code>). Two deliberate exceptions carry extra fields inside <code>detail</code>: enriched <code>STALE_DRAFT</code> (below) and <code>COLLECT_REFUSED</code> with <code>reasons[]</code>. The boundary is the only codeless shape: <code>localauth.Boundary.Handle</code>/<code>Exchange</code> return bare <code>web.Abort(403)</code> for host/peer/Origin/launch failures and bare <code>web.Abort(401)</code> for an expired or mismatched session — no envelope, no code. A third non-envelope shape is audit verification failure, returned as a 200-shaped <code>{status:"failed", failure:{code,sequence,event_id}, …}</code> body (<code>audit.go:verifyAudit</code>), not an error response at all.</li>
+      <li><strong>Isolation semantics — 404 means “not yours or absent”, 403 means “not this installation”.</strong> Every store call is actor-scoped from the server-derived session actor, so <code>ErrNotFound</code> is mapped per surface to <code>404 WORKSPACE_NOT_FOUND</code> / <code>DRAFT_NOT_FOUND</code> / <code>RESOURCE_NOT_FOUND</code> / <code>CORPUS_NOT_ACCEPTED</code> / <code>RESTORE_NOT_FOUND</code> — another actor’s workspace is indistinguishable from a missing one, and handlers never emit 403. The only 403s are the boundary <code>Abort</code>s above (wrong host, non-loopback peer, bad Origin, bad/expired launch secret), which fire before any handler runs (<code>Handler.protect</code> wraps every route in <code>Security.Handle</code>). The in-handler <code>401 SESSION_REQUIRED</code> check is defence-in-depth for an empty actor reaching a handler.</li>
+      <li><strong>Retryability classes.</strong> <em>Replay-safe (no error):</em> re-sending the same <code>Idempotency-Key</code> with the identical payload returns the stored receipt; the same key with a different payload is <code>409 IDEMPOTENCY_KEY_REUSED</code> (<code>ErrConflict</code>). <em>Fix-and-retry:</em> 400 <code>INVALID_REQUEST</code>/<code>INVALID_UPLOAD</code>, 413 size codes, 415 <code>JSON_REQUIRED</code>, and the 422 <code>INVALID_*</code> family carry <code>field</code>+<code>message</code> (from <code>inception.Invalid</code>, <code>CorpusInvalid</code>, <code>SettingsValidationError</code>, or <code>ScreeningError</code>) so the client can correct one field and resubmit with a fresh key. <em>Reload:</em> 409 stale/state codes — <code>STALE_DRAFT</code> returns <code>current_revision</code> + <code>reload_path</code>, <code>STALE_BINDING</code> returns the expected fingerprints, <code>EXPIRED_PREVIEW</code>/<code>PREVIEW_MISMATCH</code> require a new preview — the client must re-read current state before retrying. <em>Not retryable as-is:</em> 503 <code>STORAGE_UNAVAILABLE</code> and 409 <code>INTEGRITY_FAILURE</code> (recover from a verified backup).</li>
+      <li><strong>Sentinels → codes (the mapping layer).</strong> <code>internal/workspace</code> defines 29 <code>Err*</code> sentinels. The shared trio drives <code>storageError</code>: <code>ErrNotFound</code> → 404, <code>ErrConflict</code> → <code>409 IDEMPOTENCY_KEY_REUSED</code>, <code>AuditIntegrityError</code> → <code>409 INTEGRITY_FAILURE</code>, everything else (including <code>ErrUnavailable</code>) → <code>503 STORAGE_UNAVAILABLE</code>. Surface mappers intercept first: <code>StaleDraftError</code> (wrapping <code>ErrStaleDraft</code>) → enriched 409; the seven <code>ErrAssistance*</code> sentinels → <code>RUN_*</code> / <code>ASSISTANCE_RUN_CONFLICT</code> / <code>INVALID_PROVIDER_OUTPUT</code>; the <code>ErrCorpus*</code> sentinels and the <code>CorpusInvalid</code> type plus corpus parser errors (<code>ErrInvalidUTF8</code>, <code>ErrFormatMismatch</code>, <code>ErrInvalidFormat</code>) → the <code>CORPUS_*</code> family; <code>ErrExpiredPreview</code>/<code>ErrPreviewMismatch</code>/<code>ErrAlreadyConfirmed</code> → their 409s; backup sentinels (<code>ErrInvalidPackage</code>, <code>ErrUnsupportedPackage</code>, <code>ErrActiveWorkspace</code>, <code>ErrRestore*</code>) → restore codes, with <code>ErrUnavailable</code> from <code>Backup</code> specifically → <code>409 WORKSPACE_UNVERIFIED</code>. Screening’s <code>ErrStaleBinding</code>/<code>ErrAlreadyCollected</code> are reached via <code>ScreeningError.Unwrap()</code> on the <code>STALE_BINDING</code>/<code>ALREADY_COLLECTED</code> codes.</li>
+      <li><strong>Screening’s dynamic codes (not in the <code>problem()</code> grep).</strong> <code>screeningError</code> passes <code>ScreeningError.Code</code> through verbatim: <code>STALE_BINDING</code> and <code>ALREADY_COLLECTED</code> → 409 (with <code>protocol_fingerprint</code>/<code>snapshot_fingerprint</code> when present), everything else → 422. The store emits five distinct codes this way — <code>INVALID_OUTPUT</code> (seat/note/outcome/supersedes), <code>INVALID_ADJUDICATION</code> (parent_ids), <code>REASON_CODE_INVALID</code> (EXCLUDE requires a reason_code; other outcomes must not carry one), <code>STALE_BINDING</code>, <code>ALREADY_COLLECTED</code> — plus <code>COLLECT_REFUSED</code> (422, custom response, <code>reasons[]</code> listing each undecided/conflicted/disagreeing study). Shared helpers defined in one file fire on many surfaces: <code>commandBody</code> (<code>protocols.go</code>) emits 415 <code>JSON_REQUIRED</code> / 400 <code>INVALID_REQUEST</code>, and <code>assistanceKey</code>/<code>screeningKey</code> (<code>assistance.go</code>) emits 422 <code>IDEMPOTENCY_KEY_REQUIRED</code> for assistance, corpus and screening routes alike.</li>
+      <li><strong>Counts (grep method).</strong> <code>problem(http.Status…, "CODE"</code> over the 11 non-test files in <code>handlers/researchworkspaces/</code>: <strong>123 calls, 51 distinct codes</strong>. Per file (calls / distinct): assistance 23/14, audit 5/3, backups 2/2, corpus 24/15, drafts 8/6, protocols 14/10, restores 18/13, screening 14/6, settings 5/3, workspaces 10/8 (<code>protocol_input.go</code>: 0). Adding the custom <code>COLLECT_REFUSED</code> response and the five dynamic screening codes gives <strong>57 distinct envelope codes</strong> in total; the codeless boundary 401/403 Aborts are excluded. Overlaps are the shared codes (<code>SESSION_REQUIRED</code> ×10 files, <code>INVALID_REQUEST</code> 400 ×8, <code>IDEMPOTENCY_KEY_REQUIRED</code>/<code>REUSED</code>, <code>RESOURCE_NOT_FOUND</code>, <code>STALE_DRAFT</code>), so per-file distinct counts sum to more than 51. One deliberate dual status: <code>INVALID_PROVIDER_OUTPUT</code> is 413 when the pasted output exceeds the size bound and 422 when it is malformed.</li>
+    </ul>
+  </div>
+</section>

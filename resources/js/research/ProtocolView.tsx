@@ -11,6 +11,7 @@ const ackLabels: Record<string, string> = {
 };
 
 export type ProtocolFlow = {
+    workspace: string;
     draft: Draft | null;
     preview: Preview | null;
     receipt: Receipt | null;
@@ -30,6 +31,7 @@ export type ProtocolFlow = {
     onConfirm: () => void;
     onRetryReadback: (receipt: Receipt) => void;
     onViewAudit: () => void;
+    onViewCorpus: () => void;
     onViewDraft: () => void;
 };
 
@@ -113,7 +115,7 @@ export default function ProtocolView({ flow }: { flow: ProtocolFlow }) {
                             id="protocol-heading"
                             ref={heading}
                             tabIndex={-1}
-                            className="min-w-0 max-w-[36ch] break-words text-[clamp(1.65rem,3.2vw,2.4rem)] leading-tight font-semibold tracking-[-0.035em]"
+                            className="min-w-0 max-w-[36ch] break-words font-serif text-[clamp(2rem,4vw,3.25rem)] leading-tight"
                         >
                             {flow.reviewTitle}
                         </h2>
@@ -249,7 +251,7 @@ export default function ProtocolView({ flow }: { flow: ProtocolFlow }) {
                             id="protocol-heading"
                             ref={heading}
                             tabIndex={-1}
-                            className="min-w-0 max-w-[36ch] break-words text-[clamp(1.65rem,3.2vw,2.4rem)] leading-tight font-semibold tracking-[-0.035em]"
+                            className="min-w-0 max-w-[36ch] break-words font-serif text-[clamp(2rem,4vw,3.25rem)] leading-tight"
                         >
                             {flow.reviewTitle}
                         </h2>
@@ -283,13 +285,14 @@ export default function ProtocolView({ flow }: { flow: ProtocolFlow }) {
                                 View the approval event in the workspace history.
                             </p>
                         </div>
-                        <button
-                            type="button"
-                            className={`${button} bg-indigo-50 text-indigo-800`}
-                            onClick={flow.onViewAudit}
-                        >
-                            View audit history
-                        </button>
+                        <div className="flex flex-wrap gap-2">
+                            <button type="button" className={button} onClick={flow.onViewAudit}>
+                                View audit history
+                            </button>
+                            <button type="button" className={primary} onClick={flow.onViewCorpus}>
+                                Open corpus
+                            </button>
+                        </div>
                     </section>
                     <TechnicalDetails
                         bytes={readback?.canonical_bytes}

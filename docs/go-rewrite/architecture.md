@@ -43,7 +43,7 @@ flowchart TD
   Corpus & Evidence -.optional evidence providers.-> Providers["External HTTP or local compute"]
 ```
 
-The layout is an extraction target, not an instruction to disrupt the current starter. Move logic out of `nexus/` incrementally behind typed API adapters. Keep `internal/inception` comparison fixtures. Use context-aware ports for clock/IDs, SQLite transaction/query scope, work queue, blobs and provider/compute. Prefer explicit typed result/error contracts and no filesystem directory crawling from HTTP handlers for linked workspaces.
+The layout is an extraction target, not an instruction to disrupt the current starter. Move logic behind typed API adapters incrementally. Keep `internal/inception` comparison fixtures. Use context-aware ports for clock/IDs, SQLite transaction/query scope, work queue, blobs and provider/compute. Prefer explicit typed result/error contracts and no filesystem directory crawling from HTTP handlers for linked workspaces.
 
 ## Decision gates in priority order
 

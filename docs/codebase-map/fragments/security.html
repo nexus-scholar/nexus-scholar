@@ -1,0 +1,163 @@
+<section class="module" id="tab-security">
+  <h2>Security &amp; trust boundaries</h2>
+  <p class="lede">One local process is the trust boundary: everything arriving over loopback HTTP — browser input, pasted LLM output, uploaded RIS/NBIB files, imported backup ZIPs — is <strong>untrusted until checked</strong>, and only the server-derived actor and audited store transactions are trusted inside. <code>internal/localauth/boundary.go</code> admits only the exact <code>127.0.0.1:port</code> host from a loopback peer with a matching Origin, exchanging a hashed single-use 1-minute launch secret for a 2-hour instance-bound session; the actor is loaded from the device catalog at construction and injected into context, <strong>never read from a request</strong>. Settings keys are masked over HTTP yet stored plaintext in the catalog, backups deliberately exclude catalog and secrets, and writes are gated on audit-chain integrity.</p>
+
+  <svg viewBox="0 0 960 520" role="img" aria-label="Nested trust zones: outer untrusted inputs (browser input, pasted LLM output, RIS/NBIB uploads, backup ZIP) cross checks (CSRF+session, strict decode, size caps, parser refusals, checksum+audit on restore) into the localauth.Boundary loopback/host/origin/peer gate, then a trusted process (actor-from-context handlers, store transactions with audit gate), then trusted-at-rest catalog and workspace databases under a 0700 data root — with a dashed future-crossings box for OAuth tokens to an OS credential store and external discovery/LLM APIs" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+    <defs>
+      <marker id="security-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#234969"></path>
+      </marker>
+      <marker id="security-arrow-new" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#152b40"></path>
+      </marker>
+    </defs>
+    <style>
+      .zone-t { font-size:13px; font-weight:700; fill:#152b40; }
+      .t { font-size:12px; font-weight:700; fill:#152b40; }
+      .x { font-size:12px; fill:#152b40; }
+      .lab { font-size:12px; font-weight:700; fill:#234969; }
+      .halo { fill:#ffffff; opacity:0.94; }
+      .edge { stroke:#234969; stroke-width:1.8; fill:none; marker-end:url(#security-arrow); }
+      .edge-new { stroke:#152b40; stroke-width:1.8; fill:none; stroke-dasharray:6 4; marker-end:url(#security-arrow-new); }
+      .warn { fill:#f8edce; stroke:#152b40; stroke-width:1.4; }
+    </style>
+
+    <!-- banner -->
+    <rect x="12" y="2" width="936" height="20" rx="6" fill="#152b40"></rect>
+    <text x="480" y="16" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">SECURITY &amp; TRUST BOUNDARIES · Solid = enforced today · Dashed = proposed / gap</text>
+
+    <!-- ===== OUTER: UNTRUSTED ===== -->
+    <rect x="12" y="28" width="672" height="404" rx="10" fill="#f8edce" stroke="#152b40" stroke-width="1.8"></rect>
+    <text class="zone-t" x="24" y="48">1 · OUTER — UNTRUSTED · outside the process · nothing here is believed</text>
+
+    <!-- source boxes -->
+    <rect x="24" y="56" width="156" height="48" rx="8" fill="#ffffff" stroke="#152b40" stroke-width="1.4"></rect>
+    <text class="t" x="34" y="74">Browser client input</text>
+    <text class="x" x="34" y="90">JSON · forms · headers</text>
+
+    <rect x="186" y="56" width="156" height="48" rx="8" fill="#ffffff" stroke="#152b40" stroke-width="1.4"></rect>
+    <text class="t" x="196" y="74">Pasted LLM output</text>
+    <text class="x" x="196" y="90">prose-wrapped JSON text</text>
+
+    <rect x="348" y="56" width="156" height="48" rx="8" fill="#ffffff" stroke="#152b40" stroke-width="1.4"></rect>
+    <text class="t" x="358" y="74">Uploaded RIS / NBIB</text>
+    <text class="x" x="358" y="90">publisher export files</text>
+
+    <rect x="510" y="56" width="156" height="48" rx="8" fill="#ffffff" stroke="#152b40" stroke-width="1.4"></rect>
+    <text class="t" x="520" y="74">Imported backup ZIP</text>
+    <text class="x" x="520" y="90">self-described archive</text>
+
+    <!-- crossing arrows + checks label -->
+    <path class="edge" d="M102,104 L102,126"></path>
+    <path class="edge" d="M264,104 L264,126"></path>
+    <path class="edge" d="M426,104 L426,126"></path>
+    <path class="edge" d="M588,104 L588,126"></path>
+    <rect class="halo" x="36" y="108" width="624" height="17"></rect>
+    <text class="lab" x="348" y="121" text-anchor="middle">crossings: CSRF+session · strict decode · size caps · parsers refuse · checksum+audit</text>
+
+    <!-- ===== BOUNDARY ===== -->
+    <rect x="26" y="130" width="644" height="116" rx="10" fill="#dce9f5" stroke="#152b40" stroke-width="2.4"></rect>
+    <text class="zone-t" x="38" y="151">2 · BOUNDARY — localauth.Boundary · loopback-only host check</text>
+
+    <rect x="38" y="159" width="204" height="54" rx="8" fill="#ffffff" stroke="#234969" stroke-width="1.4"></rect>
+    <text class="t" x="48" y="176">Host + peer + Origin</text>
+    <text class="x" x="48" y="192">Host == 127.0.0.1:port</text>
+    <text class="x" x="48" y="207">peer IsLoopback() · Origin exact</text>
+
+    <rect x="248" y="159" width="204" height="54" rx="8" fill="#ffffff" stroke="#234969" stroke-width="1.4"></rect>
+    <text class="t" x="258" y="176">Launch secret (hashed)</text>
+    <text class="x" x="258" y="192">SHA-256 stored · single-use</text>
+    <text class="x" x="258" y="207">1-min expiry · constant-time cmp</text>
+
+    <rect x="458" y="159" width="200" height="54" rx="8" fill="#ffffff" stroke="#234969" stroke-width="1.4"></rect>
+    <text class="t" x="468" y="176">Session (2h, instance-bound)</text>
+    <text class="x" x="468" y="192">CSRF · HttpOnly · SameSiteStrict</text>
+    <text class="x" x="468" y="207">memory driver · per-process key</text>
+
+    <text class="lab" x="348" y="234" text-anchor="middle">actor injected into context here — loaded from catalog at startup, never from the request</text>
+
+    <!-- boundary -> process -->
+    <path class="edge" d="M348,246 L348,256"></path>
+
+    <!-- ===== TRUSTED PROCESS ===== -->
+    <rect x="42" y="258" width="612" height="92" rx="10" fill="#eef3f8" stroke="#234969" stroke-width="1.8"></rect>
+    <text class="zone-t" x="54" y="279">3 · TRUSTED PROCESS — handlers + store (inside the boundary)</text>
+
+    <rect x="54" y="286" width="294" height="27" rx="7" fill="#ffffff" stroke="#234969" stroke-width="1.3"></rect>
+    <text class="x" x="64" y="303"><tspan font-weight="700">Actor-from-context</tspan> · store tx</text>
+
+    <rect x="354" y="286" width="288" height="27" rx="7" fill="#ffffff" stroke="#234969" stroke-width="1.3"></rect>
+    <text class="x" x="364" y="303"><tspan font-weight="700">Audit gate</tspan> in-tx — fail blocks writes</text>
+
+    <rect x="54" y="317" width="294" height="27" rx="7" fill="#ffffff" stroke="#234969" stroke-width="1.3"></rect>
+    <text class="x" x="64" y="334"><tspan font-weight="700">LLM import:</tspan> cap · claim scan · lock · no tools</text>
+
+    <rect x="354" y="317" width="288" height="27" rx="7" fill="#ffffff" stroke="#234969" stroke-width="1.3"></rect>
+    <text class="x" x="364" y="334"><tspan font-weight="700">Corpus/ZIP:</tspan> 16MiB · refuse · SHA-256+audit</text>
+
+    <!-- process -> at rest -->
+    <path class="edge" d="M348,350 L348,360"></path>
+
+    <!-- ===== TRUSTED AT REST ===== -->
+    <rect x="58" y="362" width="580" height="58" rx="10" fill="#dce9f5" stroke="#152b40" stroke-width="1.8"></rect>
+    <text class="zone-t" x="70" y="382">4 · TRUSTED AT REST — 0700 data root</text>
+    <text class="x" x="70" y="400">catalog.sqlite (settings keys masked on HTTP) · per-workspace workspace.sqlite</text>
+    <text class="x" x="70" y="416"><tspan font-weight="700">⚠ keys plaintext at rest</tspan> · env server-only · backups exclude secrets</text>
+
+    <!-- ===== FUTURE CROSSES (side box) ===== -->
+    <rect x="696" y="28" width="252" height="404" rx="10" fill="#f8edce" stroke="#152b40" stroke-width="1.8" stroke-dasharray="8 5"></rect>
+    <text class="zone-t" x="822" y="48" text-anchor="middle">FUTURE CROSSES — dashed</text>
+    <text class="x" x="822" y="65" text-anchor="middle">proposed · not built today</text>
+
+    <rect x="708" y="74" width="228" height="104" rx="8" fill="#ffffff" stroke="#152b40" stroke-width="1.4" stroke-dasharray="6 4"></rect>
+    <text class="t" x="718" y="92">OAuth tokens → OS store</text>
+    <text class="x" x="718" y="109">refresh token → keychain /</text>
+    <text class="x" x="718" y="125">DPAPI [NEW] · access token</text>
+    <text class="x" x="718" y="141">memory-only · never in DBs</text>
+    <text class="x" x="718" y="161" font-weight="700">GAP today: keys plaintext</text>
+    <text class="x" x="718" y="174">in catalog — no encryption</text>
+
+    <rect x="708" y="188" width="228" height="104" rx="8" fill="#ffffff" stroke="#152b40" stroke-width="1.4" stroke-dasharray="6 4"></rect>
+    <text class="t" x="718" y="206">Discovery / LLM egress</text>
+    <text class="x" x="718" y="223">mailto + API keys → external</text>
+    <text class="x" x="718" y="239">APIs [NEW adapters] · https-</text>
+    <text class="x" x="718" y="255">only base URLs (http loop-</text>
+    <text class="x" x="718" y="271">back only) · ResolveAPIKey</text>
+    <text class="x" x="718" y="284">server-internal only, no wire</text>
+
+    <rect x="708" y="302" width="228" height="104" rx="8" fill="#ffffff" stroke="#152b40" stroke-width="1.4" stroke-dasharray="6 4"></rect>
+    <text class="t" x="718" y="320">Server / multi-user [NEW]</text>
+    <text class="x" x="718" y="337">Boundary seam reused: session/</text>
+    <text class="x" x="718" y="353">OAuth user as actor · stable</text>
+    <text class="x" x="718" y="369">APP_KEY + DB sessions [NEW]</text>
+    <text class="x" x="718" y="388">tokens never in backups or</text>
+    <text class="x" x="718" y="401">audit payloads [NEW rule]</text>
+
+    <!-- dashed egress arrows main -> future -->
+    <path class="edge-new" d="M686,126 L694,126"></path>
+    <path class="edge-new" d="M686,240 L694,240"></path>
+    <path class="edge-new" d="M686,354 L694,354"></path>
+
+    <!-- ===== bottom strip ===== -->
+    <rect x="12" y="440" width="640" height="68" rx="8" fill="#eef3f8" stroke="#234969" stroke-width="1.6"></rect>
+    <text class="t" x="24" y="459">Legend</text>
+    <text class="x" x="24" y="477">Solid navy/blue = enforced today · dashed = proposed / gap · sand = untrusted or future</text>
+    <text class="x" x="24" y="495">⚠ Keychain-encryption gap is explicit: settings keys sit plaintext in the catalog under the 0700 root.</text>
+
+    <rect x="664" y="440" width="284" height="68" rx="8" fill="#152b40"></rect>
+    <text x="822" y="461" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">Backups export data only — never trust</text>
+    <text x="822" y="479" text-anchor="middle" font-size="12" fill="#ffffff">manifest.json + workspace.sqlite only ·</text>
+    <text x="822" y="496" text-anchor="middle" font-size="12" fill="#ffffff">excludes catalog · sessions · secrets</text>
+  </svg>
+
+  <div class="notes">
+    <ul>
+      <li><strong>What the boundary guarantees.</strong> <code>localauth.New</code> refuses anything but an exact <code>127.0.0.1:port</code> host with a non-empty catalog actor; <code>validRequest</code> rechecks Host, requires a loopback peer IP, and requires Origin to be exactly <code>http://&lt;host&gt;</code> on non-safe methods. <code>IssueLaunch</code> stores only the SHA-256 hash of a 32-byte random secret with a 1-minute expiry; <code>Exchange</code> (POST, behind framework CSRF) compares in constant time, clears the hash on first use, regenerates the session, and binds it to a random per-process instance compared in constant time with a 2-hour expiry — every response carries <code>Cache-Control: no-store</code>. Handlers obtain the actor only via <code>localauth.Actor(ctx)</code>, injected by <code>Handle</code> from the catalog-loaded value.</li>
+      <li><strong>Secret handling today.</strong> <code>bootstrap/research.go</code> generates a fresh per-process <code>APP_KEY</code> (<code>PreviousKeys = nil</code>), uses the memory session driver, and sets <code>HttpOnly</code> + <code>SameSiteStrict</code> with no session domain — restarting the process invalidates launch secrets, sessions, and encrypted values. Installation settings live in the catalog DB (<code>installation_settings</code>, never a workspace DB): HTTP returns only <code>KeyStatus{configured, source}</code> (stored/environment/none) and never resolves a key value over the wire; <code>ResolveAPIKey</code> (stored first, then env e.g. <code>OPENAI_API_KEY</code>) is server-internal for future adapters. Values at rest are <strong>plaintext</strong> under the 0700 data root — the keychain-encryption gap marked ⚠ above.</li>
+      <li><strong>Untrusted input paths.</strong> Pasted model output (<code>assistance_import.go</code> + <code>inception/proposals.go</code>) carries no client locks, selections, evidence, credentials, or tools: the server rebuilds the request from the current draft (derived language lock, single brief evidence ID), caps output at 512 KiB before decode, extracts exactly one balanced JSON object, strictly decodes (<code>DisallowUnknownFields</code>), claim-scans rationale/warnings (unsupported claims become bounded issues, never presented verbatim), and at apply time rechecks locks/eligibility from the stored run request — locked proposals stay blocked. Corpus uploads (<code>MaxCorpusSourceBytes</code> 16 MiB) refuse invalid UTF-8, strip a BOM, and refuse when sniffed content contradicts the .ris/.nbib extension.</li>
+      <li><strong>Backup exclusion &amp; restore verification.</strong> <code>Backup</code> writes a ZIP of exactly <code>manifest.json</code> + <code>workspace.sqlite</code> (snapshot ≤64 MiB, package ≤96 MiB) whose manifest records size/SHA-256 and the audit tail sequence/hash, and lists excludes explicitly: device catalog, local sessions and launcher secrets, credentials — so settings keys can never ride along. Restore (<code>restore.go</code>) allows only those two members, verifies the snapshot digest against the manifest, runs <code>PRAGMA integrity_check</code> plus audit-snapshot verification, and matches schema/identity/tail/creator before insertion; confirmation binds the manifest digest.</li>
+      <li><strong>Audit gate on writes.</strong> Write paths (drafts, corpus, protocols, screening, assistance import/apply) call <code>checkAuditChain</code> inside the write transaction: the hash chain, sequence, and genesis evidence are verified (checkpoint only skips re-encoding an already-verified prefix), and any integrity failure returns an error that aborts the transaction — a tampered workspace cannot be written to, only inspected/repaired.</li>
+      <li><strong>Gaps (dashed in the diagram).</strong> (1) <em>Plaintext keys at rest</em> — no OS keychain/DPAPI encryption yet; protection is the 0700 data-root directory mode alone. (2) <em>Per-process APP_KEY + memory sessions</em> — correct for single-device loopback, but a server mode needs a stable key and durable sessions. (3) <em>Single-device actor</em> — one catalog actor, no accounts/memberships; the <code>Handle</code>/<code>Actor(ctx)</code> seam is designed to be re-implemented for OAuth users, with tokens destined for the OS credential store and discovery/LLM keys egressing only through future server-side adapters.</li>
+    </ul>
+  </div>
+</section>

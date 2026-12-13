@@ -20,7 +20,7 @@ Keep the original Nexus typography and palette, workspace register, readiness ch
 | Inception | Basics, Methods and eligibility, Search and terminology, Extraction and verification. Separate suggestion panel with field diff, scope impact, missing information and manual action. Show template and version pin, optional reconnaissance status and persistent readiness. |
 | Protocol preview and read-back | Effective settings, their origins, inclusion boundaries, warnings, **Planned, not run** status, draft revision, fingerprint and explicit confirmation. Show that approval creates immutable version 1 and offers no in-place correction in this release. |
 | Audit | Readable chronology with actor or system origin, a Genesis receipt link, verification status and offline export. |
-| Settings | Assisted increment: workspace AI enablement, actual model and endpoint, bounded connection test and field scope. Display the effect of disabling assistance on active work. |
+| Settings | Assistance-by-import is the M3 mode: no model endpoint or credential is configured. The researcher copies a prompt into an external model themselves and pastes the response back; Nexus stores no provider credential and sends nothing automatically. A real adapter remains deferred. |
 
 ## Field and authority rules
 
@@ -47,7 +47,7 @@ Expose an asynchronous application service with one configured local-model adapt
 
 ## Settings and privacy
 
-The assisted increment reads a single configured loopback endpoint and model. Bind outbound requests to loopback and disable redirects. Use bounded requests and redact error output. The workspace can enable or disable assistance, and the interface shows the actual destination and model. Disabling assistance cancels queued and running jobs and ignores late results. Provider profiles, remote credentials, appearance settings and editable storage locations are deferred.
+Current M3 mode is assistance-by-import: there is no configured endpoint, model, credential, or connection test. The researcher transfers text both ways themselves — a visible copy-prompt (brief plus saved-draft fields, contract-v1 schema, locked-field and evidence rules) pasted into an external model, and the model's JSON response pasted back. Import runs the same server validation, lock checks, and size caps as the deterministic fake, with honest provenance (`pasted-response`, self-reported model label, server-owned `copy-prompt-v1`). Nothing leaves the device automatically. A loopback or remote adapter — configured endpoint/model, bounded outbound requests, redactable errors, disable-cancels-running — remains deferred until a later milestone chooses it. Provider profiles, remote credentials, appearance settings and editable storage locations are deferred.
 
 Assistance is off by default. Show the model destination and exact outgoing scope before sending. Use the selected brief and minimum needed draft fields. Exclude raw files, hidden workspace fields, other workspaces, credentials and unrelated audit content. Each request rechecks the current policy before sending. Model output and source metadata are untrusted data. Delimit them, give the model no tools and enforce the schema and authority rules outside the model.
 

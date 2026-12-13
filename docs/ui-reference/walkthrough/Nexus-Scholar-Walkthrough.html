@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Nexus Scholar · Review walkthrough</title>
+<style>
+:root{--ink:#142b2a;--muted:#4b6561;--line:#d9e5e0;--mint:#e7f3ed;--brand:#195b49;--paper:#fbfcfa;--w:#fff;--dark:#17352e;--sand:#f8f4e8;--error:#853700;font:16px/1.52 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:#eef3ef}*{box-sizing:border-box}body{margin:0}h1,h2,h3,p{margin:0}h1{font-size:clamp(1.9rem,4vw,3.1rem);line-height:1.05;letter-spacing:-.055em}h2{font-size:1.28rem;line-height:1.25;letter-spacing:-.025em}h3{font-size:1.02rem}p{margin-top:.45rem}button,input,textarea,select{font:inherit}button{cursor:pointer;font-weight:650;border-radius:10px;border:1px solid var(--line);color:var(--ink);background:var(--w);padding:.68rem .96rem;text-align:left}button:hover:enabled{border-color:var(--brand);background:var(--mint)}button:disabled{cursor:not-allowed;color:#62736f;background:#eff3f0}button.primary{background:var(--brand);border-color:var(--brand);color:white}button.primary:hover:enabled{background:#124636}button.primary:disabled{border-color:var(--line);background:#e6ede8;color:#62736f}button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #956017;outline-offset:3px}.top{background:var(--dark);color:white;padding:.85rem max(4vw,1rem);display:flex;gap:1rem;align-items:center;justify-content:space-between}.wordmark{display:flex;align-items:center;gap:.6rem;font-weight:750;letter-spacing:-.02em}.logo{display:grid;place-items:center;background:#bbdfc9;color:var(--dark);width:31px;height:31px;border-radius:9px}.top p{margin:0;color:#d8e8df;font-size:.82rem}.top button{padding:.35rem .66rem;color:white;background:transparent;border-color:#729087;font-size:.84rem}.top button:hover{color:var(--dark)}.wrap{margin:0 auto;max-width:1280px;padding:1.5rem clamp(1rem,4vw,3rem) 3rem}.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:.45rem;margin:0 0 1.7rem}.steps button{display:flex;align-items:center;gap:.5rem;min-height:3.4rem}.steps .n{display:grid;place-items:center;width:1.6rem;height:1.6rem;flex-shrink:0;border-radius:50%;background:#e2eee6;font-size:.78rem}.steps button[aria-current=step]{background:var(--dark);color:white;border-color:var(--dark)}.steps button[aria-current=step] .n{color:var(--dark);background:#c0e0c9}.steps small{display:block;font-weight:400;font-size:.72rem;line-height:1.1}.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;margin-bottom:1.25rem}.hero p{max-width:59ch;color:var(--muted)}.eyebrow{font-weight:750;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--brand);margin:0 0 .55rem}.badge{display:inline-block;white-space:nowrap;font-size:.76rem;font-weight:700;background:var(--mint);color:var(--brand);border-radius:30px;padding:.23rem .65rem}.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:1rem;align-items:start}.panel{background:var(--w);border:1px solid var(--line);border-radius:16px;padding:clamp(.95rem,2.4vw,1.4rem);box-shadow:0 6px 16px #11362b08}.stack>*+*{margin-top:.85rem}.muted{color:var(--muted)}.small{font-size:.86rem}.chat{display:grid;gap:.85rem}.bubble{border-radius:13px;background:#f0f5f1;padding:.7rem .85rem;max-width:91%}.bubble.you{background:var(--dark);color:#fff;justify-self:end}.bubble strong{display:block;font-size:.75rem;margin-bottom:.15rem;color:inherit}.bubble p{margin:0}.bubble.you strong{color:#c6e4d2}.inputrow{display:grid;grid-template-columns:1fr auto;gap:.55rem;align-items:end}.controls{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}.label{font-size:.84rem;font-weight:750;display:block;margin-bottom:.25rem}.field{width:100%;min-width:0;padding:.62rem .7rem;color:var(--ink);border:1px solid #a9beb4;border-radius:9px;background:#fff}textarea{resize:vertical;min-height:5.2rem}input[type=checkbox]{width:1.12rem;height:1.12rem;accent-color:var(--brand);flex-shrink:0}.check{display:flex;gap:.5rem;align-items:baseline}.rule{padding:.8rem 0 0;border-top:1px solid var(--line)}.callout{padding:.7rem .85rem;border-radius:10px;background:var(--sand);border:1px solid #ebdfbb}.callout.error{color:var(--error)}details{border-top:1px solid var(--line);padding-top:.68rem}summary{cursor:pointer;font-weight:650}.readline{padding:.6rem .7rem;background:#f2f7f3;border-radius:9px;overflow-wrap:anywhere}.meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem}.metric{padding:.5rem .6rem;background:#f0f6f1;border-radius:10px}.metric b{display:block;font-size:1.43rem}.metric span{font-size:.76rem}.record-list{list-style:none;padding:0;margin:.5rem 0}.record-list li{padding:.55rem 0;border-bottom:1px solid var(--line)}progress{width:100%;accent-color:var(--brand);height:12px}footer{margin:1.25rem 0;color:var(--muted);font-size:.82rem}.hide{display:none}#announce:empty{display:none}#announce{margin:0 0 .8rem}.mainhead:focus{outline:none}.kicker{font-size:.75rem;color:var(--muted);font-weight:700;letter-spacing:.06em}.hint{font-size:.82rem;color:var(--muted)}.entry{padding:.65rem 0;border-bottom:1px solid var(--line)}.entry:last-child{border:0}.tagline{display:flex;justify-content:space-between;align-items:center;gap:.65rem;flex-wrap:wrap}.tagline small{color:var(--muted)}.decide button{flex:1;text-align:center}.sep{margin-top:1rem}.stage-note{color:#bde2cc}
+@media(max-width:760px){.cols{grid-template-columns:1fr}.hero{align-items:start;flex-direction:column}.steps{grid-template-columns:repeat(2,1fr)}.wrap{padding-top:1rem}.top p{display:none}}@media(max-width:390px){.steps small{display:none}.steps button{padding:.5rem;font-size:.88rem}.inputrow{grid-template-columns:1fr}.meta{grid-template-columns:1fr}.metric b{display:inline;margin-right:.4rem}.top{gap:.5rem}}
+</style></head>
+<body><header class="top"><div class="wordmark"><span class="logo" aria-hidden="true">N</span> Nexus Scholar</div><p>Design walkthrough <span class="stage-note">· Sample data only</span></p><button type="button" data-action="reset">Restart demo</button></header>
+<main class="wrap"><nav id="nav" class="steps" aria-label="Review stages"></nav><div id="announce" role="status" aria-live="polite"></div><div id="page"></div><footer>Design prototype · Nothing connects to your reviews. No database search, AI request or real screening decision is sent.</footer></main>
+<script>
+"use strict";
+const sample={
+question:"How does losing a camera band affect drone-based weed mapping?",
+include:"Drone studies that identify weeds in images and report what happens when a camera band is missing.",
+exclude:"Studies that only classify whole images or do not test missing bands.",
+query:'("weed mapping" OR "weed segmentation") AND (drone OR UAV) AND multispectral'
+};
+const records=[
+["Weed mapping with a missing near-infrared band","Field Robotics Archive","Drone imagery from two maize fields was used to segment crops and weeds. The authors compared weed detection with all bands and without near-infrared."],
+["Planning flights for orchard irrigation","Field Robotics Archive","The study compares flight timing for thermal irrigation maps. It does not identify weeds."],
+["Wild plant mapping under incomplete spectral inputs","Plant Imaging Notes","The abstract mentions uneven sensor coverage, but does not say whether missing bands were tested."],
+["Testing red-edge loss in aerial weed maps","Plant Imaging Notes","The study evaluates weed maps made with and without the red-edge band and reports segmentation scores."],
+["Whole-image weed classification from field photos","Field Robotics Archive","The paper predicts whether a photo contains a weed. It does not locate weeds within the image."],
+["Band availability and crop–weed segmentation","Plant Imaging Notes","The authors compare RGB and multispectral weed maps under single-band loss in an agricultural field."]
+];
+const root=document.querySelector("#page"), nav=document.querySelector("#nav"), announce=document.querySelector("#announce");
+const clean=()=>({view:"chat",draft:{type:"Systematic review",question:"",include:"",exclude:"",query:""},turns:[],snapshot:null,approved:null,revision:0,seenRev:null,search:false,imported:false,accepted:false,index:0,choices:{},extraction:""});
+let s=clean();
+const esc=(str)=>String(str??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const count=()=>Object.keys(s.choices).length;
+const btn=(id,label,kind="",disable=false)=>'<button type="button" data-action="'+id+'" class="'+kind+'"'+(disable?' disabled':'')+'>'+label+'</button>';
+const frame=(eyebrow,title,description,badge)=>'<header class="hero"><div><div class="eyebrow">'+eyebrow+'</div><h1 id="heading" class="mainhead" tabindex="-1">'+title+'</h1><p>'+description+'</p></div><span class="badge">'+badge+'</span></header>';
+const say=(message)=>{announce.textContent=message;announce.className=message?"callout":""};
+const show=(view,message="")=>{s.view=view;render();say(message);document.querySelector("#heading")?.focus()};
+const done=()=>s.accepted&&count()===records.length;
+const ready=()=>["question","include","exclude","query"].every(k=>s.draft[k].trim());
+const mark=(label,number)=>'<div class="metric"><b>'+number+'</b><span>'+label+'</span></div>';
+function renderNav(){
+ const labels=[["chat","Plan","Chat and protocol",true,!!s.approved],["discovery","Find studies","Search and import",!!s.approved,s.accepted],["screening","Screen studies","Review one at a time",s.accepted,done()],["evidence","Extract evidence","Record what studies found",done(),false]];
+ nav.innerHTML=labels.map(([id,label,desc,enabled,complete],i)=>{const current=s.view===id||(id==="chat"&&s.view==="preview");return '<button data-action="nav-'+id+'" type="button"'+(current?' aria-current="step"':'')+(enabled?'':' disabled')+'><span class="n" aria-hidden="true">'+(complete?"✓":i+1)+'</span><span>'+label+'<small>'+(!enabled?(id==="discovery"?"After plan approval":id==="screening"?"After you accept studies":"After screening"):desc)+'</small></span></button>'}).join("");
+}
+function chat(){
+ const bubble=(who,val,user=false)=>'<div class="bubble'+(user?' you':'')+'"><strong>'+who+'</strong><p>'+esc(val)+'</p></div>';
+ return frame("01 / Plan your review","Start with your question","Describe what you want to learn. Check the draft as you go. Nothing is approved until you say so.","Inception chat")+
+ '<div class="cols"><section class="panel stack" aria-labelledby="conversation"><div class="tagline"><h2 id="conversation">Planning chat</h2>'+(!s.approved?btn("sample","Try the sample review"):"")+'</div><div class="chat">'+bubble("Nexus","What would you like your review to find out? A rough question is fine.")+s.turns.map((t,i)=>bubble(i%2?"Nexus":"You",t,i%2===0)).join("")+'</div>'+
+ (s.approved?'<p class="callout">Your approved plan is read-only in this walkthrough.</p>': '<form class="inputrow" id="chat-form"><div><label class="label" for="message">Your research question</label><input class="field" id="message" required maxlength="300" placeholder="I want to find out whether…"></div><button class="primary">Suggest a question</button></form>'+
+ 
+ '<p class="hint">This demo repeats your question as a suggestion. Try the sample to see a complete plan. Nothing is approved by the chat.</p>')+'</section>'+
+ '<section class="panel stack" aria-labelledby="draft"><div class="tagline"><h2 id="draft">'+(s.approved?"Approved plan":"Your draft plan")+'</h2><span class="badge">'+(s.approved?"Approved":"Editable")+'</span></div>'+
+ (s.approved? '<p class="readline">'+esc(s.approved.question)+'</p>'+btn("nav-discovery","Go to Find studies","primary"):
+ '<div><label class="label" for="type">Review type</label><select class="field" data-key="type" id="type">'+["Systematic review","Scoping review","Rapid evidence review"].map(v=>'<option'+(s.draft.type===v?' selected':'')+'>'+v+'</option>').join("")+'</select><p class="hint">Systematic answers a focused question; Scoping maps a topic; Rapid uses stated shortcuts. This sample walks through a Systematic review.</p></div>'+
+ [["question","Question"],["include","What counts as a match"],["exclude","What to leave out"]].map(([k,label])=>'<div><label class="label" for="draft-'+k+'">'+label+'</label><textarea id="draft-'+k+'" class="field" data-key="'+k+'" maxlength="600" placeholder="Add a short answer">'+esc(s.draft[k])+'</textarea></div>').join("")+
+ '<details id="search-details"><summary>Search wording</summary><label class="label" for="draft-query">Words to search for</label><textarea id="draft-query" class="field" data-key="query" maxlength="600">'+esc(s.draft.query)+'</textarea><p class="hint">You can check this again in the preview.</p></details><p id="plan-hint" class="hint">'+(ready()?"Ready to preview. You can still edit before approval.":"Add a question, what to include and exclude, and search wording. Or try the sample.")+'</p>'+btn("preview","Preview my plan","primary",!ready()))+'</section></div>';
+}
+function preview(){
+ const v=s.snapshot||s.draft, stale=s.seenRev!==s.revision;
+ return frame("01 / Check your plan","Does this match what you meant?","Check the plan as a whole before you approve it. Approval opens Find studies.","Protocol preview")+
+ '<div class="cols"><article class="panel stack"><h2>'+esc(v.type)+'</h2><div class="rule"><h3>Question</h3><p>'+esc(v.question)+'</p></div><div class="rule"><h3>Include studies that…</h3><p>'+esc(v.include)+'</p></div><div class="rule"><h3>Exclude studies that…</h3><p>'+esc(v.exclude)+'</p></div><details><summary>Search wording</summary><p class="readline">'+esc(v.query)+'</p></details></article>'+
+ '<section class="panel stack"><h2>Approve this version</h2><p class="muted">The approved plan will be exactly what you see here. No search starts yet.</p>'+
+ (stale? '<p class="callout error">The draft changed. Refresh the preview before approving it.</p>'+btn("preview","Refresh preview","primary"):
+ '<label class="check"><input type="checkbox" id="agree"> <span>I checked this plan and want to use it.</span></label>'+btn("approve","Approve and find studies","primary",true))+
+ '<div>'+btn("nav-chat","Back to editing")+'</div><details><summary>Try a change in another tab</summary><p class="small muted">Simulates an edit made elsewhere. In the real app, Go would refuse the older preview.</p>'+btn("stale","Simulate a draft change","",stale)+'</details></section></div>';
+}
+function discovery(){
+ const raw=(s.search?5:0)+(s.imported?3:0), duplicates=s.search&&s.imported?2:0; 
+ return frame("02 / Find studies","Build your study list","Find or import references here. Nothing enters Screening until you accept the list.",s.accepted?"Study list accepted":"Discovery")+
+ '<div class="cols"><section class="panel stack"><h2>Where will you look?</h2><div class="entry stack"><div class="tagline"><h3>Search OpenAlex</h3><small>Sample result set</small></div><p class="small muted">See the words from your approved plan before you search.</p><details><summary>See the search wording</summary><p class="readline">'+esc(s.approved.query)+'</p></details>'+btn("search",s.search?"Sample results added":"Try the sample search","",s.search||s.accepted)+'</div>'+
+ '<div class="entry stack"><div class="tagline"><h3>Import a reference file</h3><small>Sample RIS file</small></div><p class="small muted">Use this if you exported references from a database. The demo adds an example file, not a file from your computer.</p>'+btn("import",s.imported?"Sample file added":"Add the sample file","",s.imported||s.accepted)+'</div>'+
+ (raw?'<h3>Where the records came from</h3><ul class="record-list">'+(s.search?"<li><strong>OpenAlex</strong> · 5 records</li>":"")+(s.imported?"<li><strong>Sample database export</strong> · 3 records</li>":"")+'</ul>':'')+'</section>'+
+ '<aside class="panel stack"><h2>'+ (s.accepted?"Accepted study list":"Check the list before screening")+'</h2><div class="meta">'+mark("Records found",raw)+mark("Duplicates",duplicates)+mark("Ready to screen",raw-duplicates)+'</div>'+
+ (s.accepted?'<p>The list is fixed for this screening round. The original sources stay visible.</p>'+btn("nav-screening","Open Screening","primary"):
+ '<p>'+(s.search&&s.imported?"Two references appear in both sources. Each will be screened once.":"Add both sample sources to see how duplicates are handled. The counts are still a preview.")+'</p>'+btn("accept","Accept these studies","primary",!(s.search&&s.imported)))+'</aside></div>';
+}
+function screening(){
+ const n=count();
+ const summary='<aside class="panel stack"><h2>Your progress</h2><label class="label" for="screen-progress">'+n+' of '+records.length+' reviewed</label><progress id="screen-progress" max="'+records.length+'" value="'+n+'"></progress><div class="meta">'+["Include","Exclude","Not sure"].map(k=>mark(k,Object.values(s.choices).filter(x=>x===k).length)).join("")+'</div><details><summary>Show the study list</summary><ul class="record-list">'+records.map((r,i)=>'<li>'+btn("pick-"+i,esc((i+1)+". "+r[0])+' <span class="hint">'+(s.choices[i]||"To review")+'</span>')+'</li>').join("")+'</ul></details></aside>';
+ if(s.index<0)return frame("03 / Screen studies","Screening is complete","You made a first-pass decision for all six sample studies.","Screening")+
+ '<div class="cols"><section class="panel stack"><h2>What happens next?</h2><p>Go back to revisit decisions. For this demo, Evidence opens a sample form; it does not verify a study or move a real record.</p>'+btn("nav-evidence","See how evidence is recorded","primary")+'</section>'+summary+'</div>';
+ const r=records[s.index], choice=s.choices[s.index];
+ return frame("03 / Screen studies","One study at a time","Read the title and abstract. If the abstract doesn’t tell you enough, choose Not sure.","Screening")+
+ '<div class="cols"><article class="panel stack"><div class="tagline"><span class="kicker">STUDY '+(s.index+1)+' OF '+records.length+'</span><span class="badge">'+(choice?esc(choice):"To review")+'</span></div><h2>'+esc(r[0])+'</h2><p class="small muted">'+esc(r[1])+' · Fictional reference</p><div class="rule"><h3>Abstract</h3><p>'+esc(r[2])+'</p></div><details><summary>What counts as a match?</summary><p><strong>Include:</strong> '+esc(s.approved.include)+'</p><p><strong>Exclude:</strong> '+esc(s.approved.exclude)+'</p></details><div class="controls decide">'+btn("decision-Include","Include","primary")+btn("decision-Exclude","Exclude")+btn("decision-Not sure","Not sure")+'</div>'+ (s.index>0?btn("pick-"+(s.index-1),"Previous study"):"")+'<p class="hint">You can revisit a choice from the study list.</p></article>'+summary+'</div>';
+}
+function evidence(){
+ return frame("04 / Extract evidence","Record what a study reports","In the Python app this is called Charting. It means collecting the same information from each study, not drawing a graph.","Evidence preview")+
+ '<div class="cols"><section class="panel stack"><h2>Sample extraction form</h2><p class="muted">This is an independent example. In the real app, you’d open it on an included study and check the full text.</p><div><label class="label" for="extraction">Camera band tested</label><select class="field" id="extraction"><option value="">Choose what the study says</option>'+["Near-infrared","Red edge","Not reported","Not applicable"].map(x=>'<option'+(s.extraction===x?" selected":"")+'>'+x+'</option>').join("")+'</select></div><p class="hint">Use Not reported if the authors do not say. Use Not applicable if the question doesn’t fit this study.</p></section><aside class="panel stack"><h2>Keep decisions separate</h2><p>Screening decides which studies to keep. Evidence records what those studies say.</p>'+btn("nav-screening","Back to Screening")+'</aside></div>';
+}
+function render(){renderNav();root.innerHTML=({chat,preview,discovery,screening,evidence}[s.view])();}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button[data-action]"); if(!b||b.disabled)return;
+ const a=b.dataset.action;
+ if(a==="reset"){s=clean();show("chat","Demo restarted.");return;}
+ if(a.startsWith("nav-")){
+  const v=a.slice(4);if((v==="discovery"&&!s.approved)||(v==="screening"&&!s.accepted)||(v==="evidence"&&!done()))return;
+  show(v);return;
+ }
+ if(a==="sample"&&!s.approved){s.draft={type:"Systematic review",...sample};s.revision++;s.turns=["I want to review what happens when a drone camera band is missing.","I filled in a sample question, eligibility rules and search wording. You can edit any of them before approving."];show("chat","Sample loaded. Check the draft, then preview it.");return;}
+ if(a==="preview"&&ready()&&!s.approved){s.snapshot={...s.draft};s.seenRev=s.revision;show("preview");return;}
+ if(a==="stale"&&s.view==="preview"&&!s.approved){s.draft={...s.draft,query:s.draft.query+' AND (field OR farm)'};s.revision++;show("preview","The search wording changed in the simulated second tab.");return;}
+ if(a==="approve"&&s.view==="preview"&&s.snapshot&&s.seenRev===s.revision&&document.querySelector("#agree")?.checked&&!s.approved){s.approved=Object.freeze({...s.snapshot});show("discovery","Plan approved. You can now find studies.");return;}
+ if(a==="search"&&s.approved&&!s.accepted){s.search=true;show("discovery","Five sample records added. The list is still a preview.");return;}
+ if(a==="import"&&s.approved&&!s.accepted){s.imported=true;show("discovery","Three sample records imported. Nothing has entered Screening yet.");return;}
+ if(a==="accept"&&s.approved&&s.search&&s.imported&&!s.accepted){s.accepted=true;show("discovery","Six unique studies accepted. Screening is now open.");return;}
+ if(a.startsWith("pick-")&&s.accepted){s.index=Number(a.slice(5));show("screening");return;}
+ if(a.startsWith("decision-")&&s.accepted&&s.index>=0){let c=a.slice(9);s.choices[s.index]=c;s.index=records.findIndex((_,i)=>i>s.index&&!s.choices[i]);if(s.index<0)s.index=records.findIndex((_,i)=>!s.choices[i]);show("screening","Marked "+c.toLowerCase()+".");}
+});
+document.addEventListener("submit",e=>{
+ if(e.target.id!=="chat-form")return;e.preventDefault();if(s.approved)return;
+ let val=document.querySelector("#message").value.trim();if(!val){say("Enter a short question first.");return;}
+ s.draft.question=val;s.revision++;s.turns.push(val,"I’ve put that question in your draft. Add what counts as a match, what to leave out, and search wording before previewing.");show("chat","Question added to the draft.");
+});
+document.addEventListener("input",e=>{
+ const t=e.target,k=t.dataset.key;
+ if(k&&!s.approved&&Object.hasOwn(s.draft,k)){s.draft[k]=t.value;s.revision++;let p=root.querySelector('[data-action="preview"]');if(p)p.disabled=!ready();document.querySelector("#plan-hint").textContent=ready()?"Ready to preview. You can still edit before approval.":"Add a question, what to include and exclude, and search wording. Or try the sample.";}
+ if(t.id==="agree"){root.querySelector('[data-action="approve"]').disabled=!t.checked||s.seenRev!==s.revision;}
+ if(t.id==="extraction"){s.extraction=t.value;say(t.value?"Sample field updated.":"Sample field cleared.");}
+});
+render();
+</script></body></html>

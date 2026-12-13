@@ -1,0 +1,268 @@
+<section class="module" id="tab-lifecycles">
+  <h2>Lifecycle state machines</h2>
+  <p class="lede">Four guarded lifecycles run back-to-back — draft → protocol Genesis → assistance run → corpus freeze → screening collection — and each persists its state transition in the same transaction as its audit event and idempotency receipt. Every machine is <em>exactly-once</em>: a replayed key returns the stored result, a new key after the terminal state is refused, and stale bindings lose with a typed 409. Status strings below are verified against the <code>CHECK</code> constraints and error codes in <code>internal/workspace/{drafts,protocols,assistance,corpus,screening}.go</code>.</p>
+
+  <svg viewBox="0 0 960 560" role="img" aria-labelledby="lifecycles-svg-title lifecycles-svg-desc" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+    <title id="lifecycles-svg-title">Four lifecycle state machines: draft and protocol Genesis, assistance run, corpus freeze, screening batch collection</title>
+    <desc id="lifecycles-svg-desc">Panel 1: draft revision CAS save, preview bound to revision and digest with a 30 minute expiry, confirmation writing the Genesis receipt and closing the draft, then read-back verification; stale or expired previews are refused. Panel 2: assistance run queued to running to succeeded or failed, cancellable with late output discarded, then decided exactly once as applied or dismiss-only. Panel 3: corpus sources staged per source, dedup previewed without persisting, accepted into a unique fingerprint-bound snapshot and frozen. Panel 4: screening batch bound to both fingerprints, votes and adjudications evolving per-seat heads, collection refused with reasons or persisted once.</desc>
+    <defs>
+      <marker id="tab-lifecycles-arrow-navy" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <path d="M0,0 L12,6 L0,12 z" fill="#152b40"></path>
+      </marker>
+      <marker id="tab-lifecycles-arrow-blue" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <path d="M0,0 L12,6 L0,12 z" fill="#234969"></path>
+      </marker>
+      <marker id="tab-lifecycles-arrow-sand" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <path d="M0,0 L12,6 L0,12 z" fill="#8a6d1f"></path>
+      </marker>
+    </defs>
+
+    <!-- Panel backgrounds -->
+    <rect x="8" y="8" width="464" height="264" rx="12" fill="#e8f0f7" stroke="#234969" stroke-width="1.5"></rect>
+    <rect x="488" y="8" width="464" height="264" rx="12" fill="#e8f0f7" stroke="#234969" stroke-width="1.5"></rect>
+    <rect x="8" y="288" width="464" height="264" rx="12" fill="#e8f0f7" stroke="#234969" stroke-width="1.5"></rect>
+    <rect x="488" y="288" width="464" height="264" rx="12" fill="#e8f0f7" stroke="#234969" stroke-width="1.5"></rect>
+
+    <!-- ============ Panel 1: Draft + Protocol ============ -->
+    <text x="24" y="32" font-size="15" font-weight="700" fill="#152b40">1 · Draft + protocol — Genesis</text>
+
+    <g>
+      <rect x="24" y="56" width="118" height="42" rx="9" fill="#ffffff" stroke="#234969" stroke-width="1.5"></rect>
+      <text x="83" y="81" text-anchor="middle" font-size="12" font-weight="700" fill="#152b40">draft · rev N</text>
+      <text x="83" y="95" text-anchor="middle" font-size="11" fill="#234969">state = 'draft'</text>
+    </g>
+    <g>
+      <rect x="173" y="56" width="118" height="42" rx="9" fill="#ffffff" stroke="#234969" stroke-width="1.5"></rect>
+      <text x="232" y="81" text-anchor="middle" font-size="12" font-weight="700" fill="#152b40">draft · rev N+1</text>
+      <text x="232" y="95" text-anchor="middle" font-size="11" fill="#234969">immutable revision</text>
+    </g>
+    <g>
+      <rect x="322" y="56" width="118" height="42" rx="9" fill="#ffffff" stroke="#234969" stroke-width="1.5"></rect>
+      <text x="381" y="81" text-anchor="middle" font-size="12" font-weight="700" fill="#152b40">preview</text>
+      <text x="381" y="95" text-anchor="middle" font-size="11" fill="#234969">30 min · rev+digest</text>
+    </g>
+    <line x1="142" y1="77" x2="171" y2="77" stroke="#234969" stroke-width="2" marker-end="url(#tab-lifecycles-arrow-blue)"></line>
+    <line x1="291" y1="77" x2="320" y2="77" stroke="#234969" stroke-width="2" marker-end="url(#tab-lifecycles-arrow-blue)"></line>
+    <text x="157" y="48" text-anchor="middle" font-size="11" font-weight="700" fill="#152b40">save · CAS expected=N</text>
+    <text x="306" y="48" text-anchor="middle" font-size="11" font-weight="700" fill="#152b40">preview · 30 min expiry</text>
+
+    <line x1="381" y1="98" x2="381" y2="134" stroke="#152b40" stroke-width="2" marker-end="url(#tab-lifecycles-arrow-navy)"></line>
+    <text x="373" y="122" text-anchor="end" font-size="11" font-weight="700" fill="#152b40">acks+fp ✓ genesis</text>
+
+    <g>
+      <rect x="322" y="138" width="118" height="42" rx="9" fill="#152b40" stroke="#152b40" stroke-width="1.5"></rect>
+      <text x="381" y="163" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">confirmed</text>
+      <text x="381" y="177" text-anchor="middle" font-size="11" fill="#e8f0f7">GENESIS receipt</text>
+    </g>
+    <g>
+      <rect x="173" y="138" width="118" height="42" rx="9" fill="#ffffff" stroke="#234969" stroke-width="1.5"></rect>
+      <text x="232" y="163" text-anchor="middle" font-size="12" font-weight="700" fill="#152b40">read-back</text>
+      <text x="232" y="177" text-anchor="middle" font-size="11" fill="#234969">GetProtocol re-verify</text>
+    </g>
+    <line x1="322" y1="159" x2="293" y2="159" stroke="#152b40" stroke-width="2" marker-end="url(#tab-lifecycles-arrow-navy)"></line>
+    <text x="307" y="130" text-anchor="middle" font-size="11" fill="#152b40">receipt →</text>
+
+    <g>
+      <rect x="24" y="218" width="118" height="42" rx="9" fill="#f8edce" stroke="#8a6d1f" stroke-width="1.5"></rect>
+      <text x="83" y="243" text-anchor="middle" font-size="12" font-weight="700" fill="#152b40">✕ refused</text>
+      <text x="83" y="257" text-anchor="middle" font-size="11" fill="#234969">STALE_DRAFT/EXPIRED</text>
+    </g>
+    <path d="M232,98 V118 H83 V214" fill="none" stroke="#8a6d1f" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tab-lifecycles-arrow-sand)"></path>
+    <text x="157" y="112" text-anchor="middle" font-size="11" fill="#8a6d1f">rev moved · preview expired ✕</text>
+    <path d="M381,98 C381,160 260,215 146,239" fill="none" stroke="#8a6d1f" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tab-lifecycles-arrow-sand)"></path>
+    <text x="300" y="205" font-size="11" fill="#8a6d1f">draft closed · saves refused</text>
+
+    <!-- ============ Panel 2: Assistance run ============ -->
+    <text x="504" y="32" font-size="15" font-weight="700" fill="#152b40">2 · Assistance run — decide once</text>
+
+    <g>
+      <rect x="504" y="56" width="118" height="42" rx="9" fill="#ffffff" stroke="#234969" stroke-width="1.5"></rect>
+      <text x="563" y="81" text-anchor="middle" font-size="12" font-weight="700" fill="#152b40">queued</text>
+      <text x="563" y="95" text-anchor="middle" font-size="11" fill="#234969">1 active per draft</text>
+    </g>
+    <g>
+      <rect x="653" y="56" width="118" height="42" rx="9" fill="#ffffff" stroke="#234969" stroke-width="1.5"></rect>
+      <text x="712" y="81" text-anchor="middle" font-size="12" font-weight="700" fill="#152b40">running</text>
+      <text x="712" y="95" text-anchor="middle" font-size="11" fill="#234969">fake goroutine exec</text>
+    </g>
+    <g>
+      <rect x="802" y="56" width="118" height="42" rx="9" fill="#ffffff" stroke="#234969" stroke-width="1.5"></rect>
+      <text x="861" y="81" text-anchor="middle" font-size="12" font-weight="700" fill="#152b40">succeeded</text>
+      <text x="861" y="95" text-anchor="middle" font-size="11" fill="#234969">assessed batch stored</text>
+    </g>
+    <line x1="622" y1="77" x2="651" y2="77" stroke="#234969" stroke-width="2" marker-end="url(#tab-lifecycles-arrow-blue)"></line>
+    <line x1="771" y1="77" x2="800" y2="77" stroke="#234969" stroke-width="2" marker-end="url(#tab-lifecycles-arrow-blue)"></line>
+    <text x="637" y="48" text-anchor="middle" font-size="11" font-weight="700" fill="#152b40">goroutine starts</text>
+    <text x="786" y="48" text-anchor="middle" font-size="11" font-weight="700" fill="#152b40">valid output</text>
+
+    <g>
+      <rect x="504" y="138" width="118" height="42" rx="9" fill="#f8edce" stroke="#8a6d1f" stroke-width="1.5"></rect>
+      <text x="563" y="163" text-anchor="middle" font-size="12" font-weight="700" fill="#152b40">cancelled ✕</text>
+      <text x="563" y="177" text-anchor="middle" font-size="11" fill="#234969">late output discarded</text>
+    </g>
+    <g>
+      <rect x="653" y="138" width="118" height="42" rx="9" fill="#f8edce" stroke="#8a6d1f" stroke-width="1.5"></rect>
+      <text x="712" y="163" text-anchor="middle" font-size="12" font-weight="700" fill="#152b40">failed</text>
+      <text x="712" y="177" text-anchor="middle" font-size="11" fill="#234969">no assessed output</text>
+    </g>
+    <g>
+      <rect x="802" y="138" width="118" height="42" rx="9" fill="#152b40" stroke="#152b40" stroke-width="1.5"></rect>
+      <text x="861" y="163" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">decided ✓</text>
+      <text x="861" y="177" text-anchor="middle" font-size="11" fill="#e8f0f7">receipt · applied_rev</text>
+    </g>
+    <line x1="712" y1="98" x2="712" y2="134" stroke="#8a6d1f" stroke-width="2" marker-end="url(#tab-lifecycles-arrow-sand)"></line>
+    <text x="703" y="122" text-anchor="end" font-size="11" font-weight="700" fill="#8a6d1f">✕ fail</text>
+    <line x1="861" y1="98" x2="861" y2="134" stroke="#152b40" stroke-width="2" marker-end="url(#tab-lifecycles-arrow-navy)"></line>
+    <text x="869" y="122" font-size="11" font-weight="700" fill="#152b40">decide</text>
+
+    <path d="M563,98 V134" fill="none" stroke="#8a6d1f" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tab-lifecycles-arrow-sand)"></path>
+    <text x="555" y="122" text-anchor="end" font-size="11" fill="#8a6d1f">cancel</text>
+    <path d="M680,98 V118 H600 V134" fill="none" stroke="#8a6d1f" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tab-lifecycles-arrow-sand)"></path>
+    <text x="640" y="112" text-anchor="middle" font-size="11" fill="#8a6d1f">cancel →</text>
+    <path d="M920,77 H938 V199 H563 V184" fill="none" stroke="#8a6d1f" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tab-lifecycles-arrow-sand)"></path>
+    <text x="750" y="193" text-anchor="middle" font-size="11" fill="#8a6d1f">succeeded-unapplied → cancel</text>
+
+    <g>
+      <rect x="504" y="218" width="276" height="42" rx="9" fill="#ffffff" stroke="#234969" stroke-width="1.5"></rect>
+      <text x="642" y="243" text-anchor="middle" font-size="12" font-weight="700" fill="#152b40">fake goroutine (default provider)</text>
+      <text x="642" y="257" text-anchor="middle" font-size="11" fill="#234969">dismiss-only ⇒ applied_revision=0 · no rev</text>
+    </g>
+    <g>
+      <rect x="796" y="218" width="140" height="42" rx="9" fill="#f8edce" stroke="#8a6d1f" stroke-width="1.5"></rect>
+      <text x="866" y="243" text-anchor="middle" font-size="12" font-weight="700" fill="#152b40">✕ already-decided</text>
+      <text x="866" y="257" text-anchor="middle" font-size="11" fill="#234969">RUN_ALREADY_DECIDED</text>
+    </g>
+    <line x1="861" y1="180" x2="861" y2="214" stroke="#8a6d1f" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tab-lifecycles-arrow-sand)"></line>
+    <text x="853" y="203" text-anchor="end" font-size="11" fill="#8a6d1f">new-key re-apply ✕</text>
+
+    <!-- ============ Panel 3: Corpus ============ -->
+    <text x="24" y="312" font-size="15" font-weight="700" fill="#152b40">3 · Corpus — stage → freeze once</text>
+
+    <g>
+      <rect x="24" y="344" width="118" height="42" rx="9" fill="#ffffff" stroke="#234969" stroke-width="1.5"></rect>
+      <text x="83" y="369" text-anchor="middle" font-size="12" font-weight="700" fill="#152b40">no sources</text>
+      <text x="83" y="383" text-anchor="middle" font-size="11" fill="#234969">confirmed review only</text>
+    </g>
+    <g>
+      <rect x="173" y="344" width="118" height="42" rx="9" fill="#ffffff" stroke="#234969" stroke-width="1.5"></rect>
+      <text x="232" y="369" text-anchor="middle" font-size="12" font-weight="700" fill="#152b40">staging</text>
+      <text x="232" y="383" text-anchor="middle" font-size="11" fill="#234969">verbatim · per-source</text>
+    </g>
+    <g>
+      <rect x="322" y="344" width="118" height="42" rx="9" fill="#ffffff" stroke="#234969" stroke-width="1.5"></rect>
+      <text x="381" y="369" text-anchor="middle" font-size="12" font-weight="700" fill="#152b40">preview computed</text>
+      <text x="381" y="383" text-anchor="middle" font-size="11" fill="#234969">dedup · not persisted</text>
+    </g>
+    <line x1="142" y1="365" x2="171" y2="365" stroke="#234969" stroke-width="2" marker-end="url(#tab-lifecycles-arrow-blue)"></line>
+    <line x1="291" y1="365" x2="320" y2="365" stroke="#234969" stroke-width="2" marker-end="url(#tab-lifecycles-arrow-blue)"></line>
+    <text x="157" y="336" text-anchor="middle" font-size="11" font-weight="700" fill="#152b40">stage RIS/NBIB</text>
+    <text x="306" y="336" text-anchor="middle" font-size="11" font-weight="700" fill="#152b40">preview dedup</text>
+
+    <path d="M200,386 V400 H264 V390" fill="none" stroke="#234969" stroke-width="2" marker-end="url(#tab-lifecycles-arrow-blue)"></path>
+    <text x="232" y="396" text-anchor="middle" font-size="11" fill="#234969">dup key replay</text>
+
+    <line x1="381" y1="386" x2="381" y2="422" stroke="#152b40" stroke-width="2" marker-end="url(#tab-lifecycles-arrow-navy)"></line>
+    <text x="373" y="410" text-anchor="end" font-size="11" font-weight="700" fill="#152b40">accept</text>
+
+    <g>
+      <rect x="322" y="426" width="118" height="42" rx="9" fill="#ffffff" stroke="#234969" stroke-width="1.5"></rect>
+      <text x="381" y="451" text-anchor="middle" font-size="12" font-weight="700" fill="#152b40">accepted snapshot</text>
+      <text x="381" y="465" text-anchor="middle" font-size="11" fill="#234969">UNIQUE · fp-bound</text>
+    </g>
+    <g>
+      <rect x="173" y="426" width="118" height="42" rx="9" fill="#152b40" stroke="#152b40" stroke-width="1.5"></rect>
+      <text x="232" y="451" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">frozen</text>
+      <text x="232" y="465" text-anchor="middle" font-size="11" fill="#e8f0f7">sources frozen</text>
+    </g>
+    <line x1="322" y1="447" x2="293" y2="447" stroke="#152b40" stroke-width="2" marker-end="url(#tab-lifecycles-arrow-navy)"></line>
+    <text x="307" y="418" text-anchor="middle" font-size="11" font-weight="700" fill="#152b40">UNIQUE(review_id)</text>
+
+    <g>
+      <rect x="24" y="506" width="140" height="42" rx="9" fill="#ffffff" stroke="#234969" stroke-width="1.5"></rect>
+      <text x="94" y="531" text-anchor="middle" font-size="12" font-weight="700" fill="#152b40">accept retry</text>
+      <text x="94" y="545" text-anchor="middle" font-size="11" fill="#234969">same snapshot returned</text>
+    </g>
+    <g>
+      <rect x="180" y="506" width="170" height="42" rx="9" fill="#f8edce" stroke="#8a6d1f" stroke-width="1.5"></rect>
+      <text x="265" y="531" text-anchor="middle" font-size="12" font-weight="700" fill="#152b40">✕ stage after accept</text>
+      <text x="265" y="545" text-anchor="middle" font-size="11" fill="#234969">CORPUS_ALREADY_ACCEPTED</text>
+    </g>
+    <path d="M232,468 V486 H94 V502" fill="none" stroke="#234969" stroke-width="2" marker-end="url(#tab-lifecycles-arrow-blue)"></path>
+    <text x="163" y="480" text-anchor="middle" font-size="11" font-weight="700" fill="#152b40">accept retry → same</text>
+    <path d="M265,468 V502" fill="none" stroke="#8a6d1f" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tab-lifecycles-arrow-sand)"></path>
+    <text x="273" y="490" font-size="11" fill="#8a6d1f">new stage ✕ 409</text>
+    <!-- ============ Panel 4: Screening batch ============ -->
+    <text x="504" y="312" font-size="15" font-weight="700" fill="#152b40">4 · Screening batch — collect once</text>
+
+    <g>
+      <rect x="504" y="344" width="118" height="42" rx="9" fill="#ffffff" stroke="#234969" stroke-width="1.5"></rect>
+      <text x="563" y="369" text-anchor="middle" font-size="12" font-weight="700" fill="#152b40">created · open</text>
+      <text x="563" y="383" text-anchor="middle" font-size="11" fill="#234969">fingerprints bound</text>
+    </g>
+    <g>
+      <rect x="653" y="344" width="118" height="42" rx="9" fill="#ffffff" stroke="#234969" stroke-width="1.5"></rect>
+      <text x="712" y="369" text-anchor="middle" font-size="12" font-weight="700" fill="#152b40">voting</text>
+      <text x="712" y="383" text-anchor="middle" font-size="11" fill="#234969">per-seat heads evolve</text>
+    </g>
+    <g>
+      <rect x="802" y="344" width="118" height="42" rx="9" fill="#ffffff" stroke="#234969" stroke-width="1.5"></rect>
+      <text x="861" y="369" text-anchor="middle" font-size="12" font-weight="700" fill="#152b40">adjudicating</text>
+      <text x="861" y="383" text-anchor="middle" font-size="11" fill="#234969">2 current heads</text>
+    </g>
+    <line x1="622" y1="365" x2="651" y2="365" stroke="#234969" stroke-width="2" marker-end="url(#tab-lifecycles-arrow-blue)"></line>
+    <line x1="771" y1="365" x2="800" y2="365" stroke="#234969" stroke-width="2" marker-end="url(#tab-lifecycles-arrow-blue)"></line>
+    <text x="637" y="336" text-anchor="middle" font-size="11" font-weight="700" fill="#152b40">open · no collection</text>
+    <text x="786" y="336" text-anchor="middle" font-size="11" font-weight="700" fill="#152b40">heads disagree</text>
+
+    <g>
+      <rect x="504" y="426" width="118" height="42" rx="9" fill="#f8edce" stroke="#8a6d1f" stroke-width="1.5" stroke-dasharray="5 4"></rect>
+      <text x="563" y="451" text-anchor="middle" font-size="12" font-weight="700" fill="#152b40">✕ stale binding</text>
+      <text x="563" y="465" text-anchor="middle" font-size="11" fill="#234969">STALE_BINDING · 409</text>
+    </g>
+    <path d="M563,386 V422" fill="none" stroke="#8a6d1f" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tab-lifecycles-arrow-sand)"></path>
+    <text x="571" y="418" font-size="11" fill="#8a6d1f">echo mismatch ✕</text>
+
+    <g>
+      <rect x="653" y="426" width="118" height="42" rx="9" fill="#f8edce" stroke="#8a6d1f" stroke-width="1.5"></rect>
+      <text x="712" y="451" text-anchor="middle" font-size="12" font-weight="700" fill="#152b40">collect refused</text>
+      <text x="712" y="465" text-anchor="middle" font-size="11" fill="#234969">422 · COLLECT_REFUSED</text>
+    </g>
+    <g>
+      <rect x="802" y="426" width="118" height="42" rx="9" fill="#152b40" stroke="#152b40" stroke-width="1.5"></rect>
+      <text x="861" y="451" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">collected ✓</text>
+      <text x="861" y="465" text-anchor="middle" font-size="11" fill="#e8f0f7">persisted once</text>
+    </g>
+    <line x1="861" y1="386" x2="861" y2="422" stroke="#152b40" stroke-width="2" marker-end="url(#tab-lifecycles-arrow-navy)"></line>
+    <text x="853" y="410" text-anchor="end" font-size="11" font-weight="700" fill="#152b40">all final ✓</text>
+    <line x1="712" y1="386" x2="712" y2="422" stroke="#8a6d1f" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tab-lifecycles-arrow-sand)"></line>
+    <text x="703" y="410" text-anchor="end" font-size="11" fill="#8a6d1f">collect ✕</text>
+
+    <path d="M771,447 H787 V403 H861 V390" fill="none" stroke="#234969" stroke-width="2" marker-end="url(#tab-lifecycles-arrow-blue)"></path>
+    <text x="810" y="397" text-anchor="middle" font-size="11" font-weight="700" fill="#152b40">fix → retry</text>
+
+    <g>
+      <rect x="504" y="506" width="180" height="42" rx="9" fill="#ffffff" stroke="#234969" stroke-width="1.5"></rect>
+      <text x="594" y="531" text-anchor="middle" font-size="12" font-weight="700" fill="#152b40">heads evolve · supersede</text>
+      <text x="594" y="545" text-anchor="middle" font-size="11" fill="#234969">same study+seat+batch only</text>
+    </g>
+    <path d="M504,527 H496 V406 H690 V390" fill="none" stroke="#234969" stroke-width="2" marker-end="url(#tab-lifecycles-arrow-blue)"></path>
+    <text x="590" y="398" text-anchor="middle" font-size="11" font-weight="700" fill="#152b40">supersede own head ↺</text>
+
+    <g>
+      <rect x="700" y="506" width="236" height="42" rx="9" fill="#f8edce" stroke="#8a6d1f" stroke-width="1.5"></rect>
+      <text x="818" y="531" text-anchor="middle" font-size="12" font-weight="700" fill="#152b40">✕ vote/adjudicate after collect</text>
+      <text x="818" y="545" text-anchor="middle" font-size="11" fill="#234969">409 ALREADY_COLLECTED · retry=same</text>
+    </g>
+    <path d="M861,468 V486 H818 V502" fill="none" stroke="#8a6d1f" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#tab-lifecycles-arrow-sand)"></path>
+    <text x="840" y="480" text-anchor="middle" font-size="11" fill="#8a6d1f">edits after collect ✕</text>
+  </svg>
+
+  <ul class="notes">
+    <li><strong>Draft + protocol invariants.</strong> <code>drafts.state</code> is <code>CHECK(state IN ('draft','confirmed'))</code> (<code>drafts.go:99</code>); <code>SaveDraft</code> is a CAS — <code>current == expected</code> and <code>state='draft'</code>, else <code>StaleDraftError</code> → 409 <code>STALE_DRAFT</code> with <code>current_revision</code> — and each save appends an immutable <code>draft_revisions</code> row. <code>CreatePreview</code> binds actor, draft, revision, digest, template and compiler, expiring at <code>now.Add(30 * time.Minute)</code> (<code>protocols.go:105</code>, verified in code); <code>ConfirmDraft</code> checks expiry <em>before</em> payload integrity, then fingerprint and the exact <code>IMMUTABLE_PROTOCOL_V1</code> acknowledgment set (<code>PREVIEW_MISMATCH</code>), and commits Genesis audit event + review + protocol v1 + <code>state='confirmed'</code> + receipt in one transaction. <code>GetProtocol</code> read-back re-verifies every binding; a same-key confirm replays the stored receipt.</li>
+    <li><strong>Assistance run invariants.</strong> <code>assistance_runs.status</code> is <code>CHECK(... IN ('queued','running','succeeded','failed','cancelled','superseded'))</code> (<code>drafts.go:124</code>), bound to <code>base_revision</code>; at most one <code>queued|running</code> run per draft, a second create is <code>ErrAssistanceRunConflict</code>. The goroutine transitions conditionally (<code>queued→running→succeeded|failed</code> with <code>provider_error</code> / <code>provider_output_too_large</code> / <code>malformed_output</code>), so a cancel that wins the race makes late output be discarded; cancel is allowed from queued/running/succeeded-unapplied, refused for <code>failed</code> or already-applied runs. <code>ApplyAssistanceDecisions</code> accepts only <code>succeeded</code>, refuses any second decision under a new key with <code>RUN_ALREADY_DECIDED</code> (409; only an idempotency replay of the original key bypasses it, resolved before status and CAS checks), re-checks <code>current == run.BaseRevision == cmd.BaseRevision</code> (<code>STALE_DRAFT</code>), and writes at most one new revision — accepted proposals create rev N+1 with a DEC receipt naming <code>applied_revision</code>, dismiss-only creates none (<code>applied_revision = 0</code>).</li>
+    <li><strong>Corpus invariants.</strong> Staging requires a confirmed review (<code>ErrCorpusReviewNotConfirmed</code> is distinct from unknown-review 404), persists original bytes verbatim per source under a monotonically increasing <code>staging_seq</code>, and is idempotent per (actor, <code>stage</code> key) — same payload replays, different payload conflicts. <code>PreviewCorpus</code> runs dedup in a read-only transaction and persists nothing; <code>AcceptCorpus</code> binds the confirmed protocol fingerprint + version into the single <code>corpus_snapshots</code> row (<code>review_id UNIQUE</code>, <code>drafts.go:144</code>), refuses an empty stage (<code>CORPUS_EMPTY</code>), and a retry under the same <em>or a new</em> key returns the existing snapshot — while any later staging fails <code>ErrCorpusAlreadyAccepted</code> → 409 <code>CORPUS_ALREADY_ACCEPTED</code>.</li>
+    <li><strong>Screening batch invariants.</strong> There is no batch status column: <em>open</em> means no <code>screening_collections</code> row exists (<code>batch_id UNIQUE</code>, <code>drafts.go:163</code>), and there is one batch per snapshot (<code>snapshot_id UNIQUE</code>), bound to protocol + snapshot fingerprints and a <code>batch_sha256</code> over both fingerprints plus sorted study IDs. A fingerprint echo mismatch on any vote/adjudication is 409 <code>STALE_BINDING</code> returning the expected fingerprints. Heads are derived, never stored: superseded votes drop out, the earliest same-outcome head per seat wins, disagreement <em>within</em> a seat is a conflict, <em>across</em> seats is a disagreement; adjudication must name exactly the two current heads of distinct seats. <code>Collect</code> refuses the whole batch atomically (422 <code>COLLECT_REFUSED</code> with per-study <code>undecided</code> / <code>per_seat_conflict</code> / <code>disagreement_requires_adjudication</code> reasons, nothing persisted) or persists the collection once; repeat collect returns it, and later votes/adjudications get 409 <code>ALREADY_COLLECTED</code>.</li>
+    <li><strong>Watch-out: dead status and preview tombstones.</strong> <code>'superseded'</code> exists only in the <code>assistance_runs</code> CHECK constraint — no constant in <code>assistance.go</code> and no writer anywhere assigns it (screening <em>votes</em> are superseded by linkage, a different concept), so do not model a run transition into it. Preview expiry (30 minutes, above) is checked before integrity precisely so that <code>cleanup.go</code> can tombstone expired, unreferenced preview payloads to <code>{"expired":true}</code> while keeping the row — a later confirm still returns the documented 409 <code>EXPIRED_PREVIEW</code> after a restart, and confirmed previews are never tombstoned.</li>
+    <li><strong>Watch-out: run goroutines are abandoned on close.</strong> Execution is an in-process goroutine (<code>executeAssistanceRun</code>, tracked by <code>assistanceWG</code> and a per-run cancel map) against a provider that defaults to <code>assistance.NewFake()</code> when none is set — there is no durable queue or requeue. <code>Store.Close()</code> (<code>store.go:119</code>) only closes the catalog DB: it neither waits on the WaitGroup nor cancels runs, so closing or restarting strands any <code>queued</code>/<code>running</code> run in that state, and a late conditional transition simply returns false and discards its output.</li>
+  </ul>
+</section>

@@ -19,9 +19,12 @@ import (
 var ErrStaleDraft = errors.New("stale draft revision")
 
 const (
-	workspaceSchemaV1        = 1
-	workspaceSchemaDrafts    = 2
-	workspaceSchemaProtocols = 3
+	workspaceSchemaV1         = 1
+	workspaceSchemaDrafts     = 2
+	workspaceSchemaProtocols  = 3
+	workspaceSchemaAssistance = 4
+	workspaceSchemaCorpus     = 5
+	workspaceSchemaScreening  = 6
 )
 
 type StaleDraftError struct {
@@ -74,10 +77,10 @@ func migrateDrafts(ctx context.Context, db *sql.DB) error {
 	if err := db.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&version); err != nil {
 		return err
 	}
-	if version == workspaceSchemaProtocols {
+	if version == workspaceSchemaScreening {
 		return nil
 	}
-	if version != workspaceSchemaV1 && version != workspaceSchemaDrafts {
+	if version != workspaceSchemaV1 && version != workspaceSchemaDrafts && version != workspaceSchemaProtocols && version != workspaceSchemaAssistance && version != workspaceSchemaCorpus {
 		return ErrUnavailable
 	}
 	tx, err := db.BeginTx(ctx, nil)
@@ -101,7 +104,7 @@ PRAGMA user_version=2;`)
 			return err
 		}
 		version = workspaceSchemaDrafts
-	} else if version != workspaceSchemaDrafts && version != workspaceSchemaProtocols {
+	} else if version != workspaceSchemaDrafts && version != workspaceSchemaProtocols && version != workspaceSchemaAssistance && version != workspaceSchemaCorpus && version != workspaceSchemaScreening {
 		return ErrUnavailable
 	}
 	if version == workspaceSchemaDrafts {
@@ -111,6 +114,54 @@ CREATE TABLE reviews(id TEXT PRIMARY KEY, draft_id TEXT NOT NULL UNIQUE REFERENC
 CREATE TABLE protocol_versions(review_id TEXT NOT NULL REFERENCES reviews(id), version INTEGER NOT NULL, preview_id TEXT NOT NULL UNIQUE REFERENCES previews(id), fingerprint TEXT NOT NULL, protocol BLOB NOT NULL, event_id TEXT NOT NULL UNIQUE REFERENCES audit_events(event_id), receipt BLOB NOT NULL, PRIMARY KEY(review_id,version));
 CREATE TABLE confirmation_requests(actor TEXT NOT NULL, request_key TEXT NOT NULL, request_hash TEXT NOT NULL, review_id TEXT NOT NULL REFERENCES reviews(id), response BLOB NOT NULL, PRIMARY KEY(actor,request_key));
 PRAGMA user_version=3;`)
+		if err != nil {
+			return err
+		}
+		version = workspaceSchemaProtocols
+	}
+	if version == workspaceSchemaProtocols {
+		_, err = tx.ExecContext(ctx, `
+CREATE TABLE assistance_runs(id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL, draft_id TEXT NOT NULL REFERENCES drafts(id), base_revision INTEGER NOT NULL, status TEXT NOT NULL CHECK(status IN ('queued','running','succeeded','failed','cancelled','superseded')), provider TEXT NOT NULL, model TEXT NOT NULL, prompt_version TEXT NOT NULL, actor TEXT NOT NULL, request BLOB NOT NULL, assessed BLOB, failure TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL, finished_at TEXT NOT NULL DEFAULT '');
+CREATE INDEX assistance_runs_draft_status ON assistance_runs(draft_id,status,created_at);
+CREATE TABLE assistance_proposals(id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES assistance_runs(id), provider_id TEXT NOT NULL, operation TEXT NOT NULL, target BLOB NOT NULL, value BLOB NOT NULL, rationale TEXT NOT NULL, material INTEGER NOT NULL, status TEXT NOT NULL);
+CREATE INDEX assistance_proposals_run ON assistance_proposals(run_id);
+CREATE TABLE assistance_decisions(id TEXT PRIMARY KEY, proposal_id TEXT NOT NULL UNIQUE REFERENCES assistance_proposals(id), run_id TEXT NOT NULL REFERENCES assistance_runs(id), draft_id TEXT NOT NULL REFERENCES drafts(id), actor TEXT NOT NULL, action TEXT NOT NULL, edited_value BLOB, base_revision INTEGER NOT NULL, applied_revision INTEGER, provider TEXT NOT NULL, model TEXT NOT NULL, prompt_version TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE INDEX assistance_decisions_run ON assistance_decisions(run_id);
+CREATE TABLE assistance_requests(actor TEXT NOT NULL, operation TEXT NOT NULL, request_key TEXT NOT NULL, request_hash TEXT NOT NULL, run_id TEXT NOT NULL, draft_id TEXT NOT NULL, response BLOB NOT NULL, PRIMARY KEY(actor,operation,request_key), FOREIGN KEY(run_id) REFERENCES assistance_runs(id));
+PRAGMA user_version=4;`)
+		if err != nil {
+			return err
+		}
+		version = workspaceSchemaAssistance
+	}
+	if version == workspaceSchemaAssistance {
+		_, err = tx.ExecContext(ctx, `
+CREATE TABLE corpus_sources(id TEXT PRIMARY KEY, review_id TEXT NOT NULL REFERENCES reviews(id), label TEXT NOT NULL, format TEXT NOT NULL CHECK(format IN ('ris','nbib')), file_name TEXT NOT NULL, original_bytes BLOB NOT NULL, sha256 TEXT NOT NULL, byte_size INTEGER NOT NULL, staging_seq INTEGER NOT NULL, created_by TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(review_id,staging_seq));
+CREATE INDEX corpus_sources_review ON corpus_sources(review_id,staging_seq);
+CREATE TABLE corpus_records(id TEXT PRIMARY KEY, source_id TEXT NOT NULL REFERENCES corpus_sources(id), position INTEGER NOT NULL, title TEXT, authors TEXT NOT NULL DEFAULT '[]', first_author_surname TEXT, year INTEGER, doi_original TEXT, doi_normalized TEXT, pubmed_id TEXT, abstract TEXT, UNIQUE(source_id,position));
+CREATE TABLE corpus_diagnostics(source_id TEXT NOT NULL REFERENCES corpus_sources(id), line INTEGER NOT NULL, code TEXT NOT NULL, message TEXT NOT NULL);
+CREATE INDEX corpus_diagnostics_source ON corpus_diagnostics(source_id,line);
+CREATE TABLE corpus_snapshots(id TEXT PRIMARY KEY, review_id TEXT NOT NULL UNIQUE REFERENCES reviews(id), protocol_fingerprint TEXT NOT NULL, protocol_version INTEGER NOT NULL, dedup_algorithm_version TEXT NOT NULL, record_count INTEGER NOT NULL, study_count INTEGER NOT NULL, fingerprint TEXT NOT NULL, created_by TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE corpus_studies(id TEXT PRIMARY KEY, snapshot_id TEXT NOT NULL REFERENCES corpus_snapshots(id), representative_record_id TEXT NOT NULL REFERENCES corpus_records(id), display_abstract TEXT);
+CREATE INDEX corpus_studies_snapshot ON corpus_studies(snapshot_id);
+CREATE TABLE corpus_study_records(snapshot_id TEXT NOT NULL REFERENCES corpus_snapshots(id), study_id TEXT NOT NULL REFERENCES corpus_studies(id), record_id TEXT NOT NULL REFERENCES corpus_records(id), rule TEXT NOT NULL, PRIMARY KEY(study_id,record_id));
+CREATE INDEX corpus_study_records_snapshot ON corpus_study_records(snapshot_id,study_id);
+CREATE TABLE corpus_requests(actor TEXT NOT NULL, operation TEXT NOT NULL, request_key TEXT NOT NULL, request_hash TEXT NOT NULL, snapshot_id TEXT REFERENCES corpus_snapshots(id), response BLOB NOT NULL, PRIMARY KEY(actor,operation,request_key));
+PRAGMA user_version=5;`)
+		if err != nil {
+			return err
+		}
+		version = workspaceSchemaCorpus
+	}
+	if version == workspaceSchemaCorpus {
+		_, err = tx.ExecContext(ctx, `
+CREATE TABLE screening_batches(id TEXT PRIMARY KEY, snapshot_id TEXT NOT NULL UNIQUE REFERENCES corpus_snapshots(id), review_id TEXT NOT NULL REFERENCES reviews(id), protocol_fingerprint TEXT NOT NULL, snapshot_fingerprint TEXT NOT NULL, batch_sha256 TEXT NOT NULL, created_by TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE INDEX screening_batches_review ON screening_batches(review_id);
+CREATE TABLE screening_events(id TEXT PRIMARY KEY, batch_id TEXT NOT NULL REFERENCES screening_batches(id), study_id TEXT NOT NULL REFERENCES corpus_studies(id), seat TEXT NOT NULL, actor TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('vote','adjudication')), outcome TEXT NOT NULL CHECK(outcome IN ('INCLUDE','MAYBE','EXCLUDE')), reason_code TEXT, note TEXT, supersedes_id TEXT REFERENCES screening_events(id), parent_ids TEXT, decided_at TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE INDEX screening_events_batch_study ON screening_events(batch_id,study_id,seat);
+CREATE TABLE screening_requests(actor TEXT NOT NULL, operation TEXT NOT NULL, request_key TEXT NOT NULL, request_hash TEXT NOT NULL, event_id TEXT, response BLOB NOT NULL, PRIMARY KEY(actor,operation,request_key));
+CREATE TABLE screening_collections(id TEXT PRIMARY KEY, batch_id TEXT NOT NULL UNIQUE REFERENCES screening_batches(id), response BLOB NOT NULL, data_digest TEXT NOT NULL, created_by TEXT NOT NULL, created_at TEXT NOT NULL);
+PRAGMA user_version=6;`)
 		if err != nil {
 			return err
 		}

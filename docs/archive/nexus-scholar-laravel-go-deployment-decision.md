@@ -1,5 +1,11 @@
 # Nexus Scholar web deployment decision
 
+> **Historical (superseded, 2026-12-13):** written 2026-12-08 before the
+> independent Go rewrite direction. Its recommendation to keep the Python engine,
+> including the "Go engine rewrite: No-go" option, does not describe the current
+> product direction ([rewrite plan](../go-rewrite/README.md)). Framework facts
+> about Laravel Go may still be useful.
+
 **8 December 2026 · Read-only architecture assessment · Decision: use the existing Python engine and Research UI for the first private pilot.** Laravel Go is a reasonable candidate for a thin web control plane if there is a demonstrated need for web accounts, administration, or independent UI releases. Defer production adoption of the beta, a Go engine rewrite, and public multi-tenant exposure. Keep the SQLite work on its own release path, starting with the fixture-only shadow verifier under the existing milestone approval. [Consolidated SQLite specification](https://chatgpt.com/library?file_id=libfile_0498bb52685881919e14ad8ea60a8c3d&account_id=personal)
 
 ## What exists today

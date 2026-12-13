@@ -9,6 +9,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"app/internal/inception"
 	"app/internal/localauth"
 	"app/internal/workspace"
 
@@ -35,6 +36,25 @@ type Store interface {
 	StageRestore(context.Context, string, io.Reader, int64) (workspace.RestoreInspection, error)
 	ConfirmRestore(context.Context, string, string, string) (workspace.RestoreStatus, error)
 	RestoreStatus(context.Context, string, string) (workspace.RestoreStatus, error)
+	CreateAssistanceRun(context.Context, string, string, string, string, workspace.AssistanceRunInput) (workspace.AssistanceRun, error)
+	ImportAssistanceRun(context.Context, string, string, string, string, workspace.AssistanceImportInput) (workspace.AssistanceRun, error)
+	GetAssistanceRun(context.Context, string, string, string, string) (workspace.AssistanceRun, error)
+	ListAssistanceRuns(context.Context, string, string, string) ([]workspace.AssistanceRun, error)
+	CancelAssistanceRun(context.Context, string, string, string, string) (workspace.AssistanceRun, error)
+	ApplyAssistanceDecisions(context.Context, string, string, string, string, string, inception.DecisionCommand) (workspace.AssistanceDecisionReceipt, error)
+	StageSource(context.Context, string, string, string, string, string, string, []byte) (workspace.CorpusSource, error)
+	ListCorpusSources(context.Context, string, string, string) ([]workspace.CorpusSource, error)
+	PreviewCorpus(context.Context, string, string, string) (workspace.CorpusPreview, error)
+	AcceptCorpus(context.Context, string, string, string, string) (workspace.CorpusSnapshot, error)
+	GetCorpusSnapshot(context.Context, string, string, string) (workspace.CorpusSnapshot, error)
+	CreateScreeningBatch(context.Context, string, string, string, string) (workspace.ScreeningBatch, error)
+	GetScreeningBatch(context.Context, string, string, string, string, string, bool) (workspace.ScreeningBatch, error)
+	CastVote(context.Context, string, string, string, string, string, string, workspace.ScreeningVoteInput) (workspace.ScreeningEvent, error)
+	Adjudicate(context.Context, string, string, string, string, string, string, workspace.ScreeningAdjudicationInput) (workspace.ScreeningEvent, error)
+	Collect(context.Context, string, string, string, string, string) (workspace.ScreeningCollection, error)
+	GetScreeningCollection(context.Context, string, string, string, string) (workspace.ScreeningCollection, error)
+	GetSettings(context.Context, string) (workspace.SettingsView, error)
+	UpdateSettings(context.Context, string, workspace.SettingsPatch) (workspace.SettingsView, error)
 }
 
 var _ Store = (*workspace.Store)(nil)
@@ -62,6 +82,10 @@ func (h Handler) Register(r *routing.Router) {
 	h.registerAudit(r)
 	h.registerBackups(r)
 	h.registerRestores(r)
+	h.registerAssistance(r)
+	h.registerCorpus(r)
+	h.registerScreening(r)
+	h.registerSettings(r)
 }
 
 func (h Handler) protect(next web.Handler) web.Handler {

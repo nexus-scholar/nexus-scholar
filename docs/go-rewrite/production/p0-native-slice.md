@@ -2,7 +2,7 @@
 
 Executable slice behind `internal/inception.CompileNative` (`nexus-native-protocol-v1`).
 The legacy Python-compatible `Compile` path and its four goldens are unchanged;
-the existing preview endpoint still uses that path.
+the preview endpoint now serves the native profile through `CompileDraftSnapshot`.
 Raw native drafts use `DecodeNative`; `Decode` remains the legacy decoder and
 rejects native-only members even when their values are null or empty.
 

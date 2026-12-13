@@ -3,8 +3,8 @@ export const input =
 export const button =
     'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 disabled:opacity-50';
 export const primary =
-    'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-50';
-export const panel = 'min-w-0 rounded-xl bg-white p-4 sm:p-7';
+    'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#234969] px-4 py-2 text-sm font-semibold text-white hover:bg-[#152b40] disabled:opacity-50';
+export const panel = 'min-w-0 rounded-xl border border-[#dce4e9] bg-white p-4 sm:p-7';
 export const chip = 'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset';
 
 export function Field({

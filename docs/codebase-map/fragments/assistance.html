@@ -1,0 +1,125 @@
+<section class="module" id="tab-assistance">
+  <h2>AI assistance — fake runs &amp; copy/import</h2>
+  <p class="lede">Two ingresses, one server pipeline: a deterministic fake run created against the saved draft revision, or a researcher-pasted external-model response imported under honest <code>pasted-response</code> provenance. Both build the request server-side, are capped and validated identically, are stored with server <code>PROP-</code> ids, and can change the draft only through per-proposal review and one atomic decision transaction.</p>
+
+  <svg viewBox="0 0 960 460" role="img" aria-label="AI assistance flow: fake POST assistance-runs via CreateAssistanceRun and import POST import merge into DecodeAndValidateProviderOutput, stored run, AssistancePanel review, POST decisions into ApplyAssistanceDecisions transaction, receipt applied_revision reconciled against a fresh GET draft">
+    <defs>
+      <marker id="tab-assistance-arrow-navy" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#1b2a4e"/>
+      </marker>
+      <marker id="tab-assistance-arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#2b5ea7"/>
+      </marker>
+      <marker id="tab-assistance-arrow-sand" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#8a6d1f"/>
+      </marker>
+    </defs>
+
+    <!-- ===== Path 1: Fake ===== -->
+    <rect x="10" y="16" width="200" height="100" rx="8" fill="#eef3fb" stroke="#1b2a4e" stroke-width="1.5"/>
+    <text x="110" y="38" text-anchor="middle" font-size="14" font-weight="bold" fill="#1b2a4e">1 · Fake ingress</text>
+    <text x="22" y="58" font-size="12" fill="#1b2a4e">POST assistance-runs</text>
+    <text x="22" y="74" font-size="12" fill="#1b2a4e">handler createAssistanceRun</text>
+    <text x="22" y="90" font-size="12" fill="#1b2a4e">Idempotency-Key ≤200B</text>
+    <text x="22" y="106" font-size="12" fill="#5a6b8a">{brief, selected/locked?, ev?}</text>
+
+    <line x1="210" y1="66" x2="226" y2="66" stroke="#1b2a4e" stroke-width="2" marker-end="url(#tab-assistance-arrow-navy)"/>
+
+    <rect x="230" y="16" width="215" height="100" rx="8" fill="#ffffff" stroke="#2b5ea7" stroke-width="1.5"/>
+    <text x="337" y="38" text-anchor="middle" font-size="13" font-weight="bold" fill="#1b2a4e">CreateAssistanceRun</text>
+    <text x="242" y="58" font-size="12" fill="#1b2a4e">buildAssistanceRequest from</text>
+    <text x="242" y="74" font-size="12" fill="#1b2a4e">immutable current revision</text>
+    <text x="242" y="90" font-size="12" fill="#1b2a4e">default select · default</text>
+    <text x="242" y="106" font-size="12" fill="#1b2a4e">language lock · goroutine Fake</text>
+
+    <!-- ===== Path 2: Import ===== -->
+    <rect x="10" y="132" width="200" height="100" rx="8" fill="#f5ead1" stroke="#8a6d1f" stroke-width="1.5"/>
+    <text x="110" y="154" text-anchor="middle" font-size="14" font-weight="bold" fill="#1b2a4e">2 · Import ingress</text>
+    <text x="22" y="174" font-size="12" fill="#1b2a4e">POST …/import</text>
+    <text x="22" y="190" font-size="12" fill="#1b2a4e">{provider_label?, output}</text>
+    <text x="22" y="206" font-size="12" fill="#1b2a4e">handler importAssistanceRun</text>
+    <text x="22" y="222" font-size="12" fill="#5a6b8a">copy prompt → external → paste</text>
+
+    <line x1="210" y1="182" x2="226" y2="182" stroke="#8a6d1f" stroke-width="2" marker-end="url(#tab-assistance-arrow-sand)"/>
+
+    <rect x="230" y="132" width="215" height="100" rx="8" fill="#fdf8ec" stroke="#8a6d1f" stroke-width="1.5"/>
+    <text x="337" y="154" text-anchor="middle" font-size="13" font-weight="bold" fill="#1b2a4e">ImportAssistanceRun</text>
+    <text x="242" y="174" font-size="12" fill="#1b2a4e">cap bytes before decode</text>
+    <text x="242" y="190" font-size="12" fill="#1b2a4e">extract single JSON object</text>
+    <text x="242" y="206" font-size="12" fill="#1b2a4e">buildAssistanceRequest:</text>
+    <text x="242" y="222" font-size="12" fill="#1b2a4e">nil/nil + [ev-brief-1] only</text>
+
+    <!-- ===== Merge into validation ===== -->
+    <path d="M445,66 L458,66 L458,104 L466,104" fill="none" stroke="#2b5ea7" stroke-width="2" marker-end="url(#tab-assistance-arrow-blue)"/>
+    <text x="452" y="58" text-anchor="middle" font-size="12" fill="#2b5ea7">raw</text>
+    <path d="M445,182 L458,182 L458,150 L466,150" fill="none" stroke="#8a6d1f" stroke-width="2" marker-end="url(#tab-assistance-arrow-sand)"/>
+    <text x="452" y="196" text-anchor="middle" font-size="12" fill="#8a6d1f">json</text>
+
+    <rect x="470" y="70" width="220" height="120" rx="8" fill="#dbe7f5" stroke="#1b2a4e" stroke-width="1.5"/>
+    <text x="580" y="92" text-anchor="middle" font-size="13" font-weight="bold" fill="#1b2a4e">DecodeAndValidate-</text>
+    <text x="580" y="108" text-anchor="middle" font-size="13" font-weight="bold" fill="#1b2a4e">ProviderOutput</text>
+    <text x="482" y="128" font-size="12" fill="#1b2a4e">partial validity: valid kept,</text>
+    <text x="482" y="144" font-size="12" fill="#1b2a4e">invalid → ProposalIssue drop</text>
+    <text x="482" y="160" font-size="12" fill="#1b2a4e">claim scan · locks → blocked</text>
+    <text x="482" y="176" font-size="12" fill="#5a6b8a">materiality server-derived</text>
+
+    <line x1="690" y1="130" x2="706" y2="130" stroke="#1b2a4e" stroke-width="2" marker-end="url(#tab-assistance-arrow-navy)"/>
+
+    <!-- ===== Stored run ===== -->
+    <rect x="710" y="70" width="240" height="120" rx="8" fill="#f5ead1" stroke="#8a6d1f" stroke-width="1.5"/>
+    <text x="830" y="92" text-anchor="middle" font-size="14" font-weight="bold" fill="#1b2a4e">Stored run</text>
+    <text x="722" y="112" font-size="12" fill="#1b2a4e">server PROP- ids assigned</text>
+    <text x="722" y="128" font-size="12" fill="#1b2a4e">provider id kept separately</text>
+    <text x="722" y="144" font-size="12" fill="#1b2a4e">request snapshot + assessed</text>
+    <text x="722" y="160" font-size="12" fill="#1b2a4e">import: pasted-response ·</text>
+    <text x="722" y="176" font-size="12" fill="#8a6d1f">CopyPromptVersion provenance</text>
+
+    <path d="M830,190 L830,208 L805,208 L805,222" fill="none" stroke="#1b2a4e" stroke-width="2" marker-end="url(#tab-assistance-arrow-navy)"/>
+
+    <!-- ===== Apply (bottom-left, wide) ===== -->
+    <rect x="10" y="226" width="620" height="108" rx="8" fill="#eef3fb" stroke="#1b2a4e" stroke-width="1.5"/>
+    <text x="320" y="250" text-anchor="middle" font-size="14" font-weight="bold" fill="#1b2a4e">POST decisions → ApplyAssistanceDecisions — one transaction</text>
+    <text x="22" y="272" font-size="12" fill="#1b2a4e">authz (draftDB) → replay (original receipt) → run status (succeeded only)</text>
+    <text x="22" y="288" font-size="12" fill="#1b2a4e">→ ErrAssistanceRunAlreadyDecided if decided → revision CAS (StaleDraftError)</text>
+    <text x="22" y="304" font-size="12" fill="#1b2a4e">→ lock + eligibility recheck from stored req/assessed → inception.ApplyDecisions</text>
+    <text x="22" y="320" font-size="12" fill="#5a6b8a">atomic: ≤1 new revision + decisions/provenance + audit + receipt row</text>
+
+    <line x1="650" y1="280" x2="634" y2="280" stroke="#2b5ea7" stroke-width="2" marker-end="url(#tab-assistance-arrow-blue)"/>
+
+    <!-- ===== UI review (bottom-right) ===== -->
+    <rect x="654" y="226" width="296" height="108" rx="8" fill="#ffffff" stroke="#2b5ea7" stroke-width="1.5"/>
+    <text x="802" y="248" text-anchor="middle" font-size="13" font-weight="bold" fill="#1b2a4e">UI review — AssistancePanel.tsx</text>
+    <text x="666" y="270" font-size="12" fill="#1b2a4e">poll queued/running (bounded)</text>
+    <text x="666" y="286" font-size="12" fill="#1b2a4e">per PROP-: accept / edit / dismiss</text>
+    <text x="666" y="302" font-size="12" fill="#1b2a4e">blocked proposals: no radios</text>
+    <text x="666" y="318" font-size="12" fill="#5a6b8a">stale / decided: not actionable</text>
+
+    <!-- ===== Receipt + fresh GET ===== -->
+    <line x1="300" y1="334" x2="300" y2="346" stroke="#1b2a4e" stroke-width="2" marker-end="url(#tab-assistance-arrow-navy)"/>
+
+    <rect x="10" y="350" width="610" height="96" rx="8" fill="#dbe7f5" stroke="#1b2a4e" stroke-width="1.5"/>
+    <text x="315" y="374" text-anchor="middle" font-size="14" font-weight="bold" fill="#1b2a4e">AssistanceDecisionReceipt</text>
+    <text x="22" y="396" font-size="12" fill="#1b2a4e">applied_revision = new revision, or 0 if dismiss-only (no revision)</text>
+    <text x="22" y="412" font-size="12" fill="#1b2a4e">current_revision = after this tx · decisions[] provenance per proposal</text>
+    <text x="22" y="428" font-size="12" fill="#5a6b8a">stored as apply_decisions idempotency receipt (replay source)</text>
+
+    <line x1="620" y1="398" x2="636" y2="398" stroke="#1b2a4e" stroke-width="2" marker-end="url(#tab-assistance-arrow-navy)"/>
+
+    <rect x="640" y="350" width="310" height="96" rx="8" fill="#fdf8ec" stroke="#8a6d1f" stroke-width="1.5"/>
+    <text x="795" y="374" text-anchor="middle" font-size="14" font-weight="bold" fill="#1b2a4e">Fresh GET draft in UI</text>
+    <text x="652" y="396" font-size="12" fill="#1b2a4e">refreshRunAndDraft → onFreshDraft</text>
+    <text x="652" y="412" font-size="12" fill="#1b2a4e">banner uses applied_revision</text>
+    <text x="652" y="428" font-size="12" fill="#5a6b8a">editor shows latest saved revision</text>
+  </svg>
+
+  <div class="notes">
+    <ul>
+      <li><strong>Responsibility &amp; seam.</strong> <code>internal/assistance/provider.go</code> defines the <code>Provider</code> interface (<code>Name/Model/PromptVersion/Generate</code>) and the deterministic <code>Fake</code> (pure function of the request; modes normal/mixed/malformed/oversized/error, with test gate/override). Nexus never calls a model on the import path: provenance there is the honest constant <code>PastedResponseProvider = "pasted-response"</code>, with <code>model</code> = trimmed <code>provider_label</code> (≤80 runes; empty → <code>unknown</code>) and server-set <code>prompt_version = CopyPromptVersion</code> (<code>copy-prompt-v1</code>, mirrored in <code>AssistancePanel.tsx</code>, never trusted from the client). Handlers in <code>handlers/researchworkspaces/assistance.go</code> are thin: session + <code>Idempotency-Key</code> (≤200B) checks, body limits (64KiB fake/decisions, 16KiB cancel, <code>MaxAssistanceOutputBytes</code>+64KiB import), strict field decode, and <code>assistanceError</code> mapping.</li>
+      <li><strong>Shared request builder, diverging lifecycles.</strong> Both paths call <code>buildAssistanceRequest</code> (<code>internal/workspace/assistance.go</code>) from the current immutable snapshot: nil <code>selected</code> → <code>defaultSelectedFields()</code>, nil <code>locked</code> with an explicit <code>intent.LanguageScope</code> → default language lock, plus pinned question <code>row_id</code>s and <code>PRISMA_SLR</code> v1. Fake: <code>CreateAssistanceRun</code> persists a <code>queued</code> row (one active queued/running per draft, else <code>ErrAssistanceRunConflict</code>) then launches <code>executeAssistanceRun</code> in a goroutine — failures persist a <code>failed</code> row for polling, and cancellation wins via conditional transitions (late output discarded). Import: <code>ImportAssistanceRun</code> (<code>assistance_import.go</code>) caps <code>output</code> at <code>MaxAssistanceOutputBytes</code> (512KiB) before decode, runs <code>extractProviderJSONObject</code> (exactly one balanced, valid-JSON top-level <code>{…}</code> in plain/fenced/prose-wrapped text), builds the request with no brief and the single <code>ImportEvidenceID = "ev-brief-1"</code>, and inserts a directly-<code>succeeded</code> row — malformed/oversized pastes persist <em>no</em> run and touch no draft (422).</li>
+      <li><strong>Validation &amp; storage boundary.</strong> <code>inception.DecodeAndValidateProviderOutput</code> (skimmed <code>proposals.go</code>) strictly decodes the envelope (unknown fields, duplicate keys, wrong <code>contract_version</code>, oversized lists → malformed), then validates proposals independently — partial validity: valid siblings are kept, invalid ones become dropped <code>ProposalIssue</code>s. A claim scan (<code>hasUnsupportedClaim</code>: search-run/result-count regexes and unknown <code>ev-…</code> tokens) drops unsupported text in rationale/assumptions/clarifications/warnings; locks (<code>LockBlocks</code>) yield retained <code>blocked</code> proposals; materiality is server-derived (<code>MaterialForOperation</code>). <code>serverAssessedOutput</code> then assigns server <code>PROP-</code> ids (provider-local ids kept in a separate column), and the stored <code>assistance_runs.request</code> snapshot plus assessed batch are the only authority at decision time — nothing client-supplied is trusted.</li>
+      <li><strong>Decision transaction.</strong> <code>POST …/{run}/decisions</code> → <code>ApplyAssistanceDecisions</code> in strict order: workspace authz (<code>draftDB</code>) → run-ownership → idempotency replay (returns the original receipt, including its <code>applied_revision</code>, even after later edits — resolved before status/CAS checks) → run status (<code>succeeded</code> only; cancelled/failed/not-ready refused) → <code>ErrAssistanceRunAlreadyDecided</code> when <code>decidedCount &gt; 0</code> (exactly-once; only replay bypasses it) → revision CAS (<code>current == run.BaseRevision == cmd.BaseRevision</code>, else <code>StaleDraftError</code>/409 <code>STALE_DRAFT</code>) → lock/eligibility/value recheck from the stored request+assessed via <code>inception.ApplyDecisions</code>. One commit writes at most one new draft revision (only if something was accepted; dismiss-only creates none, <code>applied_revision = 0</code>), <code>assistance_decisions</code> + provenance rows, the audit event, and the <code>apply_decisions</code> receipt in <code>assistance_requests</code>.</li>
+      <li><strong>UI review (<code>AssistancePanel.tsx</code>, skimmed).</strong> <code>buildCopyPrompt</code> renders the copy-prompt from the <em>saved</em> snapshot only (never dirty editor state), stating the language lock when the researcher has set a scope and allowing only <code>ev-brief-1</code> citations. Review is per <code>PROP-</code> id: accept / edit (typed <code>accept_with_edit</code> value built per operation) / dismiss radios — rendered only for actionable proposals (succeeded, <code>base_revision</code> current, undecided, not blocked); <code>blocked</code> proposals show a reason and explain themselves with <em>no radios</em>, and stale runs are flagged non-actionable. Create/import/apply retain their exact payload+key (session/local storage) so a lost response retries byte-identically (definite server errors clear the pending entry and refetch); polling is bounded (40 × 800ms). After apply, <code>refreshRunAndDraft</code> GETs run + fresh draft into the editor, while the banner keeps naming the receipt's <code>applied_revision</code> even if later manual edits move <code>current_revision</code> on.</li>
+      <li><strong>Watch-outs.</strong> Positional <code>FieldRef.Index</code> targets (criteria/concepts) are safe only because the CAS pins <code>base_revision</code> — any intervening save makes the run stale rather than mis-targeting. Eligibility is not authorization: a stored <code>eligible</code> flag is re-derived and lock-checked at apply, so a blocked proposal stays inapplicable even if resubmitted directly. The fake path's async failure modes (provider error / oversized / malformed → <code>failed</code> row) differ deliberately from import's sync no-row 422 — clients must handle both. One active run per draft means a second create/import surfaces <code>ASSISTANCE_RUN_CONFLICT</code> and the panel falls back to showing the existing run.</li>
+    </ul>
+  </div>
+</section>

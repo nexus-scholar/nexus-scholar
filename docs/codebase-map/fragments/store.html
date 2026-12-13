@@ -1,0 +1,130 @@
+<section class="module" id="tab-store">
+  <h2>Workspace store, audit chain &amp; backup/restore</h2>
+  <p class="lede">One <code>Store</code> (<code>internal/workspace/store.go</code>) owns a device catalog and one SQLite file per workspace: the catalog decides who may open a workspace, the workspace DB holds every draft, protocol and audit event, and all mutations go through a write-locked transaction that re-verifies the hash chain before appending the next link. Backups are verified <code>VACUUM INTO</code> snapshots in a two-file ZIP; restores are staged, inspected, ownership-granted and only then published (<code>backup.go</code>, <code>restore.go</code>).</p>
+
+  <svg viewBox="0 0 960 460" role="img" aria-labelledby="store-svg-title store-svg-desc" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+    <title id="store-svg-title">Workspace store: data root layout, Store.Open migrations, draftDB authorization, writeDraft transaction, audit hash chain, protocol genesis, backup and restore</title>
+    <desc id="store-svg-desc">Data root holds catalog.sqlite (workspace_catalog, installation_settings, restore_operations, local_actor) plus per-workspace directories with workspace.sqlite and an operation marker. Store.Open migrates catalog to v5 and workspaces forward-only to v6. draftDB authorizes via catalog Get(actor,id) before opening workspace.sqlite. writeDraft takes the write lock, checks the audit chain, resolves the idempotency receipt, inserts the revision, appends the audit event and commits. ConfirmDraft binds a preview into a genesis audit event; Backup VACUUMs a verified snapshot into a manifest ZIP; Restore stages, inspects, grants ownership, appends a recovery event and publishes.</desc>
+    <defs>
+      <marker id="tab-store-arrow-navy" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <path d="M0,0 L12,6 L0,12 z" fill="#1b2a4e"></path>
+      </marker>
+      <marker id="tab-store-arrow-blue" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <path d="M0,0 L12,6 L0,12 z" fill="#2f5aa6"></path>
+      </marker>
+      <marker id="tab-store-arrow-sand" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <path d="M0,0 L12,6 L0,12 z" fill="#8a6d2f"></path>
+      </marker>
+    </defs>
+
+    <!-- Row 1: layout -> open/migrate -> authorization -->
+    <g>
+      <rect x="16" y="16" width="296" height="116" rx="10" fill="#eaf1fa" stroke="#24457e" stroke-width="1.5"></rect>
+      <text x="32" y="40" font-size="13" font-weight="700" fill="#1b2a4e">Data root (0700)</text>
+      <text x="32" y="60" font-size="12" fill="#1b2a4e">catalog.sqlite — device catalog</text>
+      <text x="32" y="78" font-size="12" fill="#1b2a4e">workspace_catalog · local_actor ·</text>
+      <text x="32" y="96" font-size="12" fill="#1b2a4e">provisioning_claims · restore_</text>
+      <text x="32" y="114" font-size="12" fill="#1b2a4e">operations · installation_settings</text>
+      <text x="32" y="132" font-size="12" fill="#2f5aa6">per-workspace WSP-…/: workspace.sqlite</text>
+      <text x="32" y="150" font-size="12" fill="#2f5aa6">+ operation marker (0600, = OP-… id)</text>
+    </g>
+    <line x1="312" y1="74" x2="328" y2="74" stroke="#1b2a4e" stroke-width="2" marker-end="url(#tab-store-arrow-navy)"></line>
+
+    <g>
+      <rect x="332" y="16" width="296" height="116" rx="10" fill="#dce8f7" stroke="#24457e" stroke-width="1.5"></rect>
+      <text x="348" y="40" font-size="13" font-weight="700" fill="#1b2a4e">Store.Open → migrate (store.go)</text>
+      <text x="348" y="60" font-size="12" fill="#1b2a4e">MkdirAll 0700, EvalSymlinks, openDB</text>
+      <text x="348" y="78" font-size="12" fill="#1b2a4e">catalog migrate(…, 5) + migrateClaims</text>
+      <text x="348" y="96" font-size="12" fill="#1b2a4e">v1→v5: claims · local_actor · path +</text>
+      <text x="348" y="114" font-size="12" fill="#1b2a4e">restore_operations · settings table</text>
+      <text x="348" y="132" font-size="12" fill="#2f5aa6">workspace forward-only v1→v6 in</text>
+      <text x="348" y="150" font-size="12" fill="#2f5aa6">migrateDrafts (Get) · version &gt; max refused</text>
+    </g>
+    <line x1="628" y1="74" x2="644" y2="74" stroke="#1b2a4e" stroke-width="2" marker-end="url(#tab-store-arrow-navy)"></line>
+
+    <g>
+      <rect x="648" y="16" width="296" height="116" rx="10" fill="#f7eed3" stroke="#8a6d2f" stroke-width="1.5"></rect>
+      <text x="664" y="40" font-size="13" font-weight="700" fill="#1b2a4e">draftDB — catalog authz first</text>
+      <text x="664" y="60" font-size="12" fill="#1b2a4e">drafts.go: s.Get(ctx, actor, id) on</text>
+      <text x="664" y="78" font-size="12" fill="#1b2a4e">s.db (catalog): id=? AND actor=?,</text>
+      <text x="664" y="96" font-size="12" fill="#1b2a4e">state=active + s.verify (marker vs</text>
+      <text x="664" y="114" font-size="12" fill="#1b2a4e">operation_id, checkReceipt genesis)</text>
+      <text x="664" y="132" font-size="12" fill="#2f5aa6">only then openDB(workspace.sqlite,</text>
+      <text x="664" y="150" font-size="12" fill="#2f5aa6">mode=rw) · actor = LocalActor ACT-…</text>
+    </g>
+
+    <path d="M796,132 L796,146" fill="none" stroke="#8a6d2f" stroke-width="2" marker-end="url(#tab-store-arrow-sand)"></path>
+
+    <!-- Row 2: writeDraft tx pattern -> audit chain -->
+    <g>
+      <rect x="16" y="150" width="468" height="124" rx="10" fill="#eaf1fa" stroke="#24457e" stroke-width="1.5"></rect>
+      <text x="32" y="174" font-size="13" font-weight="700" fill="#1b2a4e">writeDraft tx pattern (drafts.go)</text>
+      <text x="32" y="194" font-size="12" fill="#1b2a4e">1 write lock: UPDATE drafts SET state=state WHERE 0</text>
+      <text x="32" y="212" font-size="12" fill="#1b2a4e">2 s.checkAuditChain(ctx, tx, workspaceID)</text>
+      <text x="32" y="230" font-size="12" fill="#1b2a4e">3 idempotency: draft_requests(actor,op,key) hit →</text>
+      <text x="32" y="248" font-size="12" fill="#1b2a4e">   replay response · hash mismatch → ErrConflict</text>
+      <text x="32" y="266" font-size="12" fill="#1b2a4e">4 revision insert: expected-revision guard, digest(snapshot)</text>
+      <text x="32" y="284" font-size="12" fill="#1b2a4e">5 appendDraftAudit → 6 receipt row → tx.Commit()</text>
+    </g>
+    <line x1="484" y1="212" x2="500" y2="212" stroke="#1b2a4e" stroke-width="2" marker-end="url(#tab-store-arrow-navy)"></line>
+
+    <g>
+      <rect x="504" y="150" width="440" height="124" rx="10" fill="#1b2a4e" stroke="#1b2a4e" stroke-width="1.5"></rect>
+      <text x="520" y="174" font-size="13" font-weight="700" fill="#ffffff">audit_events hash chain (audit.go)</text>
+      <text x="520" y="194" font-size="12" fill="#dce8f7">sequence PK · EVT-… · encoding contract-v1 · envelope BLOB</text>
+      <text x="520" y="212" font-size="12" fill="#dce8f7">event_hash = sha256(envelope) · previous_hash = tail hash</text>
+      <text x="520" y="230" font-size="12" fill="#dce8f7">genesis seq 1: previous_hash 0×64, bound by creation_receipt</text>
+      <text x="520" y="248" font-size="12" fill="#ffffff">VerifyAuditSnapshot: schema 1–6, sequence, hash, canonical</text>
+      <text x="520" y="266" font-size="12" fill="#ffffff">envelope == stored, envelope_binding, UTC ts, genesis counts</text>
+      <text x="520" y="284" font-size="12" fill="#dce8f7">checkpoint: in-process {tail seq, hash} skips re-encode of</text>
+      <text x="520" y="302" font-size="12" fill="#dce8f7">verified prefix only; tail mismatch → full verify</text>
+    </g>
+
+    <path d="M250,274 L250,288" fill="none" stroke="#2f5aa6" stroke-width="2" marker-end="url(#tab-store-arrow-blue)"></path>
+    <path d="M724,274 L724,288" fill="none" stroke="#2f5aa6" stroke-width="2" marker-end="url(#tab-store-arrow-blue)"></path>
+
+    <!-- Row 3: protocols | backup | restore -->
+    <g>
+      <rect x="16" y="292" width="296" height="104" rx="10" fill="#dce8f7" stroke="#24457e" stroke-width="1.5"></rect>
+      <text x="32" y="316" font-size="13" font-weight="700" fill="#1b2a4e">Protocols (protocols.go)</text>
+      <text x="32" y="336" font-size="12" fill="#1b2a4e">CreatePreview binds revision/digest/</text>
+      <text x="32" y="354" font-size="12" fill="#1b2a4e">template/compiler, expires now+30m</text>
+      <text x="32" y="372" font-size="12" fill="#1b2a4e">ConfirmDraft rechecks all + fingerprint</text>
+      <text x="32" y="390" font-size="12" fill="#2f5aa6">→ genesis audit event + RCT-… receipt</text>
+    </g>
+    <line x1="312" y1="344" x2="328" y2="344" stroke="#2f5aa6" stroke-width="2" marker-end="url(#tab-store-arrow-blue)"></line>
+
+    <g>
+      <rect x="332" y="292" width="296" height="104" rx="10" fill="#f7eed3" stroke="#8a6d2f" stroke-width="1.5"></rect>
+      <text x="348" y="316" font-size="13" font-weight="700" fill="#1b2a4e">Backup (backup.go)</text>
+      <text x="348" y="336" font-size="12" fill="#1b2a4e">VACUUM INTO verified snapshot</text>
+      <text x="348" y="354" font-size="12" fill="#1b2a4e">inspectSnapshot: integrity_check,</text>
+      <text x="348" y="372" font-size="12" fill="#1b2a4e">schema 1–6, VerifyAuditSnapshot</text>
+      <text x="348" y="390" font-size="12" fill="#2f5aa6">→ manifest ZIP ≤96 MiB (snapshot ≤64 MiB)</text>
+    </g>
+    <line x1="628" y1="344" x2="644" y2="344" stroke="#8a6d2f" stroke-width="2" marker-end="url(#tab-store-arrow-sand)"></line>
+
+    <g>
+      <rect x="648" y="292" width="296" height="104" rx="10" fill="#eaf1fa" stroke="#24457e" stroke-width="1.5"></rect>
+      <text x="664" y="316" font-size="13" font-weight="700" fill="#1b2a4e">Restore (restore.go)</text>
+      <text x="664" y="336" font-size="12" fill="#1b2a4e">StageRestore → inspectPackage (exact</text>
+      <text x="664" y="354" font-size="12" fill="#1b2a4e">2 members, digests) → staged row only</text>
+      <text x="664" y="372" font-size="12" fill="#1b2a4e">Confirm: grant ownership + recovery</text>
+      <text x="664" y="390" font-size="12" fill="#2f5aa6">event → publish catalog path/state</text>
+    </g>
+
+    <g>
+      <rect x="16" y="408" width="928" height="36" rx="8" fill="#f7eed3" stroke="#8a6d2f" stroke-width="1.5"></rect>
+      <text x="32" y="431" font-size="12" fill="#1b2a4e">Single-writer assumption: next sequence = tail sequence + 1, read inside the write-locked tx — one Store process per data root (see notes).</text>
+    </g>
+  </svg>
+
+  <ul class="notes">
+    <li><strong>Responsibility.</strong> <code>internal/workspace</code> is the only persistence layer: <code>Store.Open</code> creates/migrates the catalog, provisions workspaces, and reconciles interrupted restores; <code>drafts.go</code>/<code>protocols.go</code> mutate workspace DBs, <code>audit.go</code> verifies and serves the chain, and <code>backup.go</code>/<code>restore.go</code> move one workspace between installations. The installation identity is the catalog singleton <code>local_actor</code> (<code>LocalActor</code> in <code>actor.go</code>, <code>ACT-…</code>); actor matching is the authorization scope everywhere, not authentication.</li>
+    <li><strong>Key files / tables.</strong> Catalog (<code>catalog.sqlite</code>, v5): <code>workspace_catalog</code>, <code>provisioning_claims</code>, <code>local_actor</code>, <code>restore_operations</code>, <code>installation_settings</code> (catalog v4→v5 in <code>migrateClaims</code>; settings never enter backups). Workspace (<code>workspace.sqlite</code>, v6): <code>workspace_metadata</code>, <code>creation_receipt</code>, <code>audit_events</code>, <code>drafts</code>/<code>draft_revisions</code>/<code>draft_requests</code>, <code>previews</code>/<code>reviews</code>/<code>protocol_versions</code>/<code>confirmation_requests</code>, plus assistance/corpus/screening tables from v4–v6 migrations.</li>
+    <li><strong>Write / read flows.</strong> Writes: <code>draftDB</code> → catalog <code>Get(actor,id)</code> + <code>verify</code> (operation marker, genesis <code>checkReceipt</code>) → open workspace DB → <code>UPDATE drafts SET state=state WHERE 0</code> write lock → <code>checkAuditChain</code> → idempotency receipt lookup → revision/preview/genesis inserts → <code>appendDraftAudit</code> → commit. Reads re-check the chain too (<code>GetProtocol</code> calls <code>checkAuditChain</code> even read-only); <code>VerifyAudit</code>/<code>AuditHistory</code> use the independently-authorized <code>auditDB</code> path so integrity failures surface as <code>AuditIntegrityError</code> instead of a blanket unavailable.</li>
+    <li><strong>Invariants — single-writer sequence assumption.</strong> Every append reads the current tail (<code>SELECT sequence,event_hash … ORDER BY sequence DESC LIMIT 1</code>) and inserts <code>sequence+1</code> inside that same transaction, after the <code>WHERE 0</code> write lock. Correctness therefore depends on writers being serialized by the SQLite write lock within one file — the deployment model is <strong>one <code>Store</code> process per data root</strong> (the deployment doc references this). Two processes opening the same root would race tail reads across separate connections despite <code>busy_timeout(5000)</code> and per-handle <code>SetMaxOpenConns(1)</code>.</li>
+    <li><strong>Watch-outs.</strong> Never touch <code>s.db</code> (catalog) inside a workspace transaction used by <code>checkAuditChain</code>/<code>VerifyAuditSnapshot</code> — those helpers take only the workspace <code>tx</code> and the cached <code>s.checkpoints</code> map; catalog reads belong before the tx opens (<code>draftDB</code>, <code>auditIdentity</code>). Schema bounds <code>1…workspaceSchemaScreening (6)</code> are duplicated in <code>store.verifyWorkspace</code>, <code>audit.verifyAuditSnapshot</code>, <code>backup.inspectSnapshot</code> and <code>restore.decodeManifest</code> (plus per-version table lists in audit.go) — a v7 bump must update all of them or verification, backup and restore will disagree.</li>
+    <li><strong>Backup/restore edges.</strong> <code>Backup</code> snapshots with <code>VACUUM INTO</code> into a staging dir, runs <code>inspectSnapshot</code> (integrity_check + full audit verify + catalog binding), and zips exactly <code>manifest.json</code> + <code>workspace.sqlite</code> (caps 64/96 MiB). <code>StageRestore</code> publishes nothing — it inserts a <code>staged</code> <code>restore_operations</code> row; <code>ConfirmRestore</code> requires the manifest digest, grants ownership by updating only <code>workspace_metadata.owner</code> (the historical <code>creation_receipt</code> actor is immutable), appends a deterministic <code>ownership_recovered</code> event (<code>recoveryEventID</code>), then publishes the catalog path. <code>reconcileRestores</code> at <code>Open</code> resumes <code>granting</code>/<code>granted</code> rows.</li>
+  </ul>
+</section>

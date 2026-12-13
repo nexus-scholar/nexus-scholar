@@ -1,0 +1,121 @@
+<section class="module" id="tab-frontend">
+  <h2>Frontend shell (Research Desk UI)</h2>
+  <p class="lede">The single Inertia page <code>Research.tsx</code> is the Research Desk shell: it owns the current <code>View</code> (<code>'draft' | 'protocol' | 'corpus' | 'screening' | 'audit' | 'settings'</code>), the research brief, and the mobile Reviews drawer, mounts everything inside <code>ResearchFrame</code>, and delegates all server-backed draft state to the <code>useResearchSession</code> hook over the typed <code>api.ts</code> client. Shared primitives (<code>Field</code>, <code>button</code>/<code>primary</code>/<code>panel</code>/<code>chip</code>, <code>goToSection</code>/<code>fieldTarget</code>) come from <code>ui.tsx</code>.</p>
+
+  <svg viewBox="0 0 960 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagram of the Research Desk frontend shell: Research page inside ResearchFrame with Inception, Protocol, Corpus, Screening, Audit and Settings views, backed by useResearchSession and api.ts calling Go handlers; InceptionChat is a separate prototype" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+    <title>Frontend shell — Research Desk UI</title>
+    <defs>
+      <marker id="tab-frontend-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#152b40"/>
+      </marker>
+      <marker id="tab-frontend-arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#234969"/>
+      </marker>
+    </defs>
+
+    <!-- Top row: page, shell, prototype -->
+    <rect x="12" y="16" width="185" height="64" rx="8" fill="#152b40"/>
+    <text x="104" y="42" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">Research.tsx</text>
+    <text x="104" y="62" text-anchor="middle" font-size="12" fill="#e8f0f7">Inertia page · view + brief</text>
+
+    <line x1="197" y1="48" x2="221" y2="48" stroke="#152b40" stroke-width="2" marker-end="url(#tab-frontend-arrow)"/>
+
+    <rect x="225" y="16" width="475" height="96" rx="8" fill="#e8f0f7" stroke="#152b40" stroke-width="2"/>
+    <text x="237" y="37" font-size="14" font-weight="700" fill="#152b40">ResearchFrame.tsx — shell</text>
+    <rect x="237" y="48" width="105" height="52" rx="6" fill="#152b40"/>
+    <text x="289" y="70" text-anchor="middle" font-size="12" fill="#ffffff">navy sidebar</text>
+    <text x="289" y="88" text-anchor="middle" font-size="12" fill="#ffffff">WorkspacePanel</text>
+    <rect x="352" y="48" width="223" height="52" rx="6" fill="#ffffff" stroke="#234969" stroke-width="1.5"/>
+    <text x="463" y="70" text-anchor="middle" font-size="12" font-weight="600" fill="#234969">Inception · Protocol · Corpus</text>
+    <text x="463" y="88" text-anchor="middle" font-size="12" font-weight="600" fill="#234969">Screening · Audit · Settings</text>
+    <rect x="585" y="48" width="103" height="52" rx="6" fill="#f8edce" stroke="#152b40" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <text x="636" y="70" text-anchor="middle" font-size="12" fill="#152b40">mobile drawer</text>
+    <text x="636" y="88" text-anchor="middle" font-size="12" fill="#152b40">Reviews dialog</text>
+
+    <rect x="720" y="16" width="228" height="96" rx="8" fill="#f8edce" stroke="#152b40" stroke-width="2" stroke-dasharray="7 4"/>
+    <text x="834" y="38" text-anchor="middle" font-size="14" font-weight="700" fill="#152b40">InceptionChat.tsx</text>
+    <text x="834" y="57" text-anchor="middle" font-size="12" font-weight="700" fill="#152b40">PROTOTYPE ONLY — separate page</text>
+    <text x="834" y="74" text-anchor="middle" font-size="12" fill="#152b40">browser-local · localStorage</text>
+    <text x="834" y="91" text-anchor="middle" font-size="12" fill="#152b40">scripted demo · simulated approval</text>
+
+    <!-- Frame -> views distribution -->
+    <path d="M 462 112 L 462 124 L 170 124" fill="none" stroke="#234969" stroke-width="2"/>
+    <path d="M 462 124 L 857 124" fill="none" stroke="#234969" stroke-width="2"/>
+    <line x1="170" y1="124" x2="170" y2="134" stroke="#234969" stroke-width="2" marker-end="url(#tab-frontend-arrow-blue)"/>
+    <line x1="439" y1="124" x2="439" y2="134" stroke="#234969" stroke-width="2" marker-end="url(#tab-frontend-arrow-blue)"/>
+    <line x1="652" y1="124" x2="652" y2="134" stroke="#234969" stroke-width="2" marker-end="url(#tab-frontend-arrow-blue)"/>
+    <line x1="857" y1="124" x2="857" y2="134" stroke="#234969" stroke-width="2" marker-end="url(#tab-frontend-arrow-blue)"/>
+    <text x="462" y="136" text-anchor="middle" font-size="12" font-weight="600" fill="#234969" style="paint-order:stroke" stroke="#ffffff" stroke-width="4">setView(View)</text>
+
+    <!-- Views row -->
+    <rect x="12" y="138" width="315" height="118" rx="8" fill="#ffffff" stroke="#234969" stroke-width="2"/>
+    <text x="24" y="160" font-size="13" font-weight="700" fill="#152b40">Inception view (view = 'draft')</text>
+    <text x="24" y="182" font-size="12" fill="#152b40">DraftHeader — Save / Review protocol</text>
+    <text x="24" y="202" font-size="12" fill="#152b40">DraftEditor (+ DraftOutline) — edit()</text>
+    <text x="24" y="222" font-size="12" fill="#152b40">AssistancePanel — inside draft view</text>
+    <text x="24" y="242" font-size="12" fill="#234969">WorkspacePanel — also in sidebar / drawer</text>
+
+    <rect x="342" y="138" width="195" height="118" rx="8" fill="#ffffff" stroke="#234969" stroke-width="2"/>
+    <text x="354" y="160" font-size="13" font-weight="700" fill="#152b40">Protocol view</text>
+    <text x="354" y="182" font-size="12" fill="#152b40">ProtocolView.tsx</text>
+    <text x="354" y="202" font-size="12" fill="#152b40">preview · fingerprint</text>
+    <text x="354" y="222" font-size="12" fill="#152b40">acks → confirm</text>
+    <text x="354" y="242" font-size="12" fill="#234969">receipt / readback</text>
+
+    <rect x="552" y="138" width="200" height="118" rx="8" fill="#ffffff" stroke="#234969" stroke-width="2"/>
+    <text x="564" y="160" font-size="13" font-weight="700" fill="#152b40">Corpus / Screening views</text>
+    <text x="564" y="182" font-size="12" fill="#152b40">CorpusWorkflow.tsx</text>
+    <text x="564" y="202" font-size="12" fill="#152b40">→ CorpusPanel</text>
+    <text x="564" y="222" font-size="12" fill="#152b40">→ ScreeningPanel</text>
+    <text x="564" y="242" font-size="12" fill="#234969">needs approved review_id</text>
+
+    <rect x="767" y="138" width="181" height="118" rx="8" fill="#ffffff" stroke="#234969" stroke-width="2"/>
+    <text x="779" y="160" font-size="13" font-weight="700" fill="#152b40">Settings / Audit views</text>
+    <text x="779" y="182" font-size="12" fill="#152b40">SettingsPanel.tsx</text>
+    <text x="779" y="202" font-size="12" fill="#152b40">ResearchAudit.tsx</text>
+    <text x="779" y="222" font-size="12" fill="#152b40">lock / unlock audit</text>
+    <text x="779" y="242" font-size="12" fill="#234969">auditLocked blocks writes</text>
+
+    <!-- Views <-> hook -->
+    <line x1="170" y1="256" x2="170" y2="281" stroke="#152b40" stroke-width="2" marker-start="url(#tab-frontend-arrow)" marker-end="url(#tab-frontend-arrow)"/>
+    <text x="182" y="273" font-size="12" font-weight="600" fill="#152b40">session props down · callbacks up</text>
+
+    <!-- Bottom row: hook, api, server -->
+    <rect x="12" y="285" width="335" height="120" rx="8" fill="#f8edce" stroke="#152b40" stroke-width="2"/>
+    <text x="24" y="307" font-size="14" font-weight="700" fill="#152b40">useResearchSession.ts — hook</text>
+    <text x="24" y="329" font-size="12" fill="#152b40">saved draft.revision · snapshot (dirty)</text>
+    <text x="24" y="349" font-size="12" fill="#152b40">preview · acks[] · receipt · readback</text>
+    <text x="24" y="369" font-size="12" fill="#152b40">pending · busy · current (STALE_DRAFT)</text>
+    <text x="24" y="389" font-size="12" fill="#152b40">adoptFreshDraft(fresh) keeps edits if dirty</text>
+
+    <line x1="347" y1="345" x2="371" y2="345" stroke="#152b40" stroke-width="2" marker-start="url(#tab-frontend-arrow)" marker-end="url(#tab-frontend-arrow)"/>
+    <text x="359" y="335" text-anchor="middle" font-size="12" font-weight="600" fill="#152b40">fetch</text>
+
+    <rect x="375" y="285" width="215" height="120" rx="8" fill="#e8f0f7" stroke="#234969" stroke-width="2"/>
+    <text x="387" y="307" font-size="14" font-weight="700" fill="#152b40">api.ts</text>
+    <text x="387" y="329" font-size="12" fill="#152b40">request&lt;T&gt;() · base path</text>
+    <text x="387" y="349" font-size="12" fill="#152b40">/api/v1/research/workspaces</text>
+    <text x="387" y="369" font-size="12" fill="#152b40">X-XSRF-TOKEN · Idempotency-Key</text>
+    <text x="387" y="389" font-size="12" fill="#234969">types: Draft · Snapshot · View</text>
+
+    <line x1="590" y1="345" x2="616" y2="345" stroke="#152b40" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#tab-frontend-arrow)"/>
+    <text x="603" y="335" text-anchor="middle" font-size="12" font-weight="600" fill="#152b40">HTTPS</text>
+
+    <rect x="620" y="280" width="328" height="130" rx="8" fill="#ffffff" stroke="#152b40" stroke-width="2" stroke-dasharray="7 4"/>
+    <text x="634" y="302" font-size="14" font-weight="700" fill="#152b40">Go handlers — server boundary</text>
+    <rect x="634" y="314" width="300" height="78" rx="6" fill="#152b40"/>
+    <text x="784" y="340" text-anchor="middle" font-size="12" fill="#ffffff">persisted drafts · previews</text>
+    <text x="784" y="360" text-anchor="middle" font-size="12" fill="#ffffff">confirmations → receipts</text>
+    <text x="784" y="380" text-anchor="middle" font-size="12" fill="#e8f0f7">corpus · screening · audit · settings</text>
+  </svg>
+
+  <div class="notes">
+    <ul>
+      <li><strong>Responsibility:</strong> <code>Research.tsx</code> renders <code>ResearchFrame</code> (navy sidebar on desktop, workspace <code>&lt;select&gt;</code> and tab nav in the sticky header, Reviews drawer dialog on mobile) and switches the main column by <code>View</code>; it also owns the brief (<code>sessionStorage</code> key <code>nexus-research-brief</code>), <code>reviewsOpen</code>, and the error / pending-retry / audit-locked banners.</li>
+      <li><strong>Key components &amp; hook state:</strong> Inception composes <code>DraftHeader</code>, <code>DraftEditor</code> (with <code>DraftOutline</code>) and <code>AssistancePanel</code>, with <code>WorkspacePanel</code> passed into the sidebar/drawer; Protocol uses <code>ProtocolView</code>, Corpus/Screening use <code>CorpusWorkflow</code> → <code>CorpusPanel</code>/<code>ScreeningPanel</code>, plus <code>SettingsPanel</code> and <code>ResearchAudit</code>. <code>useResearchSession</code> holds the saved <code>draft.revision</code> separately from the editable <code>snapshot</code> (so <code>dirty</code> is a JSON comparison), plus <code>preview</code>, <code>acks[]</code>, <code>receipt</code>/<code>readback</code>, <code>pending</code>/<code>busy</code>, <code>current</code> (the <code>STALE_DRAFT</code> server copy), and per-workspace audit locks; <code>adoptFreshDraft(fresh)</code> rebases the saved revision while keeping local edits on top when dirty.</li>
+      <li><strong>Rendering / data flow:</strong> <code>Research</code> calls <code>useResearchSession(navigate)</code> and passes the session object down as props/callbacks; <code>edit()</code> mutates only the local <code>snapshot</code> and clears <code>preview</code>/<code>acks</code>, <code>write()</code>/<code>run()</code> send create/save/confirm through <code>api.ts</code> <code>request()</code> with an <code>Idempotency-Key</code> retained as <code>pending</code> for exact retry, and <code>makePreview()</code> must succeed at the saved revision before <code>ProtocolView</code> can confirm with the preview fingerprint and acknowledgments.</li>
+      <li><strong>Depends on:</strong> <code>api.ts</code> (<code>base = '/api/v1/research/workspaces'</code>, <code>request()</code>, <code>xsrfToken()</code>, <code>problem()</code>, and the <code>Draft</code>/<code>Snapshot</code>/<code>Preview</code>/<code>Receipt</code>/<code>View</code> types), <code>ui.tsx</code> primitives, Inertia's <code>Head</code>, and the Go handlers behind the dashed boundary, which alone persist drafts, previews, confirmations, corpus/screening data, settings, and audit history.</li>
+      <li><strong>Watch-outs:</strong> client state is temporary only — the unsaved <code>snapshot</code>, <code>preview</code>, and <code>acks</code> live in the tab (a stale preview is invalidated by any edit or revision change) and Go owns the persisted draft revision, fingerprint, and receipt, so never treat browser state as truth; likewise the <code>InceptionChat.tsx</code> prototype is browser-local (<code>nexus-inception-chat-wireframe-v1</code> in <code>localStorage</code>) with scripted proposals and a <code>simulatedApproved</code> flag that creates no server receipt, and it must not become a source of truth for approval.</li>
+    </ul>
+  </div>
+</section>

@@ -1,0 +1,121 @@
+<section class="module" id="tab-quality">
+  <h2>Tests, browser harness &amp; installation settings</h2>
+  <p class="lede">Quality is proved in three layers that share one real app: a Go test pyramid from golden/unit tests through store tests to HTTP feature journeys (<code>go test ./... + go vet ./...</code>), a disposable loopback browser harness (<code>native-harness.exe</code> + per-journey Playwright <code>*.cjs</code>), and the installation settings layer in the catalog DB — device-wide configuration (not per-workspace state), masked over HTTP as <code>{configured, source}</code> and never written into workspace backups.</p>
+
+  <svg viewBox="0 0 960 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagram with three clusters: A, Go tests pyramid from internal/inception goldens and internal/corpus parsers through internal/workspace store tests to tests/feature HTTP journeys run by tests.New on in-memory SQLite, gated by go test and go vet; B, browser harness native-harness.exe requiring NEXUS_DATA_ROOT on loopback printing a LAUNCH line, driven by Playwright m2/m3/m4/corpus/settings scripts with screenshots; C, installation_settings in the catalog holding contact_email, discovery keys, llm provider keys and general.default_seat, resolved stored-then-environment and masked over HTTP" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+    <title>Tests, browser harness &amp; installation settings</title>
+    <defs>
+      <marker id="tab-quality-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#152b40"/>
+      </marker>
+      <marker id="tab-quality-arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#234969"/>
+      </marker>
+    </defs>
+
+    <!-- Cluster containers -->
+    <rect x="12" y="12" width="288" height="416" rx="10" fill="#e8f0f7" stroke="#152b40" stroke-width="2"/>
+    <rect x="324" y="12" width="288" height="416" rx="10" fill="#ffffff" stroke="#234969" stroke-width="2"/>
+    <rect x="636" y="12" width="312" height="416" rx="10" fill="#f8edce" stroke="#152b40" stroke-width="2"/>
+
+    <!-- A: Go tests pyramid -->
+    <text x="24" y="36" font-size="15" font-weight="700" fill="#152b40">A · Go tests pyramid</text>
+    <text x="24" y="54" font-size="12" fill="#234969">unit → store → HTTP journeys → gate</text>
+
+    <rect x="24" y="62" width="264" height="78" rx="8" fill="#ffffff" stroke="#234969" stroke-width="1.5"/>
+    <text x="36" y="84" font-size="13" font-weight="700" fill="#152b40">Unit — inception · corpus</text>
+    <text x="36" y="103" font-size="12" fill="#152b40">inception compiler/preview/proposals</text>
+    <text x="36" y="119" font-size="12" fill="#152b40">goldens (intent→protocol·sha256) +</text>
+    <text x="36" y="135" font-size="12" fill="#234969">internal/corpus corpus_test.go parsers</text>
+    <line x1="156" y1="140" x2="156" y2="154" stroke="#152b40" stroke-width="2" marker-end="url(#tab-quality-arrow)"/>
+
+    <rect x="24" y="156" width="264" height="78" rx="8" fill="#ffffff" stroke="#234969" stroke-width="1.5"/>
+    <text x="36" y="178" font-size="13" font-weight="700" fill="#152b40">Store — internal/workspace (20)</text>
+    <text x="36" y="197" font-size="12" fill="#152b40">drafts · migration · atomicity</text>
+    <text x="36" y="213" font-size="12" fill="#152b40">audit · backup/restore · assistance</text>
+    <text x="36" y="229" font-size="12" fill="#234969">screening · actor · checkpoint · cleanup</text>
+    <line x1="156" y1="234" x2="156" y2="248" stroke="#152b40" stroke-width="2" marker-end="url(#tab-quality-arrow)"/>
+
+    <rect x="24" y="250" width="264" height="78" rx="8" fill="#ffffff" stroke="#234969" stroke-width="1.5"/>
+    <text x="36" y="272" font-size="13" font-weight="700" fill="#152b40">HTTP — tests/feature (14 journeys)</text>
+    <text x="36" y="291" font-size="12" fill="#152b40">research_*_test.go via tests.New(t)</text>
+    <text x="36" y="307" font-size="12" fill="#152b40">in-memory SQLite · actor isolation</text>
+    <text x="36" y="323" font-size="12" fill="#234969">draft·protocol·corpus·screening·audit</text>
+    <line x1="156" y1="328" x2="156" y2="342" stroke="#152b40" stroke-width="2" marker-end="url(#tab-quality-arrow)"/>
+
+    <rect x="24" y="344" width="264" height="68" rx="8" fill="#152b40"/>
+    <text x="156" y="368" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">go test ./... · go vet ./...</text>
+    <text x="156" y="388" text-anchor="middle" font-size="12" fill="#e8f0f7">verify-local.ps1 gate + loopback smoke</text>
+    <text x="156" y="404" text-anchor="middle" font-size="12" fill="#e8f0f7">/research/launch · /up · /api/version</text>
+
+    <!-- B: browser harness -->
+    <text x="336" y="36" font-size="15" font-weight="700" fill="#152b40">B · Browser harness</text>
+    <text x="336" y="54" font-size="12" fill="#234969">real binary · real browser, not tests.New</text>
+
+    <rect x="336" y="62" width="264" height="86" rx="8" fill="#152b40"/>
+    <text x="348" y="84" font-size="13" font-weight="700" fill="#ffffff">native-harness.exe — main.go</text>
+    <text x="348" y="104" font-size="12" fill="#e8f0f7">NEXUS_DATA_ROOT required (disposable)</text>
+    <text x="348" y="122" font-size="12" fill="#e8f0f7">tcp4 127.0.0.1:0 · loopback only</text>
+    <text x="348" y="140" font-size="12" fill="#e8f0f7">prints LAUNCH …/launch#&lt;token&gt;</text>
+    <line x1="468" y1="148" x2="468" y2="162" stroke="#234969" stroke-width="2" marker-end="url(#tab-quality-arrow-blue)"/>
+
+    <rect x="336" y="164" width="264" height="86" rx="8" fill="#e8f0f7" stroke="#234969" stroke-width="1.5"/>
+    <text x="348" y="186" font-size="13" font-weight="700" fill="#152b40">Playwright *.cjs — per journey</text>
+    <text x="348" y="206" font-size="12" fill="#152b40">m2·m3·m4-check.cjs · check.cjs</text>
+    <text x="348" y="224" font-size="12" fill="#152b40">backup-restore.cjs · settings-check.cjs</text>
+    <text x="348" y="242" font-size="12" fill="#234969">spawn exe · parse LAUNCH · screenshots</text>
+    <line x1="468" y1="250" x2="468" y2="264" stroke="#234969" stroke-width="2" marker-end="url(#tab-quality-arrow-blue)"/>
+
+    <rect x="336" y="266" width="264" height="146" rx="8" fill="#f8edce" stroke="#152b40" stroke-width="1.5" stroke-dasharray="6 3"/>
+    <text x="348" y="288" font-size="13" font-weight="700" fill="#152b40">Subcommands + evidence</text>
+    <text x="348" y="308" font-size="12" fill="#152b40">inspect · describe · damage · tamper</text>
+    <text x="348" y="326" font-size="12" fill="#152b40">restore-check &lt;pkg&gt; between steps</text>
+    <text x="348" y="344" font-size="12" fill="#152b40">describe JSON: fingerprint, drafts,</text>
+    <text x="348" y="362" font-size="12" fill="#152b40">audit tail_sequence / tail_hash</text>
+    <text x="348" y="384" font-size="12" fill="#234969">logs + results stay in .test-runs/</text>
+    <text x="348" y="402" font-size="12" fill="#234969">browser-native-harness/ (built exe)</text>
+
+    <!-- C: installation settings -->
+    <text x="648" y="36" font-size="15" font-weight="700" fill="#152b40">C · Installation settings</text>
+    <text x="648" y="54" font-size="12" fill="#234969">installation layer · not per-workspace</text>
+
+    <rect x="648" y="62" width="288" height="86" rx="8" fill="#ffffff" stroke="#152b40" stroke-width="1.5"/>
+    <text x="660" y="82" font-size="13" font-weight="700" fill="#152b40">catalog · installation_settings v5</text>
+    <text x="660" y="99" font-size="12" fill="#152b40">contact_email · discovery.*_api_key</text>
+    <text x="660" y="114" font-size="12" fill="#152b40">llm.{openai_compatible,anthropic,</text>
+    <text x="660" y="129" font-size="12" fill="#152b40">gemini}.{base_url,model,api_key}</text>
+    <text x="660" y="144" font-size="12" fill="#234969">general.default_seat · never in backups</text>
+    <line x1="792" y1="148" x2="792" y2="162" stroke="#152b40" stroke-width="2" marker-end="url(#tab-quality-arrow)"/>
+
+    <rect x="648" y="164" width="288" height="86" rx="8" fill="#e8f0f7" stroke="#234969" stroke-width="1.5"/>
+    <text x="660" y="186" font-size="13" font-weight="700" fill="#152b40">Masked resolution — stored → env</text>
+    <text x="660" y="206" font-size="12" fill="#152b40">KeyStatus {configured, source} only</text>
+    <text x="660" y="224" font-size="12" fill="#152b40">source: stored | environment | none</text>
+    <text x="660" y="242" font-size="12" fill="#234969">ResolveAPIKey(): internal only, no HTTP</text>
+    <line x1="792" y1="250" x2="792" y2="264" stroke="#152b40" stroke-width="2" marker-end="url(#tab-quality-arrow)"/>
+
+    <rect x="648" y="266" width="288" height="146" rx="8" fill="#152b40"/>
+    <text x="660" y="288" font-size="13" font-weight="700" fill="#ffffff">Handler + SettingsPanel.tsx</text>
+    <text x="660" y="308" font-size="12" fill="#e8f0f7">GET/PUT /api/v1/research/settings</text>
+    <text x="660" y="326" font-size="12" fill="#e8f0f7">session actor · 16 KiB · strict JSON</text>
+    <text x="660" y="344" font-size="12" fill="#e8f0f7">422 per-field SettingsValidationError</text>
+    <text x="660" y="366" font-size="12" fill="#e8f0f7">password fields: blank = keep saved</text>
+    <text x="660" y="384" font-size="12" fill="#e8f0f7">clear_keys explicit, wins over set</text>
+    <text x="660" y="402" font-size="12" fill="#e8f0f7">KeyBadge shows status, never the value</text>
+
+    <!-- Cross-cluster links (in the gaps): A app → B harness; B settings journey → C -->
+    <path d="M 300 289 L 312 289 L 312 105 L 322 105" fill="none" stroke="#234969" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#tab-quality-arrow-blue)"/>
+    <path d="M 612 207 L 624 207 L 624 339 L 634 339" fill="none" stroke="#152b40" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#tab-quality-arrow)"/>
+  </svg>
+
+  <div class="notes">
+    <ul>
+      <li><strong>Go pyramid &amp; harness:</strong> <code>tests/tests.go</code> <code>New(t, …)</code> wraps <code>laraveltest.New(t, bootstrap.Options(), …)</code> with in-memory defaults (<code>sqlite::memory:</code>, memory cache/session/feature/workflow stores, sync queue, <code>RefreshDatabase</code>), so the 14 <code>tests/feature/research_*_test.go</code> journeys (draft/protocol/workspace, corpus, screening, assistance, audit + corruption, restore, settings, landing, native fixture) run real HTTP against real SQLite and assert cross-actor isolation; below them sit <code>internal/inception/*_test.go</code> golden tests (<code>*_test.go</code> plus <code>testdata/*.intent.json → *.protocol.json + *.sha256</code>) and <code>internal/corpus/corpus_test.go</code> parser tests.</li>
+      <li><strong>Store tests:</strong> 20 files in <code>internal/workspace/*_test.go</code> cover the transactional core directly — <code>drafts/draft_atomicity/draft_migration</code>, <code>protocols/protocol_acceptance</code>, <code>audit_bytes/audit_export/audit_gap_refusal/audit_confirmed_protocol_write_gate/audit_verification_behavior</code>, <code>backup_restore/restore_behavior</code>, <code>assistance/assistance_import</code>, <code>screening_heads</code>, <code>actor/checkpoint/cleanup/foundation_integration/store</code> — complementing the HTTP journeys rather than duplicating them.</li>
+      <li><strong>Browser harness:</strong> <code>.test-runs/browser-native-harness/main.go</code> (built to <code>native-harness.exe</code>) panics without <code>NEXUS_DATA_ROOT</code>, opens the store on that disposable root, binds only <code>tcp4 127.0.0.1:0</code>, issues a launch token via <code>localauth</code>, prints <code>LAUNCH http://127.0.0.1:…/research/launch#&lt;token&gt;</code> and serves <code>bootstrap.ResearchOptions</code>; sibling Playwright scripts (<code>check.cjs, m2-check.cjs, m3-check.cjs, m4-check.cjs, backup-restore.cjs, settings-check.cjs</code>) spawn it into a temp data root, follow the launch link in headless Edge/Chromium, assert, and save screenshots — with <code>inspect/describe/damage/tamper/restore-check</code> subcommands for between-step evidence (protocol fingerprint, draft revisions, audit tail hash).</li>
+      <li><strong>Gate:</strong> <code>verify-local.ps1</code> runs <code>go test ./...</code> then <code>go vet ./...</code>, builds <code>nexus.exe</code> into a random <code>.test-runs/local-&lt;rand&gt;/</code>, serves <code>research:serve</code> on a free loopback port with that disposable data root, and polls <code>/research/launch</code> (expecting “Opening Nexus”), <code>/up</code> and <code>/api/version</code> — so the same binary the browser journeys use is smoke-tested end to end.</li>
+      <li><strong>Settings layer:</strong> <code>internal/workspace/settings.go</code> stores keys in <code>installation_settings</code> in the catalog DB (schema v5, plaintext under the 0700 data root), never in a workspace DB, so workspace backups cannot contain them; keys are <code>contact_email</code> (env fallback <code>SCHOLAR_MAILTO</code>), <code>discovery.openalex_api_key</code>/<code>discovery.semantic_scholar_api_key</code>, <code>llm.{openai_compatible,anthropic,gemini}.{base_url,model,api_key}</code> and <code>general.default_seat</code>, resolved stored-first then environment (<code>SCHOLAR_OPENALEX_KEY</code>, <code>SCHOLAR_S2_KEY</code>, <code>OPENAI_API_KEY</code>, <code>ANTHROPIC_API_KEY</code>, <code>GEMINI_API_KEY</code>) by the internal-only <code>ResolveAPIKey</code>.</li>
+      <li><strong>Watch-outs:</strong> HTTP exposes only <code>KeyStatus{configured, source ∈ stored|environment|none}</code> — <code>handlers/researchworkspaces/settings.go</code> requires a session actor, caps the body at 16 KiB, rejects unknown JSON fields, and maps <code>SettingsValidationError</code> to 422 field errors; in <code>SettingsPanel.tsx</code> a blank password field keeps the saved key (only explicit <code>clear_keys</code>, applied after sets, removes it), and the harness <code>*.cjs</code> scripts hard-code a Playwright path outside this repo, so they are evidence runners, not portable CI.</li>
+    </ul>
+  </div>
+</section>

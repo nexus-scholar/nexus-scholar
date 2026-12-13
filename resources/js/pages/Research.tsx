@@ -1,19 +1,36 @@
 import { useEffect, useRef, useState } from 'react';
 
 import ResearchAudit from '../components/ResearchAudit';
+import AssistancePanel from '../research/AssistancePanel';
 import type { Draft, View } from '../research/api';
 import { base } from '../research/api';
-import DraftEditor from '../research/DraftEditor';
+import CorpusWorkflow from '../research/CorpusWorkflow';
+import DraftEditor, { DraftOutline } from '../research/DraftEditor';
 import DraftHeader from '../research/DraftHeader';
 import ProtocolView from '../research/ProtocolView';
 import ResearchFrame from '../research/ResearchFrame';
 import RestorePanel, { RestoredBanner } from '../research/RestorePanel';
+import SettingsPanel from '../research/SettingsPanel';
 import WorkspacePanel from '../research/WorkspacePanel';
 import { button, Field, fieldTarget, goToSection, panel, primary } from '../research/ui';
 import { useResearchSession } from '../research/useResearchSession';
 
 export default function Research() {
     const [reviewsOpen, setReviewsOpen] = useState(false);
+    const [brief, setBrief] = useState(() => {
+        try {
+            return sessionStorage.getItem('nexus-research-brief') ?? '';
+        } catch {
+            return '';
+        }
+    });
+    useEffect(() => {
+        try {
+            sessionStorage.setItem('nexus-research-brief', brief);
+        } catch {
+            /* Brief persistence is optional; state remains authoritative in-tab. */
+        }
+    }, [brief]);
     const [view, setView] = useState<View>('draft');
     const pendingFocus = useRef<'protocol' | 'draft' | null>(null);
     const protocolHeading = useRef<HTMLHeadingElement>(null);
@@ -51,6 +68,7 @@ export default function Research() {
     }, [reviewsOpen]);
 
     const draftPath = draft ? `${session.path}/${encodeURIComponent(draft.id)}` : '';
+    const reviewId = receipt?.review_id || draft?.review_id || '';
 
     function createDraft() {
         session.write('create', session.path, 'POST', {
@@ -107,7 +125,7 @@ export default function Research() {
     );
 
     return (
-        <div className="research-ui min-h-screen overflow-x-clip bg-[#f6f7fa] font-sans text-zinc-950 antialiased">
+        <div className="research-ui min-h-screen bg-[#f8fafb] font-sans text-[#182a3a] antialiased">
             <ResearchFrame
                 workspaces={session.workspaces}
                 workspace={workspace}
@@ -121,10 +139,7 @@ export default function Research() {
                 workspacePanel={workspacePanel}
                 onSelectWorkspace={session.selectWorkspace}
             >
-                <main
-                    className={`mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 ${workspace ? 'lg:grid-cols-[236px_minmax(0,1fr)] lg:gap-10' : ''}`}
-                >
-                    {workspace && <aside className="hidden min-w-0 lg:block">{workspacePanel}</aside>}
+                <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-7 lg:py-8">
                     <div className="grid min-w-0 content-start gap-4">
                         <RestoredBanner flow={session.restore} />
                         {session.auditLocked && (
@@ -219,9 +234,7 @@ export default function Research() {
                             <>
                                 {!workspace && (
                                     <section className={panel}>
-                                        <h2 className="text-base font-semibold tracking-tight text-zinc-950">
-                                            Create your first workspace
-                                        </h2>
+                                        <h2 className="font-serif text-4xl">Create your first workspace</h2>
                                         <p className="mt-2 text-zinc-600">
                                             Workspaces keep each review’s drafts, protocol and audit history together.
                                         </p>
@@ -244,12 +257,18 @@ export default function Research() {
                                 )}
                                 {workspace && !draft && (
                                     <section className={panel}>
-                                        <h2 className="text-base font-semibold tracking-tight text-zinc-950">
-                                            No draft selected
-                                        </h2>
+                                        <h2 className="font-serif text-4xl">Build your protocol</h2>
                                         <p className="mt-2 text-zinc-600">
-                                            Create a Systematic draft, or open one from Reviews.
+                                            Start a Systematic review with a brief, or open a draft from Reviews.
                                         </p>
+                                        <div className="mt-3 grid max-w-xl gap-2">
+                                            <Field
+                                                label="Your research brief"
+                                                multiline
+                                                value={brief}
+                                                onChange={setBrief}
+                                            />
+                                        </div>
                                         <button
                                             className={`${primary} mt-3`}
                                             disabled={session.auditLocked || busy || !!pending}
@@ -260,49 +279,71 @@ export default function Research() {
                                     </section>
                                 )}
                                 {draft && (
-                                    <>
-                                        <DraftHeader
-                                            draft={draft}
-                                            snapshot={snapshot}
-                                            preview={preview}
-                                            receipt={receipt}
-                                            dirty={session.dirty}
-                                            busy={busy}
-                                            pending={pending}
-                                            auditLocked={session.auditLocked}
-                                            current={session.current}
-                                            reviewTitle={session.reviewTitle}
-                                            heading={draftHeading}
-                                            onSave={saveDraft}
-                                            onPreview={() => void session.makePreview()}
-                                            onViewProtocol={() => {
-                                                pendingFocus.current = 'protocol';
-                                                setView('protocol');
-                                            }}
-                                            onReloadCurrent={session.reloadCurrent}
-                                            onKeepEdits={session.keepEdits}
-                                        />
-                                        <DraftEditor
-                                            snapshot={snapshot}
-                                            disabled={
-                                                session.auditLocked ||
-                                                busy ||
-                                                !!pending ||
-                                                draft.state !== 'draft' ||
-                                                !!draft.review_id ||
-                                                !!receipt
-                                            }
-                                            onChange={session.edit}
-                                            onRemoveQuestion={session.removeQuestion}
-                                        />
-                                    </>
+                                    <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_210px]">
+                                        <DraftOutline />
+                                        <div className="grid min-w-0 gap-4 xl:col-start-1 xl:row-start-1">
+                                            <DraftHeader
+                                                draft={draft}
+                                                snapshot={snapshot}
+                                                preview={preview}
+                                                receipt={receipt}
+                                                dirty={session.dirty}
+                                                busy={busy}
+                                                pending={pending}
+                                                auditLocked={session.auditLocked}
+                                                current={session.current}
+                                                reviewTitle={session.reviewTitle}
+                                                heading={draftHeading}
+                                                onSave={saveDraft}
+                                                onPreview={() => void session.makePreview()}
+                                                onViewProtocol={() => {
+                                                    pendingFocus.current = 'protocol';
+                                                    setView('protocol');
+                                                }}
+                                                onReloadCurrent={session.reloadCurrent}
+                                                onKeepEdits={session.keepEdits}
+                                            />
+                                            <AssistancePanel
+                                                key={draft.id}
+                                                workspace={workspace}
+                                                draft={draft}
+                                                brief={brief}
+                                                onBrief={setBrief}
+                                                dirty={session.dirty}
+                                                disabled={
+                                                    session.auditLocked ||
+                                                    busy ||
+                                                    !!pending ||
+                                                    draft.state !== 'draft' ||
+                                                    !!draft.review_id
+                                                }
+                                                onFreshDraft={session.adoptFreshDraft}
+                                            />
+                                            <DraftEditor
+                                                snapshot={snapshot}
+                                                disabled={
+                                                    session.auditLocked ||
+                                                    busy ||
+                                                    !!pending ||
+                                                    draft.state !== 'draft' ||
+                                                    !!draft.review_id ||
+                                                    !!receipt
+                                                }
+                                                onChange={session.edit}
+                                                onRemoveQuestion={session.removeQuestion}
+                                            />
+                                        </div>
+                                    </div>
                                 )}
                             </>
                         )}
 
+                        {view === 'settings' && <SettingsPanel />}
+
                         {view === 'protocol' && (
                             <ProtocolView
                                 flow={{
+                                    workspace,
                                     draft,
                                     preview,
                                     receipt,
@@ -322,8 +363,29 @@ export default function Research() {
                                     onConfirm: confirmProtocol,
                                     onRetryReadback: (r) => void session.retryReadback(r),
                                     onViewAudit: () => setView('audit'),
+                                    onViewCorpus: () => setView('corpus'),
                                     onViewDraft: () => setView('draft'),
                                 }}
+                            />
+                        )}
+                        {(view === 'corpus' || view === 'screening') && !reviewId && (
+                            <section className={panel}>
+                                <h2 className="font-serif text-4xl">{view === 'corpus' ? 'Corpus' : 'Screening'}</h2>
+                                <p className="mt-2 text-slate-600">Open an approved review to continue.</p>
+                                <button type="button" className={`${button} mt-3`} onClick={() => setView('protocol')}>
+                                    Open protocol
+                                </button>
+                            </section>
+                        )}
+                        {workspace && reviewId && (
+                            <CorpusWorkflow
+                                key={`${workspace}/${reviewId}`}
+                                workspace={workspace}
+                                reviewId={reviewId}
+                                title={session.reviewTitle}
+                                view={view}
+                                disabled={session.auditLocked || busy}
+                                onView={setView}
                             />
                         )}
                     </div>

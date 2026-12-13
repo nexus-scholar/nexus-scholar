@@ -1,0 +1,159 @@
+<section class="module" id="tab-requestflow">
+  <h2>Request lifecycle — one save, end to end</h2>
+  <p class="lede">Trace the mutating <code>PATCH …/workspaces/{workspace}/drafts/{draft}</code> save from <code>Research.tsx saveDraft()</code> through <code>useResearchSession.write/run</code> (mints the <code>Idempotency-Key</code> UUID, holds the <code>Pending</code> operation for retry) and <code>api.ts request()</code>, across the session/CSRF middleware into <code>localauth.Boundary.Handle</code> (wired by <code>Handler.protect</code> in <code>routes/research.go</code> → <code>researchworkspaces.Handler.Register</code>), into <code>handlers/researchworkspaces/drafts.go writeDraft</code>, and finally into the single SQLite transaction in <code>internal/workspace/drafts.go writeDraft</code> that makes the save exactly-once, stale-checked, and catalog-isolated at once.</p>
+
+  <svg viewBox="0 0 960 560" role="img" aria-label="Sequence diagram of one draft save: Browser fetch with CSRF and Idempotency-Key, Boundary.Handle host/origin/loopback/session checks and actor injection, handler strict decode, Store catalog authorization and workspace DB open, transaction write-lock, audit-chain check, idempotency replay lookup, revision compare-and-swap with template pin and snapshot validation, revision and audit and receipt inserts, commit, JSON return, browser adoption; dashed returns show 401/403, 404, 409 and 422 branches" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+    <defs>
+      <marker id="rf-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#234969"></path>
+      </marker>
+      <marker id="rf-arrow-err" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#152b40"></path>
+      </marker>
+    </defs>
+    <style>
+      .ht { font-size:13px; font-weight:700; }
+      .hs { font-size:12px; }
+      .lab { font-size:12px; font-weight:700; fill:#152b40; paint-order:stroke; stroke:#ffffff; stroke-width:4px; stroke-linejoin:round; }
+      .lab-e { font-size:12px; font-weight:700; fill:#152b40; paint-order:stroke; stroke:#f8edce; stroke-width:4px; stroke-linejoin:round; }
+      .num { font-size:12px; font-weight:700; fill:#ffffff; }
+      .edge { stroke:#234969; stroke-width:1.8; fill:none; marker-end:url(#rf-arrow); }
+      .loop { stroke:#234969; stroke-width:1.8; fill:none; marker-end:url(#rf-arrow); }
+      .err { stroke:#152b40; stroke-width:1.6; fill:none; stroke-dasharray:6 4; marker-end:url(#rf-arrow-err); }
+      .life { stroke:#234969; stroke-width:1.6; stroke-dasharray:5 5; }
+    </style>
+
+    <!-- lifeline headers -->
+    <rect x="6" y="24" width="180" height="36" rx="8" fill="#f8edce" stroke="#152b40" stroke-width="1.6"></rect>
+    <text class="ht" x="96" y="40" text-anchor="middle" fill="#152b40">Browser</text>
+    <text class="hs" x="96" y="55" text-anchor="middle" fill="#152b40">React · api.ts request()</text>
+
+    <rect x="198" y="24" width="180" height="36" rx="8" fill="#152b40"></rect>
+    <text class="ht" x="288" y="40" text-anchor="middle" fill="#ffffff">Boundary + Middleware</text>
+    <text class="hs" x="288" y="55" text-anchor="middle" fill="#ffffff">localauth.Handle · session/CSRF</text>
+
+    <rect x="390" y="24" width="180" height="36" rx="8" fill="#234969"></rect>
+    <text class="ht" x="480" y="40" text-anchor="middle" fill="#ffffff">Handler</text>
+    <text class="hs" x="480" y="55" text-anchor="middle" fill="#ffffff">drafts.go writeDraft</text>
+
+    <rect x="582" y="24" width="180" height="36" rx="8" fill="#dce9f5" stroke="#152b40" stroke-width="1.6"></rect>
+    <text class="ht" x="672" y="40" text-anchor="middle" fill="#152b40">Store</text>
+    <text class="hs" x="672" y="55" text-anchor="middle" fill="#152b40">workspace/drafts.go tx</text>
+
+    <rect x="774" y="24" width="180" height="36" rx="8" fill="#152b40"></rect>
+    <text class="ht" x="864" y="40" text-anchor="middle" fill="#ffffff">SQLite</text>
+    <text class="hs" x="864" y="55" text-anchor="middle" fill="#ffffff">catalog + workspace</text>
+
+    <!-- lifelines -->
+    <line class="life" x1="96" y1="60" x2="96" y2="528"></line>
+    <line class="life" x1="288" y1="60" x2="288" y2="528"></line>
+    <line class="life" x1="480" y1="60" x2="480" y2="528"></line>
+    <line class="life" x1="672" y1="60" x2="672" y2="528"></line>
+    <line class="life" x1="864" y1="60" x2="864" y2="528"></line>
+
+    <!-- 1 fetch -->
+    <path class="edge" d="M96,78 L288,78"></path>
+    <text class="lab" x="192" y="73" text-anchor="middle">1 PATCH fetch · X-XSRF-TOKEN · Idempotency-Key</text>
+    <circle cx="96" cy="78" r="9" fill="#152b40"></circle><text class="num" x="96" y="82" text-anchor="middle">1</text>
+
+    <!-- 2 boundary checks (self) -->
+    <path class="loop" d="M288,102 L314,102 L314,116 L288,116"></path>
+    <text class="lab" x="322" y="97">2 Handle: Host · Origin · peer loopback · session+expiry</text>
+    <circle cx="288" cy="102" r="9" fill="#152b40"></circle><text class="num" x="288" y="106" text-anchor="middle">2</text>
+
+    <!-- E1 boundary rejection -->
+    <path class="err" d="M288,126 L96,126"></path>
+    <text class="lab-e" x="192" y="121" text-anchor="middle">403 validRequest · 401 session expiry/instance</text>
+
+    <!-- 3 actor injection -->
+    <path class="edge" d="M288,150 L480,150"></path>
+    <text class="lab" x="384" y="145" text-anchor="middle">3 actor → ctx (catalog actor, never request)</text>
+    <circle cx="288" cy="150" r="9" fill="#152b40"></circle><text class="num" x="288" y="154" text-anchor="middle">3</text>
+
+    <!-- 4 handler strict decode (self) -->
+    <path class="loop" d="M480,174 L506,174 L506,188 L480,188"></path>
+    <text class="lab" x="514" y="169">4 media-type · key ≤200 · decode: dup/unknown ✕</text>
+    <circle cx="480" cy="174" r="9" fill="#152b40"></circle><text class="num" x="480" y="178" text-anchor="middle">4</text>
+
+    <!-- E2 handler rejection -->
+    <path class="err" d="M480,198 L96,198"></path>
+    <text class="lab-e" x="288" y="193" text-anchor="middle">415 JSON_REQUIRED · 422 KEY_REQUIRED · 400 INVALID_REQUEST</text>
+
+    <!-- 5 SaveDraft call -->
+    <path class="edge" d="M480,222 L672,222"></path>
+    <text class="lab" x="576" y="217" text-anchor="middle">5 SaveDraft(actor,…,expected_revision)</text>
+    <circle cx="480" cy="222" r="9" fill="#152b40"></circle><text class="num" x="480" y="226" text-anchor="middle">5</text>
+
+    <!-- 6 catalog authz + open -->
+    <path class="edge" d="M672,246 L864,246"></path>
+    <text class="lab" x="768" y="241" text-anchor="middle">6 draftDB: catalog Get(actor) → open workspace DB</text>
+    <circle cx="672" cy="246" r="9" fill="#152b40"></circle><text class="num" x="672" y="250" text-anchor="middle">6</text>
+
+    <!-- E3 isolation 404 -->
+    <path class="err" d="M672,270 L96,270"></path>
+    <text class="lab-e" x="384" y="265" text-anchor="middle">404: wrong actor/workspace indistinguishable (isolation)</text>
+
+    <!-- 7 begin + dummy write-lock -->
+    <path class="edge" d="M672,294 L864,294"></path>
+    <text class="lab" x="768" y="289" text-anchor="middle">7 BEGIN · UPDATE drafts SET state=state WHERE 0</text>
+    <circle cx="672" cy="294" r="9" fill="#152b40"></circle><text class="num" x="672" y="298" text-anchor="middle">7</text>
+
+    <!-- 8 audit chain -->
+    <path class="edge" d="M672,318 L864,318"></path>
+    <text class="lab" x="768" y="313" text-anchor="middle">8 checkAuditChain(tx)</text>
+    <circle cx="672" cy="318" r="9" fill="#152b40"></circle><text class="num" x="672" y="322" text-anchor="middle">8</text>
+
+    <!-- 9 idempotency lookup -->
+    <path class="edge" d="M672,342 L864,342"></path>
+    <text class="lab" x="768" y="337" text-anchor="middle">9 SELECT draft_requests(actor,op,key) → hash?</text>
+    <circle cx="672" cy="342" r="9" fill="#152b40"></circle><text class="num" x="672" y="346" text-anchor="middle">9</text>
+
+    <!-- E4 replay / conflict -->
+    <path class="err" d="M672,366 L96,366"></path>
+    <text class="lab-e" x="384" y="361" text-anchor="middle">replay stored Draft (same hash) · ErrConflict → 409 KEY_REUSED</text>
+
+    <!-- 10 CAS + pin + validate -->
+    <path class="edge" d="M672,390 L864,390"></path>
+    <text class="lab" x="768" y="385" text-anchor="middle">10 current=expected? · pin template · Validate</text>
+    <circle cx="672" cy="390" r="9" fill="#152b40"></circle><text class="num" x="672" y="394" text-anchor="middle">10</text>
+
+    <!-- E5 stale / invalid -->
+    <path class="err" d="M672,414 L96,414"></path>
+    <text class="lab-e" x="384" y="409" text-anchor="middle">409 STALE_DRAFT {current_revision} · 422 INVALID_DRAFT · 404 draft</text>
+
+    <!-- 11 revision + audit inserts -->
+    <path class="edge" d="M672,438 L864,438"></path>
+    <text class="lab" x="768" y="433" text-anchor="middle">11 INSERT draft_revisions · appendDraftAudit</text>
+    <circle cx="672" cy="438" r="9" fill="#152b40"></circle><text class="num" x="672" y="442" text-anchor="middle">11</text>
+
+    <!-- 12 receipt + commit -->
+    <path class="edge" d="M672,462 L864,462"></path>
+    <text class="lab" x="768" y="457" text-anchor="middle">12 INSERT draft_requests receipt · COMMIT</text>
+    <circle cx="672" cy="462" r="9" fill="#152b40"></circle><text class="num" x="672" y="466" text-anchor="middle">12</text>
+
+    <!-- 13 return up the chain -->
+    <path class="edge" d="M672,486 L96,486"></path>
+    <text class="lab" x="384" y="481" text-anchor="middle">13 Draft → Handler → Browser 200 JSON · Cache-Control: no-store</text>
+    <circle cx="672" cy="486" r="9" fill="#152b40"></circle><text class="num" x="672" y="490" text-anchor="middle">13</text>
+
+    <!-- 14 browser adoption (self) -->
+    <path class="loop" d="M96,510 L72,510 L72,522 L96,522"></path>
+    <text class="lab" x="110" y="517">14 adopt: clean→adopt snapshot · dirty→preserve edits</text>
+    <circle cx="96" cy="510" r="9" fill="#152b40"></circle><text class="num" x="96" y="514" text-anchor="middle">14</text>
+
+    <!-- footer -->
+    <rect x="12" y="534" width="936" height="20" rx="6" fill="#152b40"></rect>
+    <text x="480" y="548" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">Solid = happy path · Dashed sand = replay/error returns · numbers are message order, not line numbers</text>
+  </svg>
+
+  <div class="notes">
+    <ul>
+      <li><strong>Dispatch &amp; exactly-once start in the browser.</strong> <code>Research.tsx saveDraft()</code> calls <code>session.write('save', draftPath, 'PATCH', {expected_revision: draft.revision, template_id, template_version, snapshot})</code>; <code>useResearchSession.write</code> mints one <code>crypto.randomUUID()</code> key and <code>run()</code> stores it in the <code>Pending</code> operation, so a retry re-sends the <em>same</em> key. <code>api.ts request()</code> adds <code>Accept/Content-Type: application/json</code>, <code>X-XSRF-TOKEN</code> from the <code>XSRF-TOKEN</code> cookie when a body is present, <code>Idempotency-Key</code> when given, and <code>fetch(…, {credentials:'same-origin', cache:'no-store'})</code>. The 1 MiB route limit on drafts (<code>registerDrafts</code>) applies before the handler reads the body.</li>
+      <li><strong>Boundary before handler: where time/expiry lives.</strong> Routes are registered on a web router with sessions and CSRF enabled (<code>routes/research.go</code>), and every research-workspaces route is wrapped by <code>Handler.protect</code> → <code>Boundary.Handle</code>. <code>validRequest</code> fails closed with <strong>403</strong> unless Host is exactly the loopback <code>127.0.0.1:port</code>, the peer IP <code>IsLoopback()</code>, and (non-safe methods) Origin is exactly <code>http://&lt;host&gt;</code>; then <code>Handle</code> constant-time-compares the session value to the per-process instance and checks <code>time.Now().Unix() &gt;= expiry</code> (2 h, set at launch <code>Exchange</code>) → <strong>401</strong>. Only then is the catalog-loaded actor injected via <code>context.WithValue(actorKey{})</code>; handlers read it with <code>localauth.Actor(r)</code> and re-check empty → <code>SESSION_REQUIRED</code> 401. This is the only per-request clock check on the save path — the 1-minute launch-secret expiry lives in <code>Exchange</code>, and preview expiry (below) lives in the confirm store, not in draft saves.</li>
+      <li><strong>Handler strictness fails cheap, before any DB open.</strong> <code>writeDraft</code> requires media type <code>application/json</code> (else <strong>415</strong> <code>JSON_REQUIRED</code>), a non-empty <code>Idempotency-Key</code> ≤200 bytes (else <strong>422</strong>), then <code>decodeDraftInput</code> token-scans the body itself — duplicate keys, unknown fields, trailing tokens or malformed JSON are <strong>400</strong> <code>INVALID_REQUEST</code> — rather than a permissive struct decode. Only a clean envelope reaches <code>Store.SaveDraft</code> (or <code>CreateDraftWithExpected</code> for POST create).</li>
+      <li><strong>Why the replay lookup sits after authorization, inside the lock.</strong> <code>Store.draftDB</code> first runs catalog <code>Get(actor, workspaceID)</code> (<code>WHERE id=? AND actor=?</code>, active-state + audit verify) and only then opens that workspace's <code>workspace.sqlite</code> — so a wrong actor or workspace is an indistinguishable <strong>404</strong> and a stored response can never leak across actors. Inside the transaction, the dummy <code>UPDATE drafts SET state=state WHERE 0</code> takes SQLite's write lock <em>before</em> the <code>draft_requests</code> lookup (comment in code: serializes competing writers), then <code>checkAuditChain</code> verifies the chain in-tx. The lookup keys on <code>(actor, operation, request_key)</code> and compares the stored request hash (draft, expected revision, template, snapshot bytes) plus semantic snapshot equality: same request → replay the stored <code>Draft</code> response with no new revision; same key, different payload → <code>ErrConflict</code> → <strong>409</strong> <code>IDEMPOTENCY_KEY_REUSED</code> via <code>storageError</code>.</li>
+      <li><strong>Stale detection, template pin, and validation are one in-tx compare.</strong> On a lookup miss the store reads the current revision/state/template and previous snapshot digest inside the same write-locked tx: digest mismatch → <code>ErrUnavailable</code>; <code>current != expected</code> or state ≠ <code>draft</code> → <code>StaleDraftError{CurrentRevision}</code>, which the handler renders as <strong>409</strong> <code>STALE_DRAFT</code> with <code>current_revision</code> + <code>reload_path</code> (the browser's <code>failure()</code> then fetches that draft into <code>current</code> without discarding edits — <code>keepEdits</code> vs <code>reloadCurrent</code> is the user's choice); template differing from the pinned revision → <strong>422</strong> <code>INVALID_DRAFT</code> (as are unsupported template/version and <code>inception.ValidateDraftSnapshot</code> failures, field-tagged). Revision+1, the <code>draft_revisions</code> row, <code>appendDraftAudit</code>, and the <code>draft_requests</code> receipt all insert in this tx and commit together — replay, revision, audit and receipt can never be half-visible.</li>
+      <li><strong>Return &amp; browser adoption; contrast with confirm.</strong> The handler returns JSON via <code>response()</code> (and <code>Handle</code> also stamps it) with <code>Cache-Control: no-store</code>, matching the fetch's <code>cache:'no-store'</code>. On success <code>run()</code> clears the pending operation and <code>open(result)</code> adopts the saved draft+snapshot; the shared <code>adoptFreshDraft</code> used by assistance apply/replay paths makes the dirty rule explicit — <code>wasDirty</code> keeps local unsaved edits on top of the fresh revision, otherwise the server snapshot is shown, and a revision change clears preview/acknowledgments. The protocol <em>confirm</em> path (<code>protocols.go confirmDraft</code>) reuses the identical protect + key + strict-decode spine, but adds its own store-side time/fingerprint checks (<code>previews.expires_at</code> → <code>ErrExpiredPreview</code> 409, preview mismatch, already-confirmed) and is the only kind persisted to <code>sessionStorage</code> (<code>nexus-research-confirmation-retry</code>) so an interrupted confirm can resume after reload with its original key.</li>
+    </ul>
+  </div>
+</section>

@@ -463,6 +463,7 @@
     font-size: 13px;
     color: #344c5f;
     overflow-wrap: anywhere;
+    white-space: pre-wrap;
 }
 .ic-decision-history {
     margin: 0 0 17px 39px;
@@ -626,6 +627,313 @@
     background: #527963;
 }
 
+/* Proposal groups, section states, preview screen */
+.ic-header-action {
+    flex: none;
+    white-space: nowrap;
+}
+.ic-resume {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    align-items: baseline;
+    margin-bottom: 16px;
+    padding: 12px 14px;
+    border: 1px solid #c8d9e6;
+    border-radius: 10px;
+    background: #eaf2f8;
+    color: #1b3850;
+    font-size: 13px;
+    line-height: 1.5;
+}
+.ic-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--blue);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.ic-proposals {
+    display: grid;
+    gap: 10px;
+    margin-top: 14px;
+}
+.ic-proposals > h2 {
+    margin: 0;
+    font:
+        21px/1.25 Georgia,
+        serif;
+}
+.ic-proposal-note,
+.ic-origin-note {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+.ic-origin-note {
+    margin-top: 8px;
+}
+.ic-proposal {
+    border: 1px solid #d5dfe7;
+    border-radius: 12px;
+    background: white;
+    box-shadow: 0 4px 12px #2443580b;
+    padding: 14px 17px;
+}
+.ic-proposal header,
+.ic-section-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+.ic-proposal h3 {
+    margin: 0;
+    font:
+        17px/1.3 Georgia,
+        serif;
+}
+.ic-section-head h2 {
+    margin: 0;
+}
+.ic-proposal-text {
+    margin-top: 8px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.ic-proposal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+.ic-state-chip {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.ic-state-accepted {
+    background: #e3efe4;
+    color: #2c5a37;
+}
+.ic-state-proposed {
+    background: #fdf3e0;
+    color: #7a5510;
+}
+.ic-state-decision {
+    background: #fdeeda;
+    color: #8c4a12;
+}
+.ic-state-todo {
+    background: #e9eef2;
+    color: #546573;
+}
+.ic-section {
+    margin-top: 14px;
+    scroll-margin-top: 14px;
+}
+.ic-scope-options {
+    display: grid;
+    gap: 8px;
+}
+.ic-scope-option {
+    display: flex !important;
+    align-items: flex-start;
+    gap: 9px;
+    margin-right: 0 !important;
+    padding: 10px 11px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: #fbfcfd;
+    line-height: 1.45;
+}
+.ic-scope-option input {
+    margin-top: 3px;
+    flex: none;
+}
+.ic-scope-option strong {
+    display: block;
+    font-size: 13px;
+}
+.ic-scope-option small {
+    display: block;
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 12px;
+}
+.ic-origin {
+    color: var(--muted);
+    font-size: 11px;
+}
+.ic-preview-note {
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.55;
+}
+.ic-blockers ul,
+.ic-outline-blockers ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    line-height: 1.6;
+}
+.ic-blockers li {
+    margin-top: 4px;
+}
+.ic-stale {
+    border-color: #e8cfa0;
+    background: #fdf8ee;
+}
+.ic-simulated-done {
+    border-color: #bcd8c2;
+    background: #f2f8f3;
+}
+.ic-outline-blockers {
+    margin-bottom: 16px;
+    padding: 11px 12px;
+    border-radius: 9px;
+    border: 1px solid #f0dcbb;
+    background: #fdf8ee;
+    color: #674c16;
+}
+.ic-outline-blockers h3 {
+    margin: 0;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+}
+.ic-outline-blockers button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 650;
+    text-align: left;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    overflow-wrap: anywhere;
+}
+.ic-blocker-count {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 1px 8px;
+    border-radius: 20px;
+    background: #f3e3bd;
+    color: #674c16;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.ic-next-decision {
+    display: block;
+    margin-top: 5px;
+    font-size: 13px;
+    line-height: 1.45;
+}
+.ic-all-blockers {
+    margin-top: 7px;
+    font-size: 12px;
+}
+.ic-all-blockers summary {
+    cursor: pointer;
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.ic-all-blockers summary:focus-visible {
+    outline: 2px solid #396c98;
+    outline-offset: 3px;
+}
+.ic-outline-action {
+    justify-content: center;
+    width: 100%;
+    margin-top: 14px;
+}
+.ic-outline .ic-storage {
+    margin-top: 14px;
+}
+
+/* Review templates */
+.ic-template-fieldset {
+    margin: 16px 0 0;
+    padding: 0;
+    border: 0;
+}
+.ic-template-fieldset legend {
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+}
+.ic-template-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    border: 1px solid #dce5ec;
+    border-radius: 8px;
+    padding: 10px;
+    background: #fbfcfd;
+    cursor: pointer;
+}
+.ic-template-option:hover {
+    background: #f0f5f9;
+}
+.ic-template-option:has(input:checked) {
+    box-shadow: inset 0 0 0 1px #315a7f;
+    border-color: #315a7f;
+    background: #e9f2f9;
+}
+.ic-template-option input {
+    margin-top: 4px;
+    flex: none;
+    accent-color: var(--blue);
+}
+.ic-template-option strong {
+    display: block;
+    color: #1b3850;
+    font-size: 14px;
+}
+.ic-template-option small {
+    display: block;
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+}
+.ic-template-option .ic-template-when {
+    margin-top: 4px;
+}
+.ic-template-option .ic-template-suggest {
+    color: #674c16;
+    font-size: 10px;
+    font-weight: 700;
+}
+.ic-template-guidance {
+    margin-top: 10px;
+    color: #344c5f;
+    font-size: 13px;
+    line-height: 1.55;
+}
+.ic-template-notice {
+    margin-top: 8px;
+    padding: 9px 11px;
+    border: 1px solid #c8d9e6;
+    border-radius: 8px;
+    background: #eaf2f8;
+    color: #1b3850;
+    font-size: 12px;
+    line-height: 1.55;
+}
+
 @media (max-width: 1120px) {
     .ic-desk {
         grid-template-columns: 195px minmax(0, 1fr) 224px;
@@ -691,8 +999,9 @@
         flex: 1;
     }
     .ic-header {
-        padding-inline: 10px;
-        gap: 9px;
+        flex-wrap: wrap;
+        padding: 8px 10px;
+        row-gap: 6px;
     }
     .ic-demo {
         padding-inline: 6px;

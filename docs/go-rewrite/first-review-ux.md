@@ -68,4 +68,4 @@ On narrow screens, stack the progress and detail panels beneath the next action.
 | Rapid review | Can they explain the shortcuts that will affect the evidence before confirming? |
 | Recovery | Can they recover from an invalid field, an outdated preview or a lost confirmation response while preserving their draft and avoiding duplicate reviews? |
 
-The current Go endpoints provide template listing and preview. Durable draft saves, confirmed Genesis and the native review overview depend on G1. Source import and screening follow in G2. This document defines the proposed screens and walkthroughs. It does not report completed usability tests.
+Template listing, durable draft saves, native preview, confirmed Genesis and the review overview are now implemented. Source import and screening are the active G2 work. This document still defines proposed screens and walkthroughs; it does not report completed usability tests.

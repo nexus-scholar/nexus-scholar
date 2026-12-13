@@ -24,4 +24,4 @@ The current HTML has a single question and draft slot, plain-text eligibility, a
 
 The next wireframe should cover **Review basics**, **Methods and eligibility**, **Search, extraction and verification**, and **Confirm** with the same structured values visible in the draft and effective preview. Prototype Explore and Direction separately so their absence cannot be mistaken for research completion. Validate by tracing an advanced sample from each field through preview to its stored record, including rejected suggestions and an explicit skip of reconnaissance.
 
-Sources: legacy `apps/research-ui/lib/inception-api.ts` and `components/inception-{start,scope,explore,direction,shape,criteria,review,done}.tsx`; Go `internal/inception/compiler.go` and the [Review Desk](nexus-scholar-review-desk.html).
+Sources: legacy `apps/research-ui/lib/inception-api.ts` and `components/inception-{start,scope,explore,direction,shape,criteria,review,done}.tsx`; Go `internal/inception/compiler.go` and the [Review Desk](../archive/nexus-scholar-review-desk.html) (archived prototype).

@@ -1,5 +1,8 @@
 # Nexus Scholar audit verification
 
+> **Historical:** records the earlier Go audit demo, which has since been removed.
+> Kept as evidence for the audit/import checks below.
+
 Windows, 8 December 2026. The demo owns a separate SQLite database and listens on 127.0.0.1:18745. Laravel Go v0.2.0 applied two migrations and seeded the synthetic example.
 
 - Valid import through the multipart form preserved the original CRLF bytes, matched an independently calculated SHA-256, and displayed the source lines and derived study.

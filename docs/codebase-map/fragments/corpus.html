@@ -1,0 +1,148 @@
+<section class="module" id="tab-corpus">
+  <h2>Corpus import — stage, dedup, accept</h2>
+  <p class="lede">Offline RIS/NBIB exports are staged verbatim for a review with a confirmed protocol, deduplicated by a pure preview, then frozen once in <code>AcceptCorpus</code> as a snapshot bound to that protocol. Parsing and dedup live in the I/O-free <code>internal/corpus</code> package; <code>internal/workspace/corpus.go</code> owns persistence, original bytes, and acceptance, while <code>CorpusPanel.tsx</code> / <code>CorpusWorkflow.tsx</code> drive the upload and gate Screening.</p>
+
+  <svg viewBox="0 0 960 440" role="img" aria-labelledby="corpus-svg-title corpus-svg-desc" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+    <title id="corpus-svg-title">Corpus import pipeline: upload, format detection, parsing, staging, dedup preview, acceptance, immutable studies, screening unlock</title>
+    <desc id="corpus-svg-desc">Multipart upload through corpus.DetectFormat and the RIS/NBIB parsers into corpus_sources, corpus_records and corpus_diagnostics in one transaction; PreviewCorpus runs corpus.Dedup (corpus-dedup-v1); AcceptCorpus binds the confirmed protocol fingerprint and version into a unique immutable snapshot whose studies unlock Screening in CorpusWorkflow.</desc>
+    <defs>
+      <marker id="tab-corpus-arrow-navy" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <path d="M0,0 L12,6 L0,12 z" fill="#1b2a4e"></path>
+      </marker>
+      <marker id="tab-corpus-arrow-blue" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <path d="M0,0 L12,6 L0,12 z" fill="#2f5aa6"></path>
+      </marker>
+    </defs>
+
+    <!-- Row 1: upload -> detect -> parse -> stage -->
+    <g>
+      <rect x="16" y="20" width="218" height="132" rx="10" fill="#eaf1fa" stroke="#24457e" stroke-width="1.5"></rect>
+      <circle cx="232" cy="22" r="11" fill="#1b2a4e" stroke="#ffffff" stroke-width="2"></circle>
+      <text x="232" y="26" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">1</text>
+      <text x="32" y="46" font-size="13" font-weight="700" fill="#1b2a4e">Multipart upload</text>
+      <text x="32" y="64" font-size="10.5" fill="#2f5aa6">stageCorpusSource · corpus.go handler</text>
+      <text x="32" y="82" font-size="11" fill="#1b2a4e">POST …/corpus/sources (multipart)</text>
+      <text x="32" y="100" font-size="11" fill="#1b2a4e">file + label · Limits Files:1, Fields:8</text>
+      <text x="32" y="118" font-size="11" fill="#1b2a4e">Idempotency-Key · CorpusPanel.stage()</text>
+      <text x="32" y="136" font-size="11" fill="#1b2a4e">413 CORPUS_SOURCE_TOO_LARGE over cap</text>
+    </g>
+    <line x1="234" y1="86" x2="248" y2="86" stroke="#1b2a4e" stroke-width="2" marker-end="url(#tab-corpus-arrow-navy)"></line>
+
+    <g>
+      <rect x="250" y="20" width="226" height="132" rx="10" fill="#eaf1fa" stroke="#24457e" stroke-width="1.5"></rect>
+      <circle cx="474" cy="22" r="11" fill="#1b2a4e" stroke="#ffffff" stroke-width="2"></circle>
+      <text x="474" y="26" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">2</text>
+      <text x="266" y="46" font-size="13" font-weight="700" fill="#1b2a4e">Format detect</text>
+      <text x="266" y="64" font-size="10.5" fill="#2f5aa6">corpus.DetectFormat · internal/corpus</text>
+      <text x="266" y="82" font-size="11" fill="#1b2a4e">extension (.ris/.nbib) first</text>
+      <text x="266" y="97" font-size="11" fill="#1b2a4e">else sniff first non-blank line</text>
+      <text x="266" y="112" font-size="11" fill="#1b2a4e">PMID- ⇒ NBIB · RIS tag ⇒ RIS</text>
+      <text x="266" y="127" font-size="11" fill="#1b2a4e">contradiction ⇒ refuse</text>
+      <text x="266" y="142" font-size="11" fill="#1b2a4e">BOM stripped · bad UTF-8 refused</text>
+    </g>
+    <line x1="476" y1="86" x2="490" y2="86" stroke="#1b2a4e" stroke-width="2" marker-end="url(#tab-corpus-arrow-navy)"></line>
+
+    <g>
+      <rect x="492" y="20" width="218" height="132" rx="10" fill="#eaf1fa" stroke="#24457e" stroke-width="1.5"></rect>
+      <circle cx="708" cy="22" r="11" fill="#1b2a4e" stroke="#ffffff" stroke-width="2"></circle>
+      <text x="708" y="26" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">3</text>
+      <text x="508" y="46" font-size="13" font-weight="700" fill="#1b2a4e">RIS / NBIB parsers</text>
+      <text x="508" y="64" font-size="10.5" fill="#2f5aa6">corpus.Parse · parseRIS / parseNBIB</text>
+      <text x="508" y="82" font-size="11" fill="#1b2a4e">records kept in order, 1-based position</text>
+      <text x="508" y="100" font-size="11" fill="#1b2a4e">TI·AU/FAU·PY/DP·DO/AID·AB·PMID fields</text>
+      <text x="508" y="118" font-size="11" fill="#1b2a4e">IMPORT_BAD_TAG · IMPORT_BAD_YEAR</text>
+      <text x="508" y="136" font-size="11" fill="#1b2a4e">IMPORT_NO_TITLE → title NULL, kept</text>
+    </g>
+    <line x1="710" y1="86" x2="724" y2="86" stroke="#1b2a4e" stroke-width="2" marker-end="url(#tab-corpus-arrow-navy)"></line>
+
+    <g>
+      <rect x="726" y="20" width="218" height="132" rx="10" fill="#f7eed3" stroke="#8a6d2f" stroke-width="1.5"></rect>
+      <circle cx="942" cy="22" r="11" fill="#1b2a4e" stroke="#ffffff" stroke-width="2"></circle>
+      <text x="942" y="26" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">4</text>
+      <text x="742" y="46" font-size="13" font-weight="700" fill="#1b2a4e">Stage in one tx</text>
+      <text x="742" y="64" font-size="10.5" fill="#2f5aa6">StageSource · confirmed review only</text>
+      <text x="742" y="82" font-size="11" fill="#1b2a4e">corpus_sources: original_bytes BLOB</text>
+      <text x="742" y="100" font-size="11" fill="#1b2a4e">verbatim + sha256 + staging_seq</text>
+      <text x="742" y="118" font-size="11" fill="#1b2a4e">corpus_records + corpus_diagnostics</text>
+      <text x="742" y="136" font-size="11" fill="#1b2a4e">idempotent (actor, key) · audit event</text>
+    </g>
+
+    <line x1="835" y1="152" x2="835" y2="222" stroke="#1b2a4e" stroke-width="2" marker-end="url(#tab-corpus-arrow-navy)"></line>
+
+    <!-- Snapshot fingerprint formula -->
+    <g>
+      <rect x="16" y="162" width="690" height="56" rx="8" fill="#f7eed3" stroke="#8a6d2f" stroke-width="1.5"></rect>
+      <text x="32" y="182" font-size="11" font-weight="700" fill="#1b2a4e">SnapshotFingerprint = sha256: hex(SHA-256(canonical JSON {protocol_fingerprint,</text>
+      <text x="32" y="198" font-size="11" font-weight="700" fill="#1b2a4e">dedup_algorithm_version corpus-dedup-v1, sorted record_hashes, studies[sorted hashes]}))</text>
+      <text x="32" y="214" font-size="10.5" fill="#1b2a4e">RecordHash = SHA-256(sourceSHA256 | position | normalised title | year | normalised DOI | normalised surname)</text>
+    </g>
+
+    <!-- Row 2 (right to left): preview -> accept -> studies -> screening -->
+    <g>
+      <rect x="726" y="226" width="218" height="132" rx="10" fill="#eaf1fa" stroke="#24457e" stroke-width="1.5"></rect>
+      <circle cx="942" cy="228" r="11" fill="#1b2a4e" stroke="#ffffff" stroke-width="2"></circle>
+      <text x="942" y="232" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">5</text>
+      <text x="742" y="252" font-size="13" font-weight="700" fill="#1b2a4e">PreviewCorpus — pure dedup</text>
+      <text x="742" y="270" font-size="10.5" fill="#2f5aa6">corpus.Dedup · union-find · read-only</text>
+      <text x="742" y="288" font-size="11" fill="#1b2a4e">Tier 1: normalised DOI equal</text>
+      <text x="742" y="306" font-size="11" fill="#1b2a4e">Tier 2: title + surname, year ±1</text>
+      <text x="742" y="324" font-size="11" fill="#1b2a4e">representative = first member</text>
+      <text x="742" y="342" font-size="11" fill="#1b2a4e">display abstract = first non-empty</text>
+    </g>
+    <line x1="726" y1="292" x2="712" y2="292" stroke="#2f5aa6" stroke-width="2" marker-end="url(#tab-corpus-arrow-blue)"></line>
+
+    <g>
+      <rect x="492" y="226" width="218" height="132" rx="10" fill="#dce8f7" stroke="#24457e" stroke-width="1.5"></rect>
+      <circle cx="708" cy="228" r="11" fill="#1b2a4e" stroke="#ffffff" stroke-width="2"></circle>
+      <text x="708" y="232" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">6</text>
+      <text x="508" y="252" font-size="13" font-weight="700" fill="#1b2a4e">AcceptCorpus</text>
+      <text x="508" y="270" font-size="10.5" fill="#2f5aa6">workspace.AcceptCorpus · readProtocol</text>
+      <text x="508" y="288" font-size="11" fill="#1b2a4e">binds protocol fingerprint+version</text>
+      <text x="508" y="306" font-size="11" fill="#1b2a4e">from confirmed review · UNIQUE/review</text>
+      <text x="508" y="324" font-size="11" fill="#1b2a4e">idempotent retry → existing snapshot</text>
+      <text x="508" y="342" font-size="10" fill="#1b2a4e">then staging → CORPUS_ALREADY_ACCEPTED</text>
+    </g>
+    <line x1="492" y1="292" x2="478" y2="292" stroke="#2f5aa6" stroke-width="2" marker-end="url(#tab-corpus-arrow-blue)"></line>
+
+    <g>
+      <rect x="250" y="226" width="226" height="132" rx="10" fill="#f7eed3" stroke="#8a6d2f" stroke-width="1.5"></rect>
+      <circle cx="474" cy="228" r="11" fill="#1b2a4e" stroke="#ffffff" stroke-width="2"></circle>
+      <text x="474" y="232" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">7</text>
+      <text x="266" y="252" font-size="13" font-weight="700" fill="#1b2a4e">Immutable studies</text>
+      <text x="266" y="270" font-size="10.5" fill="#2f5aa6">corpus_snapshots · corpus_studies</text>
+      <text x="266" y="288" font-size="11" fill="#1b2a4e">corpus_study_records membership</text>
+      <text x="266" y="306" font-size="11" fill="#1b2a4e">rule: doi / fuzzy_title_author_year</text>
+      <text x="266" y="324" font-size="11" fill="#1b2a4e">/ singleton · representative + abstract</text>
+      <text x="266" y="342" font-size="11" fill="#1b2a4e">no corpus edit path in handlers</text>
+    </g>
+    <line x1="250" y1="292" x2="236" y2="292" stroke="#2f5aa6" stroke-width="2" marker-end="url(#tab-corpus-arrow-blue)"></line>
+
+    <g>
+      <rect x="16" y="226" width="218" height="132" rx="10" fill="#1b2a4e" stroke="#1b2a4e" stroke-width="1.5"></rect>
+      <circle cx="232" cy="228" r="11" fill="#f7eed3" stroke="#1b2a4e" stroke-width="2"></circle>
+      <text x="232" y="232" text-anchor="middle" font-size="11" font-weight="700" fill="#1b2a4e">8</text>
+      <text x="32" y="252" font-size="13" font-weight="700" fill="#ffffff">Screening unlocked</text>
+      <text x="32" y="270" font-size="10.5" fill="#dce8f7">CorpusWorkflow.tsx</text>
+      <text x="32" y="288" font-size="11" fill="#ffffff">snapshot ≠ null ⇒ Open screening</text>
+      <text x="32" y="306" font-size="11" fill="#ffffff">ScreeningPanel mounts only</text>
+      <text x="32" y="324" font-size="11" fill="#ffffff">after accept; before that a locked</text>
+      <text x="32" y="342" font-size="11" fill="#ffffff">prompt routes back to Corpus</text>
+    </g>
+
+    <g>
+      <rect x="16" y="372" width="928" height="56" rx="8" fill="#eaf1fa" stroke="#2f5aa6" stroke-width="1.5"></rect>
+      <text x="32" y="392" font-size="11" font-weight="700" fill="#1b2a4e">UI surface — CorpusPanel.tsx: stage() (multipart + fresh Idempotency-Key), reload() lists sources, diagnostics and preview rules;</text>
+      <text x="32" y="408" font-size="11" fill="#1b2a4e">accept() reuses acceptKey across retries. CorpusWorkflow.tsx holds snapshot state: null → locked Screening prompt;</text>
+      <text x="32" y="424" font-size="11" fill="#1b2a4e">accepted → “Open screening” button and ScreeningPanel mount.</text>
+    </g>
+  </svg>
+
+  <ul class="notes">
+    <li><strong>16 MiB cap, enforced three times.</strong> <code>workspace.MaxCorpusSourceBytes = 16 &lt;&lt; 20</code> is checked in <code>stageCorpusSource</code> (route <code>Limits</code> plus <code>io.LimitReader</code>) and again in <code>StageSource</code>; over-cap uploads return 413 <code>CORPUS_SOURCE_TOO_LARGE</code>.</li>
+    <li><strong>Bytes verbatim in the DB.</strong> <code>StageSource</code> stores the uploaded bytes unchanged in <code>corpus_sources.original_bytes</code> (BLOB) alongside their SHA-256 and staging sequence — there is no filesystem upload store, so a workspace backup preserves the original files exactly.</li>
+    <li><strong>Records kept, gaps stay null.</strong> Parsers never drop a record for a bad line, year, or title: <code>IMPORT_BAD_TAG</code>, <code>IMPORT_BAD_YEAR</code> and <code>IMPORT_NO_TITLE</code> become stored diagnostics (shown per source in <code>CorpusPanel</code>), and a missing title is imported as SQL NULL — never fabricated.</li>
+    <li><strong>Deterministic dedup (<code>corpus-dedup-v1</code>).</strong> <code>PreviewCorpus</code> is read-only and persists nothing; <code>corpus.Dedup</code> union-finds in staging order — tier 1 on normalised DOI, tier 2 on normalised title + first-author surname with years within ±1 — representative is the first member and the display abstract the first non-empty one.</li>
+    <li><strong>Acceptance freezes everything.</strong> <code>AcceptCorpus</code> binds the confirmed protocol fingerprint + version, writes the single UNIQUE-per-review <code>corpus_snapshots</code> row, and computes <code>SnapshotFingerprint</code> over canonical JSON of {protocol fingerprint, <code>corpus-dedup-v1</code>, sorted record hashes, per-study sorted hashes}; retries with the same key (or a new key) return the existing snapshot, and any later staging is refused with 409 <code>CORPUS_ALREADY_ACCEPTED</code>.</li>
+    <li><strong>The UI only unlocks after the freeze.</strong> <code>CorpusWorkflow.tsx</code> keeps <code>snapshot</code> state from <code>CorpusPanel</code>; while it is null the Screening view shows a locked prompt, and only an accepted snapshot reveals “Open screening” and mounts <code>ScreeningPanel</code>.</li>
+  </ul>
+</section>
