@@ -275,7 +275,7 @@ export type Problem = {
     protocol_fingerprint?: string;
     snapshot_fingerprint?: string;
 };
-export type View = 'draft' | 'protocol' | 'corpus' | 'screening' | 'audit' | 'settings';
+export type View = 'draft' | 'protocol' | 'discovery' | 'corpus' | 'screening' | 'audit' | 'settings';
 export type KeyStatus = { configured: boolean; source: string };
 export type LLMProviderSettings = { base_url: string; model: string; api_key: KeyStatus };
 export type Settings = {
@@ -334,4 +334,192 @@ export async function request<T>(path: string, method = 'GET', body?: string, ke
         throw error;
     }
     return data as T;
+}
+
+export type DiscoveryCapabilities = {
+    search: boolean;
+    boolean_operators: boolean;
+    fielded_search: boolean;
+    year_range: boolean;
+    language_filter: boolean;
+    open_access_filter: boolean;
+    cursor_paging: boolean;
+    resolve_by_doi: boolean;
+    max_page_size: number;
+    max_records: number;
+};
+export type DiscoveryProvider = {
+    key: string;
+    label: string;
+    version: string;
+    available: boolean;
+    disabled_reason?: string;
+    purposes: string[];
+    credential: string;
+    capabilities: DiscoveryCapabilities;
+};
+export type DiscoveryProviderList = { items: DiscoveryProvider[]; live: boolean };
+export type DiscoveryScope = { kind: string; id: string };
+export type DiscoveryConcept = { terms: string[]; operator?: string };
+export type DiscoveryQuery = {
+    concepts?: DiscoveryConcept[];
+    from_year?: number;
+    to_year?: number;
+    languages?: string[];
+    open_access?: boolean;
+};
+export type DiscoveryOptions = {
+    scope: DiscoveryScope;
+    purpose: string;
+    providers?: string[];
+    query?: DiscoveryQuery;
+    limit?: number;
+    page_size?: number;
+};
+export type DiscoveryParam = { name: string; value: string };
+export type DiscoveryTranslatedQuery = {
+    provider: string;
+    query: string;
+    params: DiscoveryParam[];
+    applied: string[];
+    unapplied?: string[];
+    notes?: string[];
+};
+export type DiscoveryPlannedLeg = {
+    provider: string;
+    label: string;
+    skipped?: boolean;
+    skip_reason?: string;
+    cap: number;
+    cap_source: string;
+    page_size: number;
+    translated: DiscoveryTranslatedQuery;
+};
+export type DiscoveryPlan = {
+    purpose: string;
+    query: DiscoveryQuery & { concepts: DiscoveryConcept[] };
+    query_text: string;
+    legs: DiscoveryPlannedLeg[];
+    warnings: string[];
+    digest: string;
+};
+export type DiscoveryPlanView = {
+    scope: DiscoveryScope;
+    scope_digest: string;
+    purpose: string;
+    derived: boolean;
+    plan: DiscoveryPlan;
+    warnings: string[];
+};
+export type DiscoveryProviderError = {
+    provider: string;
+    code: string;
+    status?: number;
+    message: string;
+    retryable?: boolean;
+};
+export type DiscoveryLeg = {
+    provider: string;
+    status: string;
+    cap: number;
+    cap_source: string;
+    page_size: number;
+    fetched: number;
+    reported_total?: number;
+    translated: DiscoveryTranslatedQuery;
+    notes?: string[];
+    error?: DiscoveryProviderError;
+    started_at?: string;
+    finished_at?: string;
+};
+export type DiscoveryRecord = {
+    provider: string;
+    provider_id: string;
+    title: string;
+    doi?: string;
+    year?: number;
+    authors: string[];
+    abstract?: string;
+    venue?: string;
+    type?: string;
+    open_access: boolean;
+    url?: string;
+    duplicate?: boolean;
+    duplicate_of?: string;
+};
+export type DiscoveryRun = {
+    id: string;
+    scope: DiscoveryScope;
+    scope_digest: string;
+    purpose: string;
+    status: string;
+    plan: DiscoveryPlan;
+    legs: DiscoveryLeg[];
+    records?: DiscoveryRecord[];
+    records_truncated?: boolean;
+    record_count: number;
+    duplicate_count: number;
+    error?: string;
+    created_at: string;
+    finished_at?: string;
+    replayed?: boolean;
+};
+export type DiscoveryRunList = { items: DiscoveryRun[] };
+export type DiscoveryRecordPage = {
+    items: DiscoveryRecord[];
+    total: number;
+    offset: number;
+    limit: number;
+};
+
+export function discoveryBase(workspace: string): string {
+    return `${base}/${workspace}/discovery`;
+}
+
+export function listDiscoveryProviders(workspace: string): Promise<DiscoveryProviderList> {
+    return request<DiscoveryProviderList>(`${discoveryBase(workspace)}/providers`);
+}
+
+export function planDiscovery(workspace: string, options: DiscoveryOptions): Promise<DiscoveryPlanView> {
+    return request<DiscoveryPlanView>(`${discoveryBase(workspace)}/plans`, 'POST', JSON.stringify(options));
+}
+
+export function startDiscovery(workspace: string, options: DiscoveryOptions, key: string): Promise<DiscoveryRun> {
+    return request<DiscoveryRun>(`${discoveryBase(workspace)}/runs`, 'POST', JSON.stringify(options), key);
+}
+
+export function cancelDiscovery(workspace: string, run: string): Promise<DiscoveryRun> {
+    return request<DiscoveryRun>(`${discoveryBase(workspace)}/runs/${run}/cancellations`, 'POST', '{}');
+}
+
+export function listDiscoveryRuns(workspace: string, scopeID: string): Promise<DiscoveryRunList> {
+    return request<DiscoveryRunList>(`${discoveryBase(workspace)}/runs?scope_id=${encodeURIComponent(scopeID)}`);
+}
+
+export function getDiscoveryRun(workspace: string, run: string, records = true): Promise<DiscoveryRun> {
+    return request<DiscoveryRun>(`${discoveryBase(workspace)}/runs/${run}${records ? '' : '?records=0'}`);
+}
+
+export function discoveryRecords(
+    workspace: string,
+    run: string,
+    offset = 0,
+    limit = 100,
+): Promise<DiscoveryRecordPage> {
+    return request<DiscoveryRecordPage>(`${discoveryBase(workspace)}/runs/${run}/records?offset=${offset}&limit=${limit}`);
+}
+
+export function handOffDiscoveryRun(
+    workspace: string,
+    review: string,
+    run: string,
+    label: string,
+    key: string,
+): Promise<CorpusSource & { discovery_run_id?: string }> {
+    return request<CorpusSource & { discovery_run_id?: string }>(
+        `${base}/${workspace}/reviews/${review}/corpus/discovery-runs`,
+        'POST',
+        JSON.stringify({ discovery_run_id: run, label }),
+        key,
+    );
 }
