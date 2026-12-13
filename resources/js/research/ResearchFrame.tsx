@@ -1,8 +1,9 @@
 import { Head } from '@inertiajs/react';
 import type { ReactNode, RefObject } from 'react';
 
+import { Button } from '@/components/ui/button';
+
 import type { Workspace, View } from './api';
-import { button } from './ui';
 
 const tabs: { key: View; label: string }[] = [
     { key: 'draft', label: 'Inception' },
@@ -48,7 +49,7 @@ export default function ResearchFrame({
     return (
         <div className="min-h-screen lg:grid lg:grid-cols-[244px_minmax(0,1fr)]">
             <Head title="Research · Nexus Scholar" />
-            <aside className="sticky top-0 hidden h-dvh min-w-0 self-start overflow-auto bg-[#152b40] px-4 py-6 text-slate-100 lg:block">
+            <aside className="sidebar-dark sticky top-0 hidden h-dvh min-w-0 self-start overflow-auto bg-background px-4 py-6 text-foreground lg:block">
                 <Brand />
                 <div className="mt-7">{workspacePanel}</div>
             </aside>
@@ -76,16 +77,16 @@ export default function ResearchFrame({
                                 ))}
                             </select>
                         </label>
-                        <button
+                        <Button
                             ref={reviewsButton}
-                            type="button"
-                            className={`${button} ml-auto bg-[#e8f0f7] text-[#234969] sm:ml-0 lg:hidden`}
+                            variant="secondary"
+                            className="ml-auto sm:ml-0 lg:hidden"
                             aria-haspopup="dialog"
                             aria-expanded={reviewsOpen}
                             onClick={() => onReviewsOpen(true)}
                         >
                             Reviews
-                        </button>
+                        </Button>
                     </div>
                     <div className="mx-auto max-w-6xl overflow-x-auto px-4 sm:px-7">
                         <nav aria-label="Research views" className="flex min-w-max gap-3 sm:gap-6">
@@ -115,13 +116,13 @@ export default function ResearchFrame({
                             role="dialog"
                             aria-modal="true"
                             aria-label="Reviews and drafts"
-                            className="grid max-h-[85vh] w-full max-w-md gap-4 overflow-auto rounded-2xl bg-[#152b40] p-5 text-slate-100 shadow-2xl"
+                            className="sidebar-dark grid max-h-[85vh] w-full max-w-md gap-4 overflow-auto rounded-2xl bg-background p-5 text-foreground shadow-2xl"
                         >
                             <div className="flex items-center justify-between">
                                 <h2 className="font-serif text-2xl">Reviews</h2>
-                                <button type="button" className={`${button} bg-white`} onClick={closeDrawer}>
+                                <Button variant="secondary" size="sm" onClick={closeDrawer}>
                                     Close
-                                </button>
+                                </Button>
                             </div>
                             {workspacePanel}
                         </div>

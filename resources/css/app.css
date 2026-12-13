@@ -179,5 +179,29 @@
     --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* The navy sidebar keeps the brand surface; this scope maps the shadcn
+   tokens onto it so primitives read light-on-dark without per-element
+   color overrides. Light panels are unaffected. */
+.sidebar-dark {
+    --background: #152b40;
+    --foreground: #f1f5f9;
+    --card: #1b3850;
+    --card-foreground: #f1f5f9;
+    --popover: #1b3850;
+    --popover-foreground: #f1f5f9;
+    --primary: #e9d9ac;
+    --primary-foreground: #152b40;
+    --secondary: #243e55;
+    --secondary-foreground: #f8fafc;
+    --muted: #1e3a52;
+    --muted-foreground: #a5b8c9;
+    --accent: #243e55;
+    --accent-foreground: #f8fafc;
+    --destructive: #fca5a5;
+    --border: #2e4d66;
+    --input: #3b5a73;
+    --ring: #e9d9ac;
+}
+
 /* shadcn/ui @layer base intentionally omitted: this app keeps its own global styles
    (fonts, focus, selection above). The tokens defined here are enough for components. */
