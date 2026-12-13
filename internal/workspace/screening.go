@@ -502,7 +502,7 @@ func (s *Store) CreateScreeningBatch(ctx context.Context, actor, workspaceID, re
 		ProtocolFingerprint: snapshot.ProtocolFingerprint, SnapshotFingerprint: snapshot.Fingerprint,
 		BatchSHA256: batchSHA, CreatedBy: actor, CreatedAt: now,
 	}
-	if err = appendCorpusAudit(ctx, tx, workspaceID, actor, "screening_batch", batchID, "screening_batch_create", map[string]any{
+	if err = appendWorkspaceAudit(ctx, tx, workspaceID, actor, "screening_batch", batchID, "screening_batch_create", map[string]any{
 		"review_id": reviewID, "snapshot_id": snapshot.ID,
 		"protocol_fingerprint": snapshot.ProtocolFingerprint, "snapshot_fingerprint": snapshot.Fingerprint,
 		"batch_sha256": batchSHA, "study_count": len(studyIDs),
@@ -776,7 +776,7 @@ func (s *Store) CastVote(ctx context.Context, actor, workspaceID, reviewID, batc
 		event.ID, batchID, studyID, seat, actor, "vote", event.Outcome, nullString(reason), nullString(note), nullString(supersedes), nil, now, now); err != nil {
 		return ScreeningEvent{}, err
 	}
-	if err = appendCorpusAudit(ctx, tx, workspaceID, actor, "screening_event", eventID, "screening_vote", map[string]any{
+	if err = appendWorkspaceAudit(ctx, tx, workspaceID, actor, "screening_event", eventID, "screening_vote", map[string]any{
 		"batch_id": batchID, "study_id": studyID, "seat": seat, "outcome": event.Outcome,
 		"reason_code": nullString(reason).String, "supersedes_id": nullString(supersedes).String,
 	}); err != nil {
@@ -911,7 +911,7 @@ func (s *Store) Adjudicate(ctx context.Context, actor, workspaceID, reviewID, ba
 		event.ID, batchID, studyID, seat, actor, "adjudication", event.Outcome, nullString(reason), nullString(note), nil, string(parentsRaw), now, now); err != nil {
 		return ScreeningEvent{}, err
 	}
-	if err = appendCorpusAudit(ctx, tx, workspaceID, actor, "screening_event", eventID, "screening_adjudicate", map[string]any{
+	if err = appendWorkspaceAudit(ctx, tx, workspaceID, actor, "screening_event", eventID, "screening_adjudicate", map[string]any{
 		"batch_id": batchID, "study_id": studyID, "seat": seat, "outcome": event.Outcome,
 		"reason_code": nullString(reason).String, "parent_ids": parentsSorted,
 	}); err != nil {
@@ -1011,7 +1011,7 @@ func (s *Store) Collect(ctx context.Context, actor, workspaceID, reviewID, batch
 		collectionID, batchID, response, dataDigest, actor, now); err != nil {
 		return ScreeningCollection{}, err
 	}
-	if err = appendCorpusAudit(ctx, tx, workspaceID, actor, "screening_collection", collectionID, "screening_collect", map[string]any{
+	if err = appendWorkspaceAudit(ctx, tx, workspaceID, actor, "screening_collection", collectionID, "screening_collect", map[string]any{
 		"batch_id": batchID, "collection_id": collectionID, "study_count": len(finals), "data_digest": dataDigest,
 	}); err != nil {
 		return ScreeningCollection{}, err

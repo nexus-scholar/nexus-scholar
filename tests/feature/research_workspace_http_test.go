@@ -68,6 +68,12 @@ func (h *researchHTTP) close() {
 
 func (h *researchHTTP) request(t *testing.T, method, path, body string, headers map[string]string) (int, []byte) {
 	t.Helper()
+	response, data := h.requestFull(t, method, path, body, headers)
+	return response.StatusCode, data
+}
+
+func (h *researchHTTP) requestFull(t *testing.T, method, path, body string, headers map[string]string) (*http.Response, []byte) {
+	t.Helper()
 	req, err := http.NewRequest(method, h.server.URL+path, bytes.NewBufferString(body))
 	if err != nil {
 		t.Fatal(err)
@@ -84,7 +90,7 @@ func (h *researchHTTP) request(t *testing.T, method, path, body string, headers 
 	if err != nil {
 		t.Fatal(err)
 	}
-	return resp.StatusCode, data
+	return resp, data
 }
 
 func (h *researchHTTP) csrf(t *testing.T) string {

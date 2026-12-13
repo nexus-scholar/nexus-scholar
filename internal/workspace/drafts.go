@@ -25,6 +25,8 @@ const (
 	workspaceSchemaAssistance = 4
 	workspaceSchemaCorpus     = 5
 	workspaceSchemaScreening  = 6
+	workspaceSchemaDiscovery  = 7
+	workspaceSchemaHandoff    = 8
 )
 
 type StaleDraftError struct {
@@ -77,10 +79,10 @@ func migrateDrafts(ctx context.Context, db *sql.DB) error {
 	if err := db.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&version); err != nil {
 		return err
 	}
-	if version == workspaceSchemaScreening {
+	if version == workspaceSchemaHandoff {
 		return nil
 	}
-	if version != workspaceSchemaV1 && version != workspaceSchemaDrafts && version != workspaceSchemaProtocols && version != workspaceSchemaAssistance && version != workspaceSchemaCorpus {
+	if version != workspaceSchemaV1 && version != workspaceSchemaDrafts && version != workspaceSchemaProtocols && version != workspaceSchemaAssistance && version != workspaceSchemaCorpus && version != workspaceSchemaScreening && version != workspaceSchemaDiscovery && version != workspaceSchemaHandoff {
 		return ErrUnavailable
 	}
 	tx, err := db.BeginTx(ctx, nil)
@@ -94,6 +96,9 @@ func migrateDrafts(ctx context.Context, db *sql.DB) error {
 	if err = tx.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&version); err != nil {
 		return err
 	}
+	if version == workspaceSchemaHandoff {
+		return nil
+	}
 	if version == workspaceSchemaV1 {
 		_, err = tx.ExecContext(ctx, `
 CREATE TABLE drafts(id TEXT PRIMARY KEY, current_revision INTEGER NOT NULL, state TEXT NOT NULL CHECK(state IN ('draft','confirmed')));
@@ -104,7 +109,7 @@ PRAGMA user_version=2;`)
 			return err
 		}
 		version = workspaceSchemaDrafts
-	} else if version != workspaceSchemaDrafts && version != workspaceSchemaProtocols && version != workspaceSchemaAssistance && version != workspaceSchemaCorpus && version != workspaceSchemaScreening {
+	} else if version != workspaceSchemaDrafts && version != workspaceSchemaProtocols && version != workspaceSchemaAssistance && version != workspaceSchemaCorpus && version != workspaceSchemaScreening && version != workspaceSchemaDiscovery && version != workspaceSchemaHandoff {
 		return ErrUnavailable
 	}
 	if version == workspaceSchemaDrafts {
@@ -162,6 +167,28 @@ CREATE INDEX screening_events_batch_study ON screening_events(batch_id,study_id,
 CREATE TABLE screening_requests(actor TEXT NOT NULL, operation TEXT NOT NULL, request_key TEXT NOT NULL, request_hash TEXT NOT NULL, event_id TEXT, response BLOB NOT NULL, PRIMARY KEY(actor,operation,request_key));
 CREATE TABLE screening_collections(id TEXT PRIMARY KEY, batch_id TEXT NOT NULL UNIQUE REFERENCES screening_batches(id), response BLOB NOT NULL, data_digest TEXT NOT NULL, created_by TEXT NOT NULL, created_at TEXT NOT NULL);
 PRAGMA user_version=6;`)
+		if err != nil {
+			return err
+		}
+		version = workspaceSchemaScreening
+	}
+	if version == workspaceSchemaScreening {
+		_, err = tx.ExecContext(ctx, `
+CREATE TABLE discovery_runs(id TEXT PRIMARY KEY, actor TEXT NOT NULL, request_key TEXT NOT NULL, request_hash TEXT NOT NULL, purpose TEXT NOT NULL CHECK(purpose IN ('harvest','exploratory','recall')), scope_kind TEXT NOT NULL CHECK(scope_kind IN ('draft','review')), scope_id TEXT NOT NULL, scope_digest TEXT NOT NULL, plan BLOB NOT NULL, plan_digest TEXT NOT NULL, data_digest TEXT NOT NULL DEFAULT '', status TEXT NOT NULL, record_count INTEGER NOT NULL DEFAULT 0, duplicate_count INTEGER NOT NULL DEFAULT 0, error TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, finished_at TEXT NOT NULL DEFAULT '', UNIQUE(actor,request_key));
+CREATE INDEX discovery_runs_scope ON discovery_runs(scope_kind,scope_id,created_at);
+CREATE TABLE discovery_legs(run_id TEXT NOT NULL REFERENCES discovery_runs(id), ordinal INTEGER NOT NULL, provider TEXT NOT NULL, status TEXT NOT NULL, cap INTEGER NOT NULL, cap_source TEXT NOT NULL, page_size INTEGER NOT NULL, fetched INTEGER NOT NULL DEFAULT 0, reported_total INTEGER, translated BLOB NOT NULL, notes BLOB NOT NULL, error BLOB, started_at TEXT NOT NULL DEFAULT '', finished_at TEXT NOT NULL DEFAULT '', PRIMARY KEY(run_id,ordinal));
+CREATE TABLE discovery_records(id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES discovery_runs(id), ordinal INTEGER NOT NULL, provider TEXT NOT NULL, provider_id TEXT NOT NULL, doi_normalized TEXT NOT NULL DEFAULT '', title_key TEXT NOT NULL DEFAULT '', year INTEGER, record BLOB NOT NULL, duplicate_of TEXT NOT NULL DEFAULT '', UNIQUE(run_id,ordinal), UNIQUE(run_id,provider,provider_id));
+CREATE INDEX discovery_records_run ON discovery_records(run_id,ordinal);
+PRAGMA user_version=7;`)
+		if err != nil {
+			return err
+		}
+		version = workspaceSchemaDiscovery
+	}
+	if version == workspaceSchemaDiscovery {
+		_, err = tx.ExecContext(ctx, `
+ALTER TABLE corpus_sources ADD COLUMN discovery_run_id TEXT NOT NULL DEFAULT '';
+PRAGMA user_version=8;`)
 		if err != nil {
 			return err
 		}

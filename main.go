@@ -13,6 +13,7 @@ import (
 	"app/bootstrap"
 	"app/internal/instance"
 	"app/internal/localauth"
+	"app/internal/providers"
 	"app/internal/workspace"
 )
 
@@ -64,6 +65,14 @@ func launch(open bool) error {
 	if err != nil {
 		return err
 	}
+	store.SetDiscoveryProviders(providers.New(providers.Config{
+		Live: os.Getenv("NEXUS_DISCOVERY") == "live",
+		OpenAlexAPIKey: func() string {
+			key, _ := store.ResolveAPIKey(ctx, "openalex")
+			return key
+		},
+		ContactEmail: func() string { return store.ContactEmail(ctx) },
+	}))
 	var app *laravel.App
 	defer func() {
 		if app != nil {

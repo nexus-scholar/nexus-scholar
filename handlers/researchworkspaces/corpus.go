@@ -19,6 +19,7 @@ func (h Handler) registerCorpus(r *routing.Router) {
 		Post(base+"/sources", h.protect(h.stageCorpusSource))
 	r.Get(base+"/sources", h.protect(h.listCorpusSources))
 	r.Get(base+"/preview", h.protect(h.previewCorpus))
+	r.Limits(web.Limits{Body: 8 << 10}).Post(base+"/discovery-runs", h.protect(h.stageDiscoveryRun))
 	r.Limits(web.Limits{Body: 16 << 10}).Post(base+"/accept", h.protect(h.acceptCorpus))
 	r.Get(base+"/snapshot", h.protect(h.showCorpusSnapshot))
 }
@@ -94,6 +95,36 @@ func (h Handler) previewCorpus(r *web.Request) *web.Response {
 	return response(preview)
 }
 
+func (h Handler) stageDiscoveryRun(r *web.Request) *web.Response {
+	actor := localauth.Actor(r)
+	if actor == "" {
+		return problem(http.StatusUnauthorized, "SESSION_REQUIRED", "", "A local session is required.")
+	}
+	key, failure := assistanceKey(r)
+	if failure != nil {
+		return failure
+	}
+	body, failure := commandBody(r)
+	if failure != nil {
+		return failure
+	}
+	var input struct {
+		DiscoveryRunID string `json:"discovery_run_id"`
+		Label          string `json:"label"`
+	}
+	if decodeCommand(body, map[string]any{"discovery_run_id": &input.DiscoveryRunID, "label": &input.Label}) != nil {
+		return problem(http.StatusBadRequest, "INVALID_REQUEST", "", "Send a valid discovery handoff request.")
+	}
+	if input.DiscoveryRunID == "" {
+		return problem(http.StatusUnprocessableEntity, "DISCOVERY_RUN_REQUIRED", "discovery_run_id", "Provide the discovery run to stage.")
+	}
+	source, err := h.Store.StageDiscoveryRun(r, actor, r.PathValue("workspace"), r.PathValue("review"), input.DiscoveryRunID, key, input.Label)
+	if err != nil {
+		return corpusError(err)
+	}
+	return response(source).WithStatus(http.StatusCreated)
+}
+
 func (h Handler) acceptCorpus(r *web.Request) *web.Response {
 	actor := localauth.Actor(r)
 	if actor == "" {
@@ -140,6 +171,12 @@ func corpusError(err error) *web.Response {
 		return problem(http.StatusConflict, "REVIEW_NOT_CONFIRMED", "", "Confirm the protocol for this review before importing a corpus.")
 	case errors.Is(err, workspace.ErrCorpusNotAccepted):
 		return problem(http.StatusNotFound, "CORPUS_NOT_ACCEPTED", "", "No corpus has been accepted for this review yet.")
+	case errors.Is(err, workspace.ErrCorpusDiscoveryScope):
+		return problem(http.StatusConflict, "DISCOVERY_SCOPE_MISMATCH", "", "This discovery run is not bound to the review's confirmed protocol.")
+	case errors.Is(err, workspace.ErrCorpusDiscoveryNotReady):
+		return problem(http.StatusConflict, "DISCOVERY_RUN_NOT_STAGEABLE", "", "Only a finished, non-cancelled discovery run can be staged.")
+	case errors.Is(err, workspace.ErrCorpusDiscoveryEmpty):
+		return problem(http.StatusUnprocessableEntity, "DISCOVERY_RUN_EMPTY", "", "The discovery run returned no records.")
 	case errors.Is(err, workspace.ErrCorpusTooLarge):
 		return problem(http.StatusRequestEntityTooLarge, "CORPUS_SOURCE_TOO_LARGE", "file", "The corpus file exceeds the 16 MiB limit.")
 	case errors.Is(err, workspace.ErrCorpusEmpty):

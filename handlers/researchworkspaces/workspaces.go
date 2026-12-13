@@ -9,6 +9,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"app/internal/discovery"
 	"app/internal/inception"
 	"app/internal/localauth"
 	"app/internal/workspace"
@@ -53,6 +54,16 @@ type Store interface {
 	Adjudicate(context.Context, string, string, string, string, string, string, workspace.ScreeningAdjudicationInput) (workspace.ScreeningEvent, error)
 	Collect(context.Context, string, string, string, string, string) (workspace.ScreeningCollection, error)
 	GetScreeningCollection(context.Context, string, string, string, string) (workspace.ScreeningCollection, error)
+	ListDiscoveryProviders(context.Context, string, string) ([]discovery.Descriptor, error)
+	PlanDiscovery(context.Context, string, string, workspace.DiscoveryOptions) (workspace.DiscoveryPlanView, error)
+	StartDiscoveryAsync(context.Context, string, string, string, workspace.DiscoveryOptions) (workspace.DiscoveryRun, error)
+	CancelDiscovery(context.Context, string, string, string) (workspace.DiscoveryRun, error)
+	ListDiscoveryRunRecords(context.Context, string, string, string, int, int) ([]discovery.Record, int, error)
+	StageDiscoveryRun(context.Context, string, string, string, string, string, string) (workspace.CorpusSource, error)
+	ListDiscoveryRuns(context.Context, string, string, string) ([]workspace.DiscoveryRun, error)
+	GetDiscoveryRun(context.Context, string, string, string) (workspace.DiscoveryRun, error)
+	GetDiscoveryRunSummary(context.Context, string, string, string) (workspace.DiscoveryRun, error)
+	ResolveDiscoveryIdentifier(context.Context, string, string, string, discovery.Identifier) (discovery.Record, error)
 	GetSettings(context.Context, string) (workspace.SettingsView, error)
 	UpdateSettings(context.Context, string, workspace.SettingsPatch) (workspace.SettingsView, error)
 }
@@ -85,6 +96,7 @@ func (h Handler) Register(r *routing.Router) {
 	h.registerAssistance(r)
 	h.registerCorpus(r)
 	h.registerScreening(r)
+	h.registerDiscovery(r)
 	h.registerSettings(r)
 }
 

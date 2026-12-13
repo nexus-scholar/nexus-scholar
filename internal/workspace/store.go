@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"app/internal/assistance"
+	"app/internal/discovery"
 
 	_ "modernc.org/sqlite"
 )
@@ -48,6 +49,12 @@ type Store struct {
 	assistanceProvider assistance.Provider
 	assistanceWG       sync.WaitGroup
 	assistanceCancels  map[string]context.CancelFunc
+
+	discoveryMu       sync.RWMutex
+	discoveryRegistry *discovery.Registry
+	discoveryActive   map[string]bool
+	discoveryCancels  map[string]context.CancelFunc
+	discoveryWG       sync.WaitGroup
 }
 
 // verificationEntry binds a cached verification to the exact catalog row, file
@@ -103,7 +110,7 @@ func Open(root string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	s := &Store{root: resolved, db: db, assistanceProvider: assistance.NewFake(), assistanceCancels: map[string]context.CancelFunc{}}
+	s := &Store{root: resolved, db: db, assistanceProvider: assistance.NewFake(), assistanceCancels: map[string]context.CancelFunc{}, discoveryActive: map[string]bool{}, discoveryCancels: map[string]context.CancelFunc{}}
 	if err = s.reconcileRestores(context.Background()); err != nil {
 		db.Close()
 		return nil, err
@@ -116,7 +123,11 @@ func Open(root string) (*Store, error) {
 	return s, nil
 }
 
-func (s *Store) Close() error { return s.db.Close() }
+func (s *Store) Close() error {
+	s.cancelDiscoveryRuns()
+	s.discoveryWG.Wait()
+	return s.db.Close()
+}
 
 func (s *Store) Create(ctx context.Context, actor, key, name string) (Workspace, error) {
 	if actor == "" || key == "" || strings.TrimSpace(name) == "" {
@@ -513,7 +524,7 @@ func (s *Store) verifyWorkspace(ctx context.Context, id string, fresh bool) erro
 	}
 	defer tx.Rollback()
 	var version int
-	if err = tx.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&version); err != nil || (version != workspaceSchemaV1 && version != workspaceSchemaDrafts && version != workspaceSchemaProtocols && version != workspaceSchemaAssistance && version != workspaceSchemaCorpus && version != workspaceSchemaScreening) {
+	if err = tx.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&version); err != nil || (version != workspaceSchemaV1 && version != workspaceSchemaDrafts && version != workspaceSchemaProtocols && version != workspaceSchemaAssistance && version != workspaceSchemaCorpus && version != workspaceSchemaScreening && version != workspaceSchemaDiscovery && version != workspaceSchemaHandoff) {
 		return ErrUnavailable
 	}
 	if err = checkReceipt(ctx, tx, id, name, actor, op); err != nil {

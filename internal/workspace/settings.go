@@ -172,6 +172,18 @@ func (s *Store) ResolveAPIKey(ctx context.Context, provider string) (string, str
 	return "", "none"
 }
 
+// ContactEmail returns the effective polite-pool contact: the stored value
+// first, then the environment. Installation-local; never scoped to a caller.
+func (s *Store) ContactEmail(ctx context.Context) string {
+	var stored string
+	if err := s.db.QueryRowContext(ctx, `SELECT value FROM installation_settings WHERE key=?`, settingContactEmail).Scan(&stored); err == nil {
+		if email := strings.TrimSpace(stored); email != "" {
+			return email
+		}
+	}
+	return strings.TrimSpace(os.Getenv("SCHOLAR_MAILTO"))
+}
+
 func (s *Store) keyStatus(ctx context.Context, stored map[string]string, storageKey string) KeyStatus {
 	if strings.TrimSpace(stored[storageKey]) != "" {
 		return KeyStatus{Configured: true, Source: "stored"}

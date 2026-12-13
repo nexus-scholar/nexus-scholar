@@ -182,7 +182,7 @@ func inspectSnapshot(ctx context.Context, path, workspaceID, name, operationID s
 	}
 	defer tx.Rollback()
 	var info snapshotInfo
-	if err := tx.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&info.schemaVersion); err != nil || info.schemaVersion < workspaceSchemaV1 || info.schemaVersion > workspaceSchemaScreening {
+	if err := tx.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&info.schemaVersion); err != nil || info.schemaVersion < workspaceSchemaV1 || info.schemaVersion > workspaceSchemaHandoff {
 		return snapshotInfo{}, ErrUnavailable
 	}
 	verification, err := VerifyAuditSnapshot(ctx, tx, workspaceID)

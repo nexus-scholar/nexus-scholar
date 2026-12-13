@@ -5,11 +5,13 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"app/internal/corpus"
+	"app/internal/discovery"
 )
 
 var (
@@ -19,6 +21,9 @@ var (
 	ErrCorpusTooLarge           = errors.New("corpus source exceeds the maximum size")
 	ErrCorpusEmpty              = errors.New("corpus has no staged records to accept")
 	ErrCorpusInvalid            = errors.New("invalid corpus source")
+	ErrCorpusDiscoveryScope     = errors.New("discovery run is not bound to this review")
+	ErrCorpusDiscoveryNotReady  = errors.New("discovery run has no stageable result")
+	ErrCorpusDiscoveryEmpty     = errors.New("discovery run returned no records")
 )
 
 const MaxCorpusSourceBytes = 16 << 20
@@ -46,19 +51,20 @@ type CorpusRecord struct {
 }
 
 type CorpusSource struct {
-	ID          string             `json:"id"`
-	ReviewID    string             `json:"review_id"`
-	Label       string             `json:"label"`
-	Format      string             `json:"format"`
-	FileName    string             `json:"file_name"`
-	SHA256      string             `json:"sha256"`
-	ByteSize    int64              `json:"byte_size"`
-	StagingSeq  int                `json:"staging_seq"`
-	CreatedBy   string             `json:"created_by"`
-	CreatedAt   string             `json:"created_at"`
-	RecordCount int                `json:"record_count"`
-	Records     []CorpusRecord     `json:"records"`
-	Diagnostics []CorpusDiagnostic `json:"diagnostics"`
+	ID             string             `json:"id"`
+	ReviewID       string             `json:"review_id"`
+	Label          string             `json:"label"`
+	Format         string             `json:"format"`
+	FileName       string             `json:"file_name"`
+	SHA256         string             `json:"sha256"`
+	ByteSize       int64              `json:"byte_size"`
+	StagingSeq     int                `json:"staging_seq"`
+	DiscoveryRunID string             `json:"discovery_run_id,omitempty"`
+	CreatedBy      string             `json:"created_by"`
+	CreatedAt      string             `json:"created_at"`
+	RecordCount    int                `json:"record_count"`
+	Records        []CorpusRecord     `json:"records"`
+	Diagnostics    []CorpusDiagnostic `json:"diagnostics"`
 }
 
 type CorpusStudy struct {
@@ -121,7 +127,7 @@ func corpusReviewConfirmed(ctx context.Context, q interface {
 	return "", 0, ErrNotFound
 }
 
-func appendCorpusAudit(ctx context.Context, tx *sql.Tx, workspaceID, actor, objectKind, objectID, action string, payload map[string]any) error {
+func appendWorkspaceAudit(ctx context.Context, tx *sql.Tx, workspaceID, actor, objectKind, objectID, action string, payload map[string]any) error {
 	var sequence int64
 	var previous string
 	if err := tx.QueryRowContext(ctx, `SELECT sequence,event_hash FROM audit_events ORDER BY sequence DESC LIMIT 1`).Scan(&sequence, &previous); err != nil {
@@ -185,6 +191,10 @@ func intFromNull(value sql.NullInt64) *int {
 // payload under the same key conflicts, and staging after acceptance is
 // refused with ErrCorpusAlreadyAccepted.
 func (s *Store) StageSource(ctx context.Context, actor, workspaceID, reviewID, key, label, fileName string, content []byte) (CorpusSource, error) {
+	return s.stageSource(ctx, actor, workspaceID, reviewID, key, label, fileName, content, "")
+}
+
+func (s *Store) stageSource(ctx context.Context, actor, workspaceID, reviewID, key, label, fileName string, content []byte, discoveryRunID string) (CorpusSource, error) {
 	label = strings.TrimSpace(label)
 	if actor == "" || key == "" {
 		return CorpusSource{}, &CorpusInvalid{Field: "idempotency_key", Message: "actor and idempotency key required"}
@@ -207,9 +217,13 @@ func (s *Store) StageSource(ctx context.Context, actor, workspaceID, reviewID, k
 		return CorpusSource{}, err
 	}
 	contentDigest := digest(content)
-	requestRaw, _ := json.Marshal(map[string]any{
+	request := map[string]any{
 		"review_id": reviewID, "label": label, "file_name": fileName, "content_sha256": contentDigest,
-	})
+	}
+	if discoveryRunID != "" {
+		request["discovery_run_id"] = discoveryRunID
+	}
+	requestRaw, _ := json.Marshal(request)
 	requestHash := digest(requestRaw)
 
 	db, err := s.draftDB(ctx, actor, workspaceID)
@@ -263,8 +277,8 @@ func (s *Store) StageSource(ctx context.Context, actor, workspaceID, reviewID, k
 		return CorpusSource{}, err
 	}
 	now := time.Now().UTC().Format(time.RFC3339Nano)
-	if _, err = tx.ExecContext(ctx, `INSERT INTO corpus_sources(id,review_id,label,format,file_name,original_bytes,sha256,byte_size,staging_seq,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)`,
-		sourceID, reviewID, label, parsed.Format, fileName, content, contentDigest, len(content), stagingSeq, actor, now); err != nil {
+	if _, err = tx.ExecContext(ctx, `INSERT INTO corpus_sources(id,review_id,label,format,file_name,original_bytes,sha256,byte_size,staging_seq,discovery_run_id,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,
+		sourceID, reviewID, label, parsed.Format, fileName, content, contentDigest, len(content), stagingSeq, discoveryRunID, actor, now); err != nil {
 		return CorpusSource{}, err
 	}
 	records := make([]CorpusRecord, 0, len(parsed.Records))
@@ -294,12 +308,17 @@ func (s *Store) StageSource(ctx context.Context, actor, workspaceID, reviewID, k
 	result := CorpusSource{
 		ID: sourceID, ReviewID: reviewID, Label: label, Format: parsed.Format, FileName: fileName,
 		SHA256: contentDigest, ByteSize: int64(len(content)), StagingSeq: stagingSeq,
-		CreatedBy: actor, CreatedAt: now, RecordCount: len(records), Records: records, Diagnostics: diagnostics,
+		DiscoveryRunID: discoveryRunID, CreatedBy: actor, CreatedAt: now,
+		RecordCount: len(records), Records: records, Diagnostics: diagnostics,
 	}
-	if err = appendCorpusAudit(ctx, tx, workspaceID, actor, "corpus_source", sourceID, "corpus_stage", map[string]any{
+	payload := map[string]any{
 		"review_id": reviewID, "format": parsed.Format, "record_count": len(records),
 		"diagnostic_count": len(diagnostics), "sha256": contentDigest, "byte_size": len(content), "staging_seq": stagingSeq,
-	}); err != nil {
+	}
+	if discoveryRunID != "" {
+		payload["discovery_run_id"] = discoveryRunID
+	}
+	if err = appendWorkspaceAudit(ctx, tx, workspaceID, actor, "corpus_source", sourceID, "corpus_stage", payload); err != nil {
 		return CorpusSource{}, err
 	}
 	response, err := json.Marshal(result)
@@ -318,6 +337,113 @@ func (s *Store) StageSource(ctx context.Context, actor, workspaceID, reviewID, k
 type CorpusInvalid struct{ Field, Message string }
 
 func (e *CorpusInvalid) Error() string { return e.Message }
+
+// StageDiscoveryRun converts a finished review-scoped run into a normal staged
+// RIS corpus source, preserving the run lineage. Acceptance stays a separate
+// authority step.
+func (s *Store) StageDiscoveryRun(ctx context.Context, actor, workspaceID, reviewID, runID, key, label string) (CorpusSource, error) {
+	label = strings.TrimSpace(label)
+	if label == "" {
+		label = "Discovery run " + runID
+	}
+	db, err := s.draftDB(ctx, actor, workspaceID)
+	if err != nil {
+		return CorpusSource{}, err
+	}
+	defer db.Close()
+	tx, err := db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return CorpusSource{}, err
+	}
+	defer tx.Rollback()
+	if err = s.checkAuditChain(ctx, tx, workspaceID); err != nil {
+		return CorpusSource{}, err
+	}
+	fingerprint, _, err := corpusReviewConfirmed(ctx, tx, reviewID)
+	if err != nil {
+		return CorpusSource{}, err
+	}
+	run, err := readDiscoveryRun(ctx, tx, runID, false)
+	if err != nil {
+		return CorpusSource{}, err
+	}
+	if run.Scope.Kind != "review" || run.Scope.ID != reviewID || run.ScopeDigest != fingerprint {
+		return CorpusSource{}, ErrCorpusDiscoveryScope
+	}
+	if run.Status != discovery.RunSucceeded && run.Status != discovery.RunPartial {
+		return CorpusSource{}, ErrCorpusDiscoveryNotReady
+	}
+	records, err := loadDiscoveryRecords(ctx, tx, runID)
+	if err != nil {
+		return CorpusSource{}, err
+	}
+	if len(records) == 0 {
+		return CorpusSource{}, ErrCorpusDiscoveryEmpty
+	}
+	var storedDigest string
+	if err = tx.QueryRowContext(ctx, `SELECT data_digest FROM discovery_runs WHERE id=?`, runID).Scan(&storedDigest); err != nil {
+		return CorpusSource{}, err
+	}
+	if storedDigest != "" && discoveryDataDigest(run.Legs, records) != storedDigest {
+		return CorpusSource{}, ErrUnavailable
+	}
+	if err = tx.Commit(); err != nil {
+		return CorpusSource{}, err
+	}
+	return s.stageSource(ctx, actor, workspaceID, reviewID, key, label, "discovery-"+runID+".ris", discoveryRIS(records), runID)
+}
+
+func loadDiscoveryRecords(ctx context.Context, q interface {
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+}, runID string) ([]discovery.Record, error) {
+	rows, err := q.QueryContext(ctx, `SELECT record FROM discovery_records WHERE run_id=? ORDER BY ordinal`, runID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	records := []discovery.Record{}
+	for rows.Next() {
+		var raw []byte
+		if err = rows.Scan(&raw); err != nil {
+			return nil, err
+		}
+		var record discovery.Record
+		if json.Unmarshal(raw, &record) != nil {
+			return nil, ErrUnavailable
+		}
+		records = append(records, record)
+	}
+	return records, rows.Err()
+}
+
+// discoveryRIS uses the existing RIS importer so generated and uploaded
+// sources share one parser, diagnostic and provenance path.
+func discoveryRIS(records []discovery.Record) []byte {
+	var b strings.Builder
+	for _, record := range records {
+		b.WriteString("TY  - JOUR\n")
+		writeRISField(&b, "TI", record.Title)
+		for _, author := range record.Authors {
+			writeRISField(&b, "AU", author)
+		}
+		if record.Year != nil {
+			writeRISField(&b, "PY", strconv.Itoa(*record.Year))
+		}
+		writeRISField(&b, "DO", record.DOI)
+		writeRISField(&b, "AB", record.Abstract)
+		writeRISField(&b, "UR", record.URL)
+		b.WriteString("ER  - \n\n")
+	}
+	return []byte(b.String())
+}
+
+func writeRISField(b *strings.Builder, tag, value string) {
+	value = strings.Join(strings.Fields(value), " ")
+	if value == "" {
+		return
+	}
+	b.WriteString(tag + "  - " + value + "\n")
+}
 
 type corpusRecordRow struct {
 	record     CorpusRecord
@@ -386,14 +512,14 @@ func (s *Store) ListCorpusSources(ctx context.Context, actor, workspaceID, revie
 	if _, _, err = corpusReviewConfirmed(ctx, tx, reviewID); err != nil {
 		return nil, err
 	}
-	rows, err := tx.QueryContext(ctx, `SELECT id,review_id,label,format,file_name,sha256,byte_size,staging_seq,created_by,created_at FROM corpus_sources WHERE review_id=? ORDER BY staging_seq`, reviewID)
+	rows, err := tx.QueryContext(ctx, `SELECT id,review_id,label,format,file_name,sha256,byte_size,staging_seq,discovery_run_id,created_by,created_at FROM corpus_sources WHERE review_id=? ORDER BY staging_seq`, reviewID)
 	if err != nil {
 		return nil, err
 	}
 	sources := []CorpusSource{}
 	for rows.Next() {
 		var source CorpusSource
-		if err = rows.Scan(&source.ID, &source.ReviewID, &source.Label, &source.Format, &source.FileName, &source.SHA256, &source.ByteSize, &source.StagingSeq, &source.CreatedBy, &source.CreatedAt); err != nil {
+		if err = rows.Scan(&source.ID, &source.ReviewID, &source.Label, &source.Format, &source.FileName, &source.SHA256, &source.ByteSize, &source.StagingSeq, &source.DiscoveryRunID, &source.CreatedBy, &source.CreatedAt); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -739,7 +865,7 @@ func (s *Store) AcceptCorpus(ctx context.Context, actor, workspaceID, reviewID, 
 		}
 		snapshot.Studies = append(snapshot.Studies, study)
 	}
-	if err = appendCorpusAudit(ctx, tx, workspaceID, actor, "corpus_snapshot", snapshotID, "corpus_accept", map[string]any{
+	if err = appendWorkspaceAudit(ctx, tx, workspaceID, actor, "corpus_snapshot", snapshotID, "corpus_accept", map[string]any{
 		"review_id": reviewID, "protocol_fingerprint": protocol.Fingerprint,
 		"dedup_algorithm_version": corpusDedupAlgorithmVersion,
 		"record_count":            len(rows), "study_count": len(clusters), "fingerprint": fingerprint,

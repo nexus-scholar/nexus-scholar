@@ -444,8 +444,8 @@ func TestResearchCorpusHTTPJourney(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if inspection.SchemaVersion != workspaceSchemaScreeningForTest {
-		t.Fatalf("restored schema version = %d, want %d", inspection.SchemaVersion, workspaceSchemaScreeningForTest)
+	if inspection.SchemaVersion != workspaceSchemaLatestForTest {
+		t.Fatalf("restored schema version = %d, want %d", inspection.SchemaVersion, workspaceSchemaLatestForTest)
 	}
 	if _, err := receiver.ConfirmRestore(ctx, receiverActor, inspection.RestoreID, inspection.ManifestDigest); err != nil {
 		t.Fatal(err)
@@ -473,7 +473,7 @@ func TestResearchCorpusHTTPJourney(t *testing.T) {
 	}
 }
 
-const workspaceSchemaScreeningForTest = 6
+const workspaceSchemaLatestForTest = 8
 
 func headersFor(h *researchHTTP, t *testing.T) map[string]string {
 	t.Helper()
