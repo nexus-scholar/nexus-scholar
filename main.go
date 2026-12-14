@@ -78,7 +78,7 @@ func launch(open bool) error {
 		},
 		ContactEmail: func() string { return store.ContactEmail(ctx) },
 	}))
-	aiGateway := ai.NewGateway(ai.GatewayConfig{Profiles: store})
+	aiGateway := ai.NewGateway(ai.GatewayConfig{Connections: store})
 	var app *laravel.App
 	defer func() {
 		if app != nil {

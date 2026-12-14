@@ -2,12 +2,9 @@ package workspace
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
-	"net"
 	"net/mail"
-	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -42,12 +39,6 @@ type KeyStatus struct {
 	Source     string `json:"source"`
 }
 
-type LLMProviderSettings struct {
-	BaseURL string    `json:"base_url"`
-	Model   string    `json:"model"`
-	APIKey  KeyStatus `json:"api_key"`
-}
-
 type DiscoverySettings struct {
 	OpenAlexAPIKey        KeyStatus `json:"openalex_api_key"`
 	SemanticScholarAPIKey KeyStatus `json:"semantic_scholar_api_key"`
@@ -60,10 +51,10 @@ type GeneralSettings struct {
 // SettingsView is the masked installation-settings view returned over HTTP.
 // It contains no secret values.
 type SettingsView struct {
-	ContactEmail string                         `json:"contact_email"`
-	Discovery    DiscoverySettings              `json:"discovery"`
-	LLM          map[string]LLMProviderSettings `json:"llm"`
-	General      GeneralSettings                `json:"general"`
+	ContactEmail string            `json:"contact_email"`
+	Discovery    DiscoverySettings `json:"discovery"`
+	AI           AISettingsView    `json:"ai"`
+	General      GeneralSettings   `json:"general"`
 }
 
 // SettingsPatch is a typed partial update. A nil pointer leaves the field
@@ -75,7 +66,6 @@ type SettingsView struct {
 type SettingsPatch struct {
 	ContactEmail *string         `json:"contact_email"`
 	Discovery    *DiscoveryPatch `json:"discovery"`
-	LLM          *LLMPatch       `json:"llm"`
 	General      *GeneralPatch   `json:"general"`
 	ClearKeys    []string        `json:"clear_keys"`
 }
@@ -83,18 +73,6 @@ type SettingsPatch struct {
 type DiscoveryPatch struct {
 	OpenAlexAPIKey        *string `json:"openalex_api_key"`
 	SemanticScholarAPIKey *string `json:"semantic_scholar_api_key"`
-}
-
-type LLMPatch struct {
-	OpenAICompatible *LLMProviderPatch `json:"openai_compatible"`
-	Anthropic        *LLMProviderPatch `json:"anthropic"`
-	Gemini           *LLMProviderPatch `json:"gemini"`
-}
-
-type LLMProviderPatch struct {
-	BaseURL *string `json:"base_url"`
-	Model   *string `json:"model"`
-	APIKey  *string `json:"api_key"`
 }
 
 type GeneralPatch struct {
@@ -173,40 +151,6 @@ func (s *Store) ResolveAPIKey(ctx context.Context, provider string) (string, str
 	return "", "none"
 }
 
-// LLMBaseURL returns the stored base URL for one model provider, or "" when
-// unset or unknown. It is server-internal: HTTP exposes only the masked view.
-func (s *Store) LLMBaseURL(ctx context.Context, provider string) (string, error) {
-	return s.llmSetting(ctx, provider, llmBaseURLKey)
-}
-
-// LLMModel returns the stored model for one model provider, or "" when unset
-// or unknown. It is server-internal: HTTP exposes only the masked view.
-func (s *Store) LLMModel(ctx context.Context, provider string) (string, error) {
-	return s.llmSetting(ctx, provider, llmModelKey)
-}
-
-func (s *Store) llmSetting(ctx context.Context, provider string, key func(string) string) (string, error) {
-	known := false
-	for _, candidate := range llmProviders {
-		if provider == candidate {
-			known = true
-			break
-		}
-	}
-	if !known {
-		return "", nil
-	}
-	var value string
-	err := s.db.QueryRowContext(ctx, `SELECT value FROM installation_settings WHERE key=?`, key(provider)).Scan(&value)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", nil
-	}
-	if err != nil {
-		return "", err
-	}
-	return strings.TrimSpace(value), nil
-}
-
 // ContactEmail returns the effective polite-pool contact: the stored value
 // first, then the environment. Installation-local; never scoped to a caller.
 func (s *Store) ContactEmail(ctx context.Context) string {
@@ -270,18 +214,15 @@ func (s *Store) GetSettings(ctx context.Context, actor string) (SettingsView, er
 			OpenAlexAPIKey:        s.keyStatus(ctx, stored, settingOpenAlexKey),
 			SemanticScholarAPIKey: s.keyStatus(ctx, stored, settingSemanticScholarKey),
 		},
-		LLM: map[string]LLMProviderSettings{},
 		General: GeneralSettings{
 			DefaultSeat: stored[settingDefaultSeat],
 		},
 	}
-	for _, provider := range llmProviders {
-		view.LLM[provider] = LLMProviderSettings{
-			BaseURL: stored[llmBaseURLKey(provider)],
-			Model:   stored[llmModelKey(provider)],
-			APIKey:  s.keyStatus(ctx, stored, llmAPIKeyKey(provider)),
-		}
+	aiSettings, err := s.aiSettingsView(ctx)
+	if err != nil {
+		return SettingsView{}, err
 	}
+	view.AI = aiSettings
 	return view, nil
 }
 
@@ -322,33 +263,6 @@ func validateSettingsPatch(patch SettingsPatch) error {
 			}
 		}
 	}
-	if patch.LLM != nil {
-		providers := []struct {
-			name  string
-			patch *LLMProviderPatch
-		}{{"openai_compatible", patch.LLM.OpenAICompatible}, {"anthropic", patch.LLM.Anthropic}, {"gemini", patch.LLM.Gemini}}
-		for _, p := range providers {
-			if p.patch == nil {
-				continue
-			}
-			prefix := "llm." + p.name
-			if p.patch.BaseURL != nil {
-				if err := validateBaseURL(strings.TrimSpace(*p.patch.BaseURL), prefix+".base_url"); err != nil {
-					return err
-				}
-			}
-			if p.patch.Model != nil {
-				if err := validateBounded(strings.TrimSpace(*p.patch.Model), prefix+".model", 120); err != nil {
-					return err
-				}
-			}
-			if p.patch.APIKey != nil {
-				if err := validateBounded(strings.TrimSpace(*p.patch.APIKey), prefix+".api_key", 512); err != nil {
-					return err
-				}
-			}
-		}
-	}
 	if patch.General != nil && patch.General.DefaultSeat != nil {
 		if err := validateBounded(strings.TrimSpace(*patch.General.DefaultSeat), "general.default_seat", 120); err != nil {
 			return err
@@ -364,34 +278,6 @@ func validateSettingsPatch(patch SettingsPatch) error {
 		}
 	}
 	return nil
-}
-
-func validateBaseURL(value, field string) error {
-	if value == "" {
-		return nil
-	}
-	if err := validateBounded(value, field, 512); err != nil {
-		return err
-	}
-	u, err := url.Parse(value)
-	if err != nil || u.Host == "" || u.User != nil {
-		return &SettingsValidationError{Field: field, Message: "Provide a valid URL with a host."}
-	}
-	host := u.Hostname()
-	switch u.Scheme {
-	case "https":
-		return nil
-	case "http":
-		if strings.EqualFold(host, "localhost") {
-			return nil
-		}
-		if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() {
-			return nil
-		}
-		return &SettingsValidationError{Field: field, Message: "Plain http base URLs are allowed only for loopback hosts."}
-	default:
-		return &SettingsValidationError{Field: field, Message: "Base URL must use https (or http for loopback hosts)."}
-	}
 }
 
 // UpdateSettings applies a validated patch and returns the refreshed masked
@@ -442,30 +328,6 @@ func (s *Store) UpdateSettings(ctx context.Context, actor string, patch Settings
 		}
 		if err := setKey(settingSemanticScholarKey, patch.Discovery.SemanticScholarAPIKey); err != nil {
 			return SettingsView{}, err
-		}
-	}
-	if patch.LLM != nil {
-		providers := []struct {
-			name  string
-			patch *LLMProviderPatch
-		}{{"openai_compatible", patch.LLM.OpenAICompatible}, {"anthropic", patch.LLM.Anthropic}, {"gemini", patch.LLM.Gemini}}
-		for _, p := range providers {
-			if p.patch == nil {
-				continue
-			}
-			if p.patch.BaseURL != nil {
-				if err := set(llmBaseURLKey(p.name), strings.TrimSpace(*p.patch.BaseURL)); err != nil {
-					return SettingsView{}, err
-				}
-			}
-			if p.patch.Model != nil {
-				if err := set(llmModelKey(p.name), strings.TrimSpace(*p.patch.Model)); err != nil {
-					return SettingsView{}, err
-				}
-			}
-			if err := setKey(llmAPIKeyKey(p.name), p.patch.APIKey); err != nil {
-				return SettingsView{}, err
-			}
 		}
 	}
 	if patch.General != nil && patch.General.DefaultSeat != nil {

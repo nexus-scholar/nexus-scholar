@@ -290,22 +290,62 @@ export type View =
     | 'audit'
     | 'settings';
 export type KeyStatus = { configured: boolean; source: string };
-export type LLMProviderSettings = { base_url: string; model: string; api_key: KeyStatus };
-export type AIStatus = { available: boolean; reason: string; provider: string; model: string };
+export type AIConnection = {
+    id: string;
+    name: string;
+    kind: string;
+    base_url: string;
+    model: string;
+    api_key: KeyStatus;
+};
+export type AIStatus = {
+    connections: AIConnection[];
+    active_id: string;
+    available: boolean;
+    reason: string;
+    provider: string;
+    model: string;
+};
 export type Settings = {
     contact_email: string;
     discovery: { openalex_api_key: KeyStatus; semantic_scholar_api_key: KeyStatus };
-    llm: Record<string, LLMProviderSettings>;
     general: { default_seat: string };
     ai: AIStatus;
 };
-export type LLMProviderPatch = { base_url?: string; model?: string; api_key?: string };
 export type SettingsPatch = {
     contact_email?: string;
     discovery?: { openalex_api_key?: string; semantic_scholar_api_key?: string };
-    llm?: { openai_compatible?: LLMProviderPatch; anthropic?: LLMProviderPatch; gemini?: LLMProviderPatch };
     general?: { default_seat?: string };
     clear_keys?: string[];
+};
+export type AIProviderGroup = 'local' | 'cloud' | 'organization' | 'custom';
+export type AIProviderPreset = {
+    id: string;
+    label: string;
+    group: AIProviderGroup;
+    kind: string;
+    base_url: string;
+    key_required: boolean;
+    key_hint: string;
+    docs_url: string;
+    notes: string;
+    models: string[];
+};
+export type AIProviderCatalog = { items: AIProviderPreset[] };
+export type AIConnectionInput = {
+    id?: string;
+    name: string;
+    kind: string;
+    base_url: string;
+    model: string;
+    api_key?: string;
+    clear_api_key?: boolean;
+};
+export type AIModelDiscoveryInput = {
+    id?: string;
+    kind?: string;
+    base_url?: string;
+    api_key?: string;
 };
 export type ProviderTestError = { code: string; message: string };
 export type ProviderTestResult = {
@@ -315,6 +355,7 @@ export type ProviderTestResult = {
     latency_ms: number;
     error: ProviderTestError | null;
 };
+export type AIModelDiscovery = { models: string[]; error: ProviderTestError | null };
 export const settingsPath = '/api/v1/research/settings';
 export function getSettings(): Promise<Settings> {
     return request<Settings>(settingsPath);
@@ -322,8 +363,23 @@ export function getSettings(): Promise<Settings> {
 export function updateSettings(patch: SettingsPatch): Promise<Settings> {
     return request<Settings>(settingsPath, 'PUT', JSON.stringify(patch));
 }
-export function testProviderConnection(): Promise<ProviderTestResult> {
-    return request<ProviderTestResult>(`${settingsPath}/provider-tests`, 'POST', '{}');
+export function listAIProviders(): Promise<AIProviderCatalog> {
+    return request<AIProviderCatalog>(`${settingsPath}/ai/providers`);
+}
+export function saveAIConnection(input: AIConnectionInput): Promise<Settings> {
+    return request<Settings>(`${settingsPath}/ai/connections`, 'PUT', JSON.stringify(input));
+}
+export function deleteAIConnection(id: string): Promise<Settings> {
+    return request<Settings>(`${settingsPath}/ai/connections/${encodeURIComponent(id)}`, 'DELETE');
+}
+export function activateAIConnection(id: string): Promise<Settings> {
+    return request<Settings>(`${settingsPath}/ai/connections/${encodeURIComponent(id)}/activation`, 'POST', '{}');
+}
+export function discoverAIModels(input: AIModelDiscoveryInput): Promise<AIModelDiscovery> {
+    return request<AIModelDiscovery>(`${settingsPath}/ai/models`, 'POST', JSON.stringify(input));
+}
+export function testProviderConnection(id?: string): Promise<ProviderTestResult> {
+    return request<ProviderTestResult>(`${settingsPath}/provider-tests`, 'POST', JSON.stringify(id ? { id } : {}));
 }
 
 export const base = '/api/v1/research/workspaces';

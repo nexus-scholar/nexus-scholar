@@ -6,114 +6,102 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"testing"
 )
 
-type profileEntry struct {
+type fakeConnection struct {
+	id      string
+	name    string
+	kind    Kind
 	baseURL string
 	model   string
 	key     string
 }
 
-type fakeProfiles struct {
-	profiles   map[string]profileEntry
-	resolveKey func(provider string) (string, string)
-	err        error
+type fakeConnections struct {
+	items  []Connection
+	active string
+	keys   map[string]string
+	err    error
 }
 
-func (f fakeProfiles) LLMBaseURL(ctx context.Context, provider string) (string, error) {
+func (f fakeConnections) AIConnections(ctx context.Context) ([]Connection, string, error) {
 	if f.err != nil {
-		return "", f.err
+		return nil, "", f.err
 	}
-	return f.profiles[provider].baseURL, nil
+	return f.items, f.active, nil
 }
 
-func (f fakeProfiles) LLMModel(ctx context.Context, provider string) (string, error) {
+func (f fakeConnections) ResolveConnectionAPIKey(ctx context.Context, connectionID string) (string, string) {
 	if f.err != nil {
-		return "", f.err
+		return "", "none"
 	}
-	return f.profiles[provider].model, nil
-}
-
-func (f fakeProfiles) ResolveAPIKey(ctx context.Context, provider string) (string, string) {
-	if f.resolveKey != nil {
-		return f.resolveKey(provider)
-	}
-	if key := f.profiles[provider].key; key != "" {
+	if key := f.keys[connectionID]; key != "" {
 		return key, "stored"
 	}
 	return "", "none"
 }
 
-func TestGatewayResolutionPriority(t *testing.T) {
-	ctx := context.Background()
-	all := map[string]profileEntry{
-		"openai_compatible": {model: "gpt-model", key: "k1"},
-		"anthropic":         {model: "claude-model", key: "k2"},
-		"gemini":            {model: "gemini-model", key: "k3"},
-	}
-	cases := []struct {
-		name     string
-		profiles map[string]profileEntry
-		want     string
-		model    string
-	}{
-		{"all configured prefers openai_compatible", all, "openai_compatible", "gpt-model"},
-		{"anthropic next", map[string]profileEntry{"anthropic": all["anthropic"], "gemini": all["gemini"]}, "anthropic", "claude-model"},
-		{"gemini last", map[string]profileEntry{"gemini": all["gemini"]}, "gemini", "gemini-model"},
-	}
-	for _, testCase := range cases {
-		t.Run(testCase.name, func(t *testing.T) {
-			gateway := NewGateway(GatewayConfig{Profiles: fakeProfiles{profiles: testCase.profiles}})
-			provider, err := gateway.Resolve(ctx)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if provider.Name() != testCase.want || provider.Model() != testCase.model {
-				t.Fatalf("provider = %q/%q, want %q/%q", provider.Name(), provider.Model(), testCase.want, testCase.model)
-			}
+func newFakeConnections(active string, items ...fakeConnection) fakeConnections {
+	keys := map[string]string{}
+	connections := make([]Connection, 0, len(items))
+	for _, item := range items {
+		connections = append(connections, Connection{
+			ID:      item.id,
+			Name:    item.name,
+			Kind:    item.kind,
+			BaseURL: item.baseURL,
+			Model:   item.model,
 		})
+		if item.key != "" {
+			keys[item.id] = item.key
+		}
+	}
+	return fakeConnections{items: connections, active: active, keys: keys}
+}
+
+func TestGatewayPrefersActiveConnection(t *testing.T) {
+	gateway := NewGateway(GatewayConfig{Connections: newFakeConnections("claude",
+		fakeConnection{id: "gpt", name: "Work GPT", kind: KindOpenAICompatible, model: "gpt-model", key: "k1"},
+		fakeConnection{id: "claude", name: "Work Claude", kind: KindAnthropic, model: "claude-model", key: "k2"},
+	)})
+	provider, err := gateway.Resolve(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if provider.Name() != string(KindAnthropic) || provider.Model() != "claude-model" {
+		t.Fatalf("provider = %q/%q", provider.Name(), provider.Model())
 	}
 }
 
-func TestGatewaySkipsIncompleteProfiles(t *testing.T) {
-	ctx := context.Background()
-	cases := []struct {
-		name     string
-		profiles map[string]profileEntry
-		want     string
-	}{
-		{"model without key", map[string]profileEntry{
-			"openai_compatible": {model: "gpt-model"},
-			"anthropic":         {model: "claude-model", key: "k"},
-		}, "anthropic"},
-		{"key without model", map[string]profileEntry{
-			"openai_compatible": {key: "k"},
-			"anthropic":         {model: "claude-model", key: "k"},
-		}, "anthropic"},
-		{"base url alone is not configured", map[string]profileEntry{
-			"openai_compatible": {baseURL: "https://example.test"},
-			"gemini":            {model: "gemini-model", key: "k"},
-		}, "gemini"},
+func TestGatewayFallsBackToFirstCompleteConnection(t *testing.T) {
+	gateway := NewGateway(GatewayConfig{Connections: newFakeConnections("missing",
+		fakeConnection{id: "incomplete", name: "Half", kind: KindOpenAICompatible, model: "gpt-model"},
+		fakeConnection{id: "local", name: "Local", kind: KindGemini, model: "gemini-model", key: "k"},
+		fakeConnection{id: "other", name: "Other", kind: KindAnthropic, model: "claude", key: "k"},
+	)})
+	provider, err := gateway.Resolve(context.Background())
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, testCase := range cases {
-		t.Run(testCase.name, func(t *testing.T) {
-			gateway := NewGateway(GatewayConfig{Profiles: fakeProfiles{profiles: testCase.profiles}})
-			provider, err := gateway.Resolve(ctx)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if provider.Name() != testCase.want {
-				t.Fatalf("provider = %q, want %q", provider.Name(), testCase.want)
-			}
-		})
+	if provider.Name() != string(KindGemini) || provider.Model() != "gemini-model" {
+		t.Fatalf("provider = %q/%q", provider.Name(), provider.Model())
+	}
+}
+
+func TestGatewayLocalConnectionWithoutKey(t *testing.T) {
+	gateway := NewGateway(GatewayConfig{Connections: newFakeConnections("local",
+		fakeConnection{id: "local", name: "Ollama", kind: KindOpenAICompatible, baseURL: "http://127.0.0.1:11434/v1", model: "llama3.2"},
+	)})
+	available, reason := gateway.Available(context.Background())
+	if !available || reason != "" {
+		t.Fatalf("Available() = %v, %q", available, reason)
 	}
 }
 
 func TestGatewayNotConfigured(t *testing.T) {
 	ctx := context.Background()
-	gateway := NewGateway(GatewayConfig{Profiles: fakeProfiles{}})
+	gateway := NewGateway(GatewayConfig{Connections: fakeConnections{}})
 	available, reason := gateway.Available(ctx)
 	if available || reason != "no model provider is configured" {
 		t.Fatalf("Available() = %v, %q", available, reason)
@@ -126,18 +114,18 @@ func TestGatewayNotConfigured(t *testing.T) {
 	}
 }
 
-func TestGatewayIncompleteProfileReason(t *testing.T) {
+func TestGatewayIncompleteConnectionReason(t *testing.T) {
 	cases := []struct {
-		name     string
-		profiles map[string]profileEntry
-		want     string
+		name string
+		item fakeConnection
+		want string
 	}{
-		{"missing key", map[string]profileEntry{"openai_compatible": {model: "gpt"}}, "openai_compatible is configured without an API key"},
-		{"missing model", map[string]profileEntry{"anthropic": {key: "k"}}, "anthropic is configured without a model"},
+		{"missing key", fakeConnection{id: "a", name: "Work GPT", kind: KindOpenAICompatible, model: "gpt"}, "Work GPT is configured without an API key"},
+		{"missing model", fakeConnection{id: "a", name: "Work Claude", kind: KindAnthropic, key: "k"}, "Work Claude is configured without a model"},
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
-			gateway := NewGateway(GatewayConfig{Profiles: fakeProfiles{profiles: testCase.profiles}})
+			gateway := NewGateway(GatewayConfig{Connections: newFakeConnections(testCase.item.id, testCase.item)})
 			available, reason := gateway.Available(context.Background())
 			if available || reason != testCase.want {
 				t.Fatalf("Available() = %v, %q, want false %q", available, reason, testCase.want)
@@ -146,9 +134,9 @@ func TestGatewayIncompleteProfileReason(t *testing.T) {
 	}
 }
 
-func TestGatewayProfileReadFailure(t *testing.T) {
+func TestGatewayConnectionReadFailure(t *testing.T) {
 	boom := errors.New("catalog is closed")
-	gateway := NewGateway(GatewayConfig{Profiles: fakeProfiles{err: boom}})
+	gateway := NewGateway(GatewayConfig{Connections: fakeConnections{err: boom}})
 	available, reason := gateway.Available(context.Background())
 	if available || reason != "the model settings could not be read" {
 		t.Fatalf("Available() = %v, %q", available, reason)
@@ -170,9 +158,9 @@ func TestGatewayDefaultBaseURLs(t *testing.T) {
 	}
 	for _, testCase := range cases {
 		t.Run(string(testCase.kind), func(t *testing.T) {
-			gateway := NewGateway(GatewayConfig{Profiles: fakeProfiles{profiles: map[string]profileEntry{
-				string(testCase.kind): {model: "m", key: "k"},
-			}}})
+			gateway := NewGateway(GatewayConfig{Connections: newFakeConnections("c",
+				fakeConnection{id: "c", name: "C", kind: testCase.kind, model: "m", key: "k"},
+			)})
 			resolved, _, err := gateway.resolve(context.Background())
 			if err != nil {
 				t.Fatal(err)
@@ -195,9 +183,9 @@ func TestGatewayRoutesToAnthropic(t *testing.T) {
 		_, _ = io.WriteString(w, anthropicFixture)
 	}))
 	defer server.Close()
-	gateway := NewGateway(GatewayConfig{Profiles: fakeProfiles{profiles: map[string]profileEntry{
-		"anthropic": {baseURL: server.URL, model: "claude", key: "ak"},
-	}}})
+	gateway := NewGateway(GatewayConfig{Connections: newFakeConnections("claude",
+		fakeConnection{id: "claude", name: "Claude", kind: KindAnthropic, baseURL: server.URL, model: "claude", key: "ak"},
+	)})
 	response, err := gateway.Complete(context.Background(), validRequest())
 	if err != nil {
 		t.Fatal(err)
@@ -218,9 +206,9 @@ func TestGatewayRoutesGeminiThroughOpenAICompatible(t *testing.T) {
 		_, _ = io.WriteString(w, openAIFixture)
 	}))
 	defer server.Close()
-	gateway := NewGateway(GatewayConfig{Profiles: fakeProfiles{profiles: map[string]profileEntry{
-		"gemini": {baseURL: server.URL + "/v1beta/openai", model: "gemini-model", key: "gemini-key"},
-	}}})
+	gateway := NewGateway(GatewayConfig{Connections: newFakeConnections("gemini",
+		fakeConnection{id: "gemini", name: "Gemini", kind: KindGemini, baseURL: server.URL + "/v1beta/openai", model: "gemini-model", key: "gemini-key"},
+	)})
 	response, err := gateway.Complete(context.Background(), validRequest())
 	if err != nil {
 		t.Fatal(err)
@@ -230,22 +218,15 @@ func TestGatewayRoutesGeminiThroughOpenAICompatible(t *testing.T) {
 	}
 }
 
-// TestGatewayAcceptsEnvironmentResolvedKey checks that a key the source
-// resolved from the environment is treated exactly like a stored one. The
-// stored/environment precedence itself lives in workspace.ResolveAPIKey and is
-// covered by its own test.
-func TestGatewayAcceptsEnvironmentResolvedKey(t *testing.T) {
-	t.Setenv("OPENAI_API_KEY", "env-secret")
-	gateway := NewGateway(GatewayConfig{Profiles: fakeProfiles{
-		profiles: map[string]profileEntry{"openai_compatible": {model: "gpt-env"}},
-		resolveKey: func(provider string) (string, string) {
-			if provider == "openai_compatible" {
-				if key := os.Getenv("OPENAI_API_KEY"); key != "" {
-					return key, "environment"
-				}
-			}
-			return "", "none"
-		},
+// TestGatewayAcceptsSourceResolvedKey checks that a key the source resolved
+// from the environment is treated exactly like a stored one. The
+// stored/environment precedence itself lives in workspace.ResolveConnectionAPIKey
+// and is covered by its own test.
+func TestGatewayAcceptsSourceResolvedKey(t *testing.T) {
+	gateway := NewGateway(GatewayConfig{Connections: fakeConnections{
+		items:  []Connection{{ID: "one", Name: "One", Kind: KindOpenAICompatible, Model: "gpt-env"}},
+		active: "one",
+		keys:   map[string]string{"one": "env-secret"},
 	}})
 	available, reason := gateway.Available(context.Background())
 	if !available || reason != "" {

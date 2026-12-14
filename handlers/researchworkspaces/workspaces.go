@@ -80,6 +80,10 @@ type Store interface {
 	GetReconBinding(context.Context, string, string, string) (workspace.ReconBinding, error)
 	GetSettings(context.Context, string) (workspace.SettingsView, error)
 	UpdateSettings(context.Context, string, workspace.SettingsPatch) (workspace.SettingsView, error)
+	UpsertAIConnection(context.Context, string, workspace.AIConnectionInput) (workspace.SettingsView, error)
+	DeleteAIConnection(context.Context, string, string) (workspace.SettingsView, error)
+	ActivateAIConnection(context.Context, string, string) (workspace.SettingsView, error)
+	ResolveAIConnection(context.Context, string) (ai.Connection, string, error)
 }
 
 var _ Store = (*workspace.Store)(nil)

@@ -47,7 +47,7 @@ func TestAuditHTTP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	opts := bootstrap.ResearchOptions(boundary, store, ai.NewGateway(ai.GatewayConfig{Profiles: store}))
+	opts := bootstrap.ResearchOptions(boundary, store, ai.NewGateway(ai.GatewayConfig{Connections: store}))
 	opts.Env = config.NewEnv(map[string]string{
 		"APP_ENV": "testing", "DATABASE_URL": "sqlite::memory:", "CACHE_STORE": "memory",
 		"QUEUE_CONNECTION": "sync", "OTEL_SDK_DISABLED": "true", "INERTIA_SSR": "false",
