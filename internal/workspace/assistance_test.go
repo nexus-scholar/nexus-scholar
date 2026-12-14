@@ -433,6 +433,24 @@ func TestAssistanceOneActiveRunConflict(t *testing.T) {
 	waitAssistanceRun(t, store, actor, w.ID, d.ID, second.ID)
 }
 
+func TestAssistanceAcceptsFencedProviderOutput(t *testing.T) {
+	ctx := context.Background()
+	// Chat models often wrap the envelope in a markdown fence plus prose; the
+	// run boundary extracts the one balanced object like the import path does.
+	fenced := "Here is the protocol draft:\n```json\n" +
+		`{"contract_version":1,"clarifications":[],"warnings":[],"proposals":[]}` +
+		"\n```\nLet me know if you want changes."
+	store, _, w, d, actor := setupAssistance(t, &assistance.Fake{Output: []byte(fenced)})
+	run, err := store.CreateAssistanceRun(ctx, actor, w.ID, d.ID, "run-fenced", AssistanceRunInput{Brief: assistanceUAVBrief})
+	if err != nil {
+		t.Fatal(err)
+	}
+	run = waitAssistanceRun(t, store, actor, w.ID, d.ID, run.ID)
+	if run.Status != AssistanceRunSucceeded || run.Output == nil {
+		t.Fatalf("fenced run = %+v", run)
+	}
+}
+
 func TestAssistanceMalformedAndMixedProviderOutput(t *testing.T) {
 	ctx := context.Background()
 	store, root, w, d, actor := setupAssistance(t, &assistance.Fake{Mode: assistance.ModeMalformed})

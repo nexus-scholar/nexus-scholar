@@ -429,7 +429,15 @@ func (s *Store) executeAssistanceRun(workspaceID, actor, runID string, req incep
 		s.transitionAssistanceRun(workspaceID, actor, AssistanceRunRunning, AssistanceRunFailed, runID, "provider_output_too_large", nil, nil)
 		return
 	}
-	output, decodeErr := inception.DecodeAndValidateProviderOutput(raw, req)
+	// Models commonly wrap the envelope in a markdown fence or a sentence;
+	// extract the single balanced object exactly as the import path does, then
+	// keep the strict contract validation unchanged.
+	candidate, extractErr := extractProviderJSONObject(string(raw))
+	if extractErr != nil {
+		s.transitionAssistanceRun(workspaceID, actor, AssistanceRunRunning, AssistanceRunFailed, runID, "malformed_output", nil, nil)
+		return
+	}
+	output, decodeErr := inception.DecodeAndValidateProviderOutput(candidate, req)
 	if decodeErr != nil {
 		s.transitionAssistanceRun(workspaceID, actor, AssistanceRunRunning, AssistanceRunFailed, runID, "malformed_output", nil, nil)
 		return
