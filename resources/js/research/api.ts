@@ -138,7 +138,7 @@ export type AssistanceRun = {
     provider: string;
     model: string;
     prompt_version: string;
-    request: { brief?: string; selected_fields?: FieldRef[]; locked_fields?: FieldRef[] };
+    request: { brief?: string; selected_fields?: FieldRef[]; locked_fields?: FieldRef[]; evidence_ids?: string[] };
     output?: AssistanceOutput;
     failure?: string;
     decisions?: AssistanceDecisionRecord[];
@@ -168,6 +168,13 @@ export type AssistanceReceipt = {
     }[];
     applied_at: string;
 };
+export type AssistancePromptInput = {
+    brief: string;
+    selected_fields?: FieldRef[];
+    locked_fields?: FieldRef[];
+    evidence_ids?: string[];
+};
+export type AssistancePrompt = { prompt: string; version: string };
 export type CorpusRecord = {
     id: string;
     source_id: string;
@@ -416,6 +423,18 @@ export async function request<T>(path: string, method = 'GET', body?: string, ke
         throw error;
     }
     return data as T;
+}
+
+export function renderAssistancePrompt(
+    workspace: string,
+    draft: string,
+    input: AssistancePromptInput,
+): Promise<AssistancePrompt> {
+    return request<AssistancePrompt>(
+        `${base}/${encodeURIComponent(workspace)}/drafts/${encodeURIComponent(draft)}/assistance-prompts`,
+        'POST',
+        JSON.stringify(input),
+    );
 }
 
 export type DiscoveryCapabilities = {

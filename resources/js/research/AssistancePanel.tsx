@@ -8,19 +8,25 @@ import { Field, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 
-import type { AssistanceReceipt, AssistanceRun, AssessedProposal, Draft, ProposalValue, Snapshot } from './api';
-import { base, request } from './api';
+import type {
+    AIStatus,
+    AssistanceReceipt,
+    AssistanceRun,
+    AssessedProposal,
+    Draft,
+    ProposalValue,
+    Snapshot,
+} from './api';
+import { base, getSettings, renderAssistancePrompt, request } from './api';
 
 type Choice = 'accept' | 'edit' | 'dismiss';
 
 const applyStoragePrefix = 'nexus-research-assistance-apply:';
 const createStoragePrefix = 'nexus-research-assistance-create:';
 const importStoragePrefix = 'nexus-research-assistance-import:';
-// Mirrors the Go server constant workspace.CopyPromptVersion; the server
-// sets prompt_version on import runs itself and never trusts the client.
-const COPY_PROMPT_VERSION = 'copy-prompt-v1';
 // Mirrors workspace.ImportEvidenceID: the only evidence ID the server
-// puts on an import request, so prompt citations validate at import.
+// puts on an import request, so the copied prompt lists the same ID and
+// citations validate when the response is pasted back.
 const IMPORT_EVIDENCE_ID = 'ev-brief-1';
 const TERMINAL = ['succeeded', 'failed', 'cancelled'];
 
@@ -165,115 +171,6 @@ function buildEditedValue(p: AssessedProposal, text: string): ProposalValue {
     }
 }
 
-// Builds the exact text the researcher pastes into an external model.
-// Draft fields come from the SAVED snapshot (draft prop), never from
-// unsaved editor state; the brief is the panel's brief textarea state.
-function buildCopyPrompt(brief: string, draft: Draft): string {
-    const intent = draft.snapshot.intent;
-    const questions = intent.research_questions ?? [];
-    const inclusions = intent.inclusion_criteria ?? [];
-    const exclusions = intent.exclusion_criteria ?? [];
-    const concepts = intent.core_concepts ?? [];
-    const locked = !!intent.language_scope;
-    const firstRowID = questions[0]?.row_id || 'q-example';
-    const exampleIndex = concepts.length > 1 ? 1 : 0;
-
-    const questionLines = questions.length
-        ? questions.map(
-              (q) =>
-                  `- row_id "${q.row_id}": ${q.text}` +
-                  (q.target_facet ? ` (target_facet: ${q.target_facet})` : '') +
-                  (q.required_evidence_type ? ` (required_evidence_type: ${q.required_evidence_type})` : ''),
-          )
-        : ['- (none saved yet)'];
-    const criterionLines = (list: typeof inclusions) =>
-        list.length
-            ? list
-                  .map(
-                      (c, i) =>
-                          `- index ${i}: ${c?.criterion ?? ''} (maps_to_rqs: ${(c?.maps_to_rqs ?? []).join(', ') || 'none'})`,
-                  )
-                  .join('\n')
-            : '- (none saved yet)';
-    const conceptLines = concepts.length
-        ? concepts
-              .map((c, i) => {
-                  const syn = lines(c?.synonyms);
-                  return `- index ${i}: ${c?.concept ?? ''}${syn ? ` (synonyms: ${syn.split('\n').join(', ')})` : ''}${c?.boolean_operator ? ` (operator: ${c.boolean_operator})` : ''}`;
-              })
-              .join('\n')
-        : '- (none saved yet)';
-
-    const example = {
-        contract_version: 1,
-        clarifications: [
-            'Should registration-only papers without an evaluation count as contextual evidence, or only as background?',
-        ],
-        warnings: [],
-        proposals: [
-            {
-                id: 'prov-1',
-                operation: 'add_concept_term',
-                target: { field: 'core_concepts', index: exampleIndex },
-                value: { term: 'example synonym (replace with your suggestion)' },
-                rationale: 'One sentence explaining why this change helps, based only on the brief above.',
-                assumptions: ['An explicit assumption, if any.'],
-                evidence_ids: [IMPORT_EVIDENCE_ID],
-            },
-        ],
-    };
-
-    return [
-        `You are helping draft a Systematic (PRISMA_SLR) review protocol. Prompt template: ${COPY_PROMPT_VERSION}.`,
-        'Use ONLY the brief and saved draft below. Output ONLY a JSON object matching the schema at the end — no prose outside the JSON.',
-        '',
-        '## Research brief',
-        brief.trim() || '(no brief entered)',
-        '',
-        `## Current saved draft (revision ${draft.revision})`,
-        'Research questions:',
-        ...questionLines,
-        'Inclusion criteria:',
-        criterionLines(inclusions),
-        'Exclusion criteria:',
-        criterionLines(exclusions),
-        'Search concepts:',
-        conceptLines,
-        `Language scope (current): ${languageText(intent.language_scope)}`,
-        '',
-        '## Rules',
-        `- Evidence: the only evidence ID you may cite is "${IMPORT_EVIDENCE_ID}", which stands for the brief above. Use it in evidence_ids only as shown in the example. Do not invent other evidence IDs, citations, or results.`,
-        '- Do not claim that any search was run, is complete, or returned any number of results or records. Nexus Scholar has not run a search.',
-        locked
-            ? '- Locked fields: language_scope is LOCKED by the researcher. Do NOT propose set_language_scope or any change to language_scope.'
-            : '- No fields are locked. language_scope currently has no explicit researcher choice; you may propose set_language_scope, but the researcher decides.',
-        '- Scope decisions stay with the researcher: for example whether registration-only papers count is a clarification to ask (as above), never a decision to make in a proposal.',
-        '- Each proposal needs a concise rationale grounded in the brief. Put anything uncertain in assumptions or clarifications, not in the rationale as fact.',
-        '- Criterion proposals must link maps_to_rqs to the question row_ids listed above. Question proposals must keep the target row_id.',
-        '',
-        '## Output schema (contract_version 1)',
-        'Top level: {"contract_version":1,"clarifications":[string],"warnings":[string],"proposals":[proposal]}',
-        'proposal: {"id":string,"operation":string,"target":{"field":string,"row_id"?:string,"index"?:number},"value":object,"rationale":string,"assumptions"?:[string],"evidence_ids"?:[string]}',
-        'Allowed operations (operation -> target -> value shape, exactly one value field):',
-        '- set_title -> target {"field":"title"} -> value {"title":string}',
-        `- set_question -> target {"field":"research_questions","row_id":"<existing row_id, e.g. ${firstRowID}>"} -> value {"question":{"row_id":"<same row_id>","text":string,"target_facet":string,"required_evidence_type":string,"synthesis_type":string|null}}`,
-        '- add_question -> target {"field":"research_questions"} -> value {"question":{"row_id":"<new unique id>","text":string,"target_facet":string,"required_evidence_type":string,"synthesis_type":string|null}}',
-        '- set_inclusion_criterion -> target {"field":"inclusion_criteria","index":number} -> value {"criterion":{"criterion":string,"maps_to_rqs":[row_id],"reason_category":string|null}}',
-        '- add_inclusion_criterion -> target {"field":"inclusion_criteria"} -> value {"criterion":{"criterion":string,"maps_to_rqs":[row_id],"reason_category":string|null}}',
-        '- set_exclusion_criterion -> target {"field":"exclusion_criteria","index":number} -> value {"criterion":{"criterion":string,"maps_to_rqs":[row_id],"reason_category":string|null}}',
-        '- add_exclusion_criterion -> target {"field":"exclusion_criteria"} -> value {"criterion":{"criterion":string,"maps_to_rqs":[row_id],"reason_category":string|null}}',
-        '- add_concept -> target {"field":"core_concepts"} -> value {"concept":{"concept":string,"synonyms":[string],"boolean_operator":"AND"|"OR"}}',
-        `- replace_concept -> target {"field":"core_concepts","index":number} -> value {"concept":{"concept":string,"synonyms":[string],"boolean_operator":"AND"|"OR"}}`,
-        `- add_concept_term -> target {"field":"core_concepts","index":${exampleIndex}} -> value {"term":string}`,
-        '- set_language_scope -> target {"field":"language_scope"} -> value {"language_scope":{"mode":"unrestricted"}} or {"language_scope":{"mode":"restricted","languages":[string]}}',
-        '',
-        '## Minimal example (shape only — replace every value with suggestions grounded in the brief above)',
-        '```json',
-        JSON.stringify(example, null, 2),
-        '```',
-    ].join('\n');
-}
-
 function errorText(e: unknown): string {
     const err = e as Error & { detail?: { code?: string; message?: string } };
     return [err.detail?.code, err.detail?.message || err.message].filter(Boolean).join(' · ');
@@ -310,6 +207,8 @@ export default function AssistancePanel({
     const [pollExhausted, setPollExhausted] = useState(false);
     const [promptText, setPromptText] = useState('');
     const [promptStatus, setPromptStatus] = useState('');
+    const [promptVersion, setPromptVersion] = useState('');
+    const [aiStatus, setAIStatus] = useState<AIStatus | null>(null);
     const [providerLabel, setProviderLabel] = useState('');
     const [pastedOutput, setPastedOutput] = useState('');
     const promptRef = useRef<HTMLTextAreaElement | null>(null);
@@ -412,6 +311,23 @@ export default function AssistancePanel({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [run?.id, run?.status === 'queued' || run?.status === 'running']);
 
+    // AI connection status only gates the Draft with AI button: the manual
+    // copy-prompt/import path works without any connection, and a failed
+    // fetch leaves the run button alone (a run reports its own provider error).
+    useEffect(() => {
+        let cancelled = false;
+        getSettings()
+            .then((settings) => {
+                if (!cancelled) setAIStatus(settings.ai);
+            })
+            .catch(() => {
+                /* status is advisory */
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
     function readStoredApply(runId: string): { key: string; body: string } | null {
         try {
             const saved = localStorage.getItem(applyStoragePrefix + runId);
@@ -489,26 +405,38 @@ export default function AssistancePanel({
     }
 
     async function copyPrompt() {
-        const text = buildCopyPrompt(brief, draft);
-        setPromptText(text);
-        setPromptStatus('');
+        setBusyAction('prompt');
+        setError('');
         try {
-            await navigator.clipboard.writeText(text);
-            setPromptStatus('Copied. Paste it into ChatGPT, OpenCode, or another model yourself.');
-        } catch {
-            const el = promptRef.current;
-            if (el) {
-                el.focus();
-                el.select();
-                try {
-                    document.execCommand('copy');
-                } catch {
-                    /* manual copy from the visible textarea below */
+            const rendered = await renderAssistancePrompt(workspace, draft.id, {
+                brief,
+                evidence_ids: [IMPORT_EVIDENCE_ID],
+            });
+            setPromptText(rendered.prompt);
+            setPromptVersion(rendered.version);
+            setPromptStatus('');
+            try {
+                await navigator.clipboard.writeText(rendered.prompt);
+                setPromptStatus('Copied. Paste it into ChatGPT, OpenCode, or another model yourself.');
+            } catch {
+                const el = promptRef.current;
+                if (el) {
+                    el.focus();
+                    el.select();
+                    try {
+                        document.execCommand('copy');
+                    } catch {
+                        /* manual copy from the visible textarea below */
+                    }
                 }
+                setPromptStatus(
+                    'Clipboard copy was blocked — the exact prompt is shown below; select it and copy manually.',
+                );
             }
-            setPromptStatus(
-                'Clipboard copy was blocked — the exact prompt is shown below; select it and copy manually.',
-            );
+        } catch (e) {
+            setError(errorText(e));
+        } finally {
+            setBusyAction('');
         }
     }
 
@@ -724,9 +652,18 @@ export default function AssistancePanel({
                         onChange={(e) => onBrief(e.target.value)}
                     />
                 </Field>
+                {aiStatus && !aiStatus.available && (
+                    <Alert role="status">
+                        <AlertDescription className="min-w-0 break-words">
+                            AI is not connected{aiStatus.reason ? `: ${aiStatus.reason}` : '.'} Set up a model
+                            connection in Settings to use Draft with AI. Copy prompt and Import suggestions still
+                            work without one.
+                        </AlertDescription>
+                    </Alert>
+                )}
                 <div className="flex flex-wrap items-center gap-2">
                     <Button
-                        disabled={disabled || dirty || active || busyAction !== ''}
+                        disabled={disabled || dirty || active || busyAction !== '' || aiStatus?.available === false}
                         onClick={() => void createRun()}
                     >
                         {busyAction === 'create' ? 'Starting run…' : 'Draft with AI'}
@@ -755,6 +692,11 @@ export default function AssistancePanel({
                             Still waiting for the provider. Refresh run to check again.
                         </span>
                     )}
+                    {aiStatus?.available && (
+                        <span className="text-sm text-muted-foreground">
+                            {aiStatus.provider} · {aiStatus.model}
+                        </span>
+                    )}
                 </div>
 
                 <section className="grid min-w-0 gap-3" aria-labelledby="copy-import-heading">
@@ -768,11 +710,12 @@ export default function AssistancePanel({
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
                         <Button variant="outline" disabled={disabled || busyAction !== ''} onClick={() => void copyPrompt()}>
-                            Copy prompt
+                            {busyAction === 'prompt' ? 'Building prompt…' : 'Copy prompt'}
                         </Button>
                         {promptStatus && (
                             <span role="status" className="text-sm text-muted-foreground">
                                 {promptStatus}
+                                {promptVersion ? ` · ${promptVersion}` : ''}
                             </span>
                         )}
                     </div>
