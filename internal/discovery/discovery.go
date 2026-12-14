@@ -296,14 +296,17 @@ type Capabilities struct {
 }
 
 type Descriptor struct {
-	Key            string       `json:"key"`
-	Label          string       `json:"label"`
-	Version        string       `json:"version"`
-	Available      bool         `json:"available"`
-	DisabledReason string       `json:"disabled_reason,omitempty"`
-	Purposes       []string     `json:"purposes"`
-	Credential     string       `json:"credential"`
-	Capabilities   Capabilities `json:"capabilities"`
+	Key            string `json:"key"`
+	Label          string `json:"label"`
+	Version        string `json:"version"`
+	Available      bool   `json:"available"`
+	DisabledReason string `json:"disabled_reason,omitempty"`
+	// OptIn providers stay registered and explicitly selectable but are left
+	// out of the implicit plan when a request names no providers.
+	OptIn        bool         `json:"opt_in,omitempty"`
+	Purposes     []string     `json:"purposes"`
+	Credential   string       `json:"credential"`
+	Capabilities Capabilities `json:"capabilities"`
 }
 
 // Provider is one replaceable search adapter. Translate must be pure and must

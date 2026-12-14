@@ -360,3 +360,51 @@ func TestRunHonoursContextCancellationAtPageBoundaries(t *testing.T) {
 		t.Fatalf("status = %q, want cancelled", result.Status)
 	}
 }
+
+func TestDefaultKeysLeaveOptInProvidersForExplicitRequests(t *testing.T) {
+	open := testProvider("open", Capabilities{MaxPageSize: 10, MaxRecords: 100})
+	optIn := testProvider("opt", Capabilities{MaxPageSize: 10, MaxRecords: 100})
+	optIn.descriptor.OptIn = true
+	registry := NewRegistry(open, optIn)
+	if keys := registry.Keys(); len(keys) != 2 {
+		t.Fatalf("registered keys = %v", keys)
+	}
+	if keys := registry.DefaultKeys(); len(keys) != 1 || keys[0] != "open" {
+		t.Fatalf("default keys = %v", keys)
+	}
+	engine := testEngine(open, optIn)
+	plan, err := engine.Plan(Request{Purpose: PurposeHarvest, Query: testQuery()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(plan.Legs) != 1 || plan.Legs[0].Provider != "open" {
+		t.Fatalf("implicit plan included an opt-in provider: %+v", plan.Legs)
+	}
+	plan, err = engine.Plan(Request{Purpose: PurposeHarvest, Query: testQuery(), Providers: []string{"opt"}})
+	if err != nil || len(plan.Legs) != 1 || plan.Legs[0].Provider != "opt" {
+		t.Fatalf("explicit selection failed: %+v %v", plan.Legs, err)
+	}
+}
+
+func TestRunDoesNotClaimCompletionWhenAPageIsEmptyButMoreRemain(t *testing.T) {
+	provider := testProvider("open", Capabilities{MaxPageSize: 2, MaxRecords: 100},
+		Batch{HasMore: true, Next: Cursor{Offset: 30}, Warnings: []string{"the scan was bounded"}},
+		Batch{Records: []Record{{ProviderID: "1", Title: "Later"}}, Total: intPointer(1)},
+	)
+	engine := testEngine(provider)
+	plan, err := engine.Plan(Request{Purpose: PurposeHarvest, Query: testQuery(), Limit: 10, PageSize: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	result := engine.Run(context.Background(), plan)
+	if result.Status != RunPartial || result.Legs[0].Status != LegCapped {
+		t.Fatalf("empty page with more pages was claimed complete: %+v", result)
+	}
+	if len(provider.calls) != 1 {
+		t.Fatalf("fetch calls = %d, want an honest stop after the empty page", len(provider.calls))
+	}
+	notes := result.Legs[0].Notes
+	if len(notes) == 0 || !strings.Contains(notes[len(notes)-1], "ended capped rather than complete") {
+		t.Fatalf("notes = %+v", notes)
+	}
+}

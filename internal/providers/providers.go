@@ -9,6 +9,7 @@ import (
 
 	"app/internal/discovery"
 	"app/internal/providers/arxiv"
+	"app/internal/providers/biorxiv"
 	"app/internal/providers/crossref"
 	"app/internal/providers/httpx"
 	"app/internal/providers/openalex"
@@ -31,6 +32,10 @@ const (
 	// NCBI allows 3 requests per second per IP without an API key (10 with
 	// one), so one request every 333ms stays inside the anonymous budget.
 	pubmedInterval = 333 * time.Millisecond
+	// bioRxiv documents no rate limit. A local-filter scan can issue dozens of
+	// pages per Fetch, so pace it like the anonymous NCBI budget: one request
+	// every 333ms is polite and keeps a rare-term scan from bursting.
+	biorxivInterval = 333 * time.Millisecond
 )
 
 // Config takes credential lookups rather than values so a key saved in
@@ -64,6 +69,11 @@ func New(config Config) *discovery.Registry {
 		pubmed.New(pubmed.Config{
 			Enabled: config.Live, ContactEmail: config.ContactEmail,
 			HTTPClient: budgeted(config.HTTPClient, pubmedInterval),
+		}),
+		// bioRxiv is registered last and opts out of the implicit plan; it
+		// runs only when a protocol or caller names it.
+		biorxiv.New(biorxiv.Config{
+			Enabled: config.Live, HTTPClient: budgeted(config.HTTPClient, biorxivInterval),
 		}),
 	)
 }

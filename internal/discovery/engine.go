@@ -115,7 +115,7 @@ func (e *Engine) Plan(request Request) (Plan, error) {
 	}
 	keys := request.Providers
 	if len(keys) == 0 {
-		keys = e.Registry.Keys()
+		keys = e.Registry.DefaultKeys()
 	}
 	if len(keys) > MaxProviders {
 		return plan, invalid("providers", fmt.Sprintf("use at most %d providers", MaxProviders))
@@ -312,8 +312,15 @@ func (e *Engine) runLeg(ctx context.Context, provider Provider, leg PlannedLeg) 
 			result.records = append(result.records, record)
 			fetched++
 		}
-		if !batch.HasMore || len(batch.Records) == 0 {
+		if !batch.HasMore {
 			result.Status = LegComplete
+			break
+		}
+		if len(batch.Records) == 0 {
+			// A provider that claims more pages but delivered nothing must not
+			// be recorded as complete coverage.
+			result.Notes = appendNote(result.Notes, "provider returned no records while reporting more pages; the leg ended capped rather than complete")
+			result.Status = LegCapped
 			break
 		}
 		if batch.Next == cursor {
