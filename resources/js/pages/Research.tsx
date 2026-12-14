@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import ResearchAudit from '../components/ResearchAudit';
+import AiDrawer from '../research/AiDrawer';
 import AssistancePanel from '../research/AssistancePanel';
-import type { Draft, View } from '../research/api';
+import type { AssistanceRun, Draft, View } from '../research/api';
 import { base } from '../research/api';
 import ChasePanel from '../research/ChasePanel';
 import CorpusWorkflow from '../research/CorpusWorkflow';
@@ -20,6 +21,9 @@ import { useResearchSession } from '../research/useResearchSession';
 
 export default function Research() {
     const [reviewsOpen, setReviewsOpen] = useState(false);
+    const [aiOpen, setAiOpen] = useState(false);
+    const [aiRun, setAiRun] = useState<AssistanceRun | null>(null);
+    const [openSection, setOpenSection] = useState('review-details');
     const [brief, setBrief] = useState(() => {
         try {
             return sessionStorage.getItem('nexus-research-brief') ?? '';
@@ -40,6 +44,12 @@ export default function Research() {
     const draftHeading = useRef<HTMLHeadingElement>(null);
     const reviewsButton = useRef<HTMLButtonElement>(null);
     const drawerPanel = useRef<HTMLDivElement>(null);
+    const aiButton = useRef<HTMLButtonElement>(null);
+    const closeAI = useCallback(() => setAiOpen(false), []);
+    function openDraftSection(id: string) {
+        setOpenSection(id);
+        window.requestAnimationFrame(() => window.requestAnimationFrame(() => goToSection(id)));
+    }
     const session = useResearchSession((target) => {
         setView(target);
         pendingFocus.current = target;
@@ -164,7 +174,7 @@ export default function Research() {
                                             className={button}
                                             onClick={() => {
                                                 setView('draft');
-                                                goToSection(fieldTarget(errorField));
+                                                openDraftSection(fieldTarget(errorField));
                                             }}
                                         >
                                             Go to relevant section
@@ -282,30 +292,53 @@ export default function Research() {
                                     </section>
                                 )}
                                 {draft && (
-                                    <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_210px]">
-                                        <DraftOutline />
-                                        <div className="grid min-w-0 gap-4 xl:col-start-1 xl:row-start-1">
-                                            <DraftHeader
-                                                draft={draft}
-                                                snapshot={snapshot}
-                                                preview={preview}
-                                                receipt={receipt}
-                                                dirty={session.dirty}
-                                                busy={busy}
-                                                pending={pending}
-                                                auditLocked={session.auditLocked}
-                                                current={session.current}
-                                                reviewTitle={session.reviewTitle}
-                                                heading={draftHeading}
-                                                onSave={saveDraft}
-                                                onPreview={() => void session.makePreview()}
-                                                onViewProtocol={() => {
-                                                    pendingFocus.current = 'protocol';
-                                                    setView('protocol');
-                                                }}
-                                                onReloadCurrent={session.reloadCurrent}
-                                                onKeepEdits={session.keepEdits}
-                                            />
+                                    <>
+                                        <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_210px]">
+                                            <DraftOutline openSection={openSection} onOpenSection={openDraftSection} />
+                                            <div className="grid min-w-0 gap-4 xl:col-start-1 xl:row-start-1">
+                                                <DraftHeader
+                                                    draft={draft}
+                                                    snapshot={snapshot}
+                                                    preview={preview}
+                                                    receipt={receipt}
+                                                    dirty={session.dirty}
+                                                    busy={busy}
+                                                    pending={pending}
+                                                    auditLocked={session.auditLocked}
+                                                    current={session.current}
+                                                    reviewTitle={session.reviewTitle}
+                                                    heading={draftHeading}
+                                                    aiOpen={aiOpen}
+                                                    aiButton={aiButton}
+                                                    aiRunStatus={aiRun?.status ?? null}
+                                                    onOpenAI={() => setAiOpen(true)}
+                                                    onSave={saveDraft}
+                                                    onPreview={() => void session.makePreview()}
+                                                    onViewProtocol={() => {
+                                                        pendingFocus.current = 'protocol';
+                                                        setView('protocol');
+                                                    }}
+                                                    onReloadCurrent={session.reloadCurrent}
+                                                    onKeepEdits={session.keepEdits}
+                                                />
+                                                <DraftEditor
+                                                    snapshot={snapshot}
+                                                    disabled={
+                                                        session.auditLocked ||
+                                                        busy ||
+                                                        !!pending ||
+                                                        draft.state !== 'draft' ||
+                                                        !!draft.review_id ||
+                                                        !!receipt
+                                                    }
+                                                    openSection={openSection}
+                                                    onOpenSection={setOpenSection}
+                                                    onChange={session.edit}
+                                                    onRemoveQuestion={session.removeQuestion}
+                                                />
+                                            </div>
+                                        </div>
+                                        <AiDrawer open={aiOpen} onClose={closeAI} trigger={aiButton}>
                                             <AssistancePanel
                                                 key={draft.id}
                                                 workspace={workspace}
@@ -321,22 +354,10 @@ export default function Research() {
                                                     !!draft.review_id
                                                 }
                                                 onFreshDraft={session.adoptFreshDraft}
+                                                onRunChange={setAiRun}
                                             />
-                                            <DraftEditor
-                                                snapshot={snapshot}
-                                                disabled={
-                                                    session.auditLocked ||
-                                                    busy ||
-                                                    !!pending ||
-                                                    draft.state !== 'draft' ||
-                                                    !!draft.review_id ||
-                                                    !!receipt
-                                                }
-                                                onChange={session.edit}
-                                                onRemoveQuestion={session.removeQuestion}
-                                            />
-                                        </div>
-                                    </div>
+                                        </AiDrawer>
+                                    </>
                                 )}
                             </>
                         )}

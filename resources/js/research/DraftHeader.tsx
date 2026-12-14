@@ -1,10 +1,18 @@
 import type { RefObject } from 'react';
+import { Sparkles } from 'lucide-react';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
 import type { Draft, Pending, Preview, Receipt, Snapshot } from './api';
+
+function runDot(status: string): string {
+    if (status === 'queued' || status === 'running') return 'bg-amber-500 animate-pulse';
+    if (status === 'succeeded') return 'bg-emerald-500';
+    if (status === 'failed') return 'bg-red-500';
+    return 'bg-zinc-400';
+}
 
 export default function DraftHeader({
     draft,
@@ -18,6 +26,10 @@ export default function DraftHeader({
     current,
     reviewTitle,
     heading,
+    aiOpen,
+    aiButton,
+    aiRunStatus,
+    onOpenAI,
     onSave,
     onPreview,
     onViewProtocol,
@@ -35,6 +47,10 @@ export default function DraftHeader({
     current: Draft | null;
     reviewTitle: string;
     heading: RefObject<HTMLHeadingElement | null>;
+    aiOpen: boolean;
+    aiButton: RefObject<HTMLButtonElement | null>;
+    aiRunStatus: string | null;
+    onOpenAI: () => void;
     onSave: () => void;
     onPreview: () => void;
     onViewProtocol: () => void;
@@ -57,6 +73,22 @@ export default function DraftHeader({
                     Revision {draft.revision} · {receipt ? 'Confirmed as protocol version 1' : draft.state}
                 </span>
                 <span className="ml-auto flex flex-wrap gap-2">
+                    <Button
+                        ref={aiButton}
+                        variant="outline"
+                        aria-haspopup="dialog"
+                        aria-expanded={aiOpen}
+                        onClick={onOpenAI}
+                    >
+                        <Sparkles aria-hidden="true" />
+                        AI
+                        {aiRunStatus && (
+                            <>
+                                <span aria-hidden="true" className={`size-2 rounded-full ${runDot(aiRunStatus)}`} />
+                                <span className="sr-only">AI run {aiRunStatus}</span>
+                            </>
+                        )}
+                    </Button>
                     {receipt ? (
                         <Button onClick={onViewProtocol}>View confirmed protocol</Button>
                     ) : (

@@ -209,6 +209,7 @@ export default function AssistancePanel({
     dirty,
     disabled,
     onFreshDraft,
+    onRunChange,
 }: {
     workspace: string;
     draft: Draft;
@@ -217,6 +218,7 @@ export default function AssistancePanel({
     dirty: boolean;
     disabled: boolean;
     onFreshDraft: (fresh: Draft) => void;
+    onRunChange?: (run: AssistanceRun | null) => void;
 }) {
     const [run, setRun] = useState<AssistanceRun | null>(null);
     const [receipt, setReceipt] = useState<AssistanceReceipt | null>(null);
@@ -241,6 +243,11 @@ export default function AssistancePanel({
     const issues = run?.output?.issues ?? [];
     const decisionsById = new Map((run?.decisions ?? []).map((d) => [d.proposal_id, d]));
     const stale = !!run && run.base_revision !== draft.revision;
+
+    // Purely observational: lets the drawer trigger show the current run state.
+    useEffect(() => {
+        onRunChange?.(run);
+    }, [run, onRunChange]);
 
     function seedEdits(next: AssessedProposal[]) {
         setEdits((prev) => {
