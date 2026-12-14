@@ -907,6 +907,12 @@ export default function AssistancePanel({
                                                 <Badge variant={p.material ? 'secondary' : 'outline'}>
                                                     {p.material ? 'Material' : 'Not material'}
                                                 </Badge>
+                                                <span className="ml-auto">
+                                                    <MetaTip
+                                                        label="Proposal details"
+                                                        text={`${run?.provider} · ${run?.model} · prompt ${run?.prompt_version} · base revision ${run?.base_revision} · proposal ${p.id}`}
+                                                    />
+                                                </span>
                                                 {decided ? (
                                                     <Badge variant={decided.action === 'dismiss' ? 'secondary' : 'default'}>
                                                         {decided.action === 'dismiss'
@@ -967,10 +973,6 @@ export default function AssistancePanel({
                                                 ))}
                                             </ul>
                                         )}
-                                        <MetaTip
-                                            label="Proposal details"
-                                            text={`${run?.provider} · ${run?.model} · prompt ${run?.prompt_version} · base revision ${run?.base_revision} · proposal ${p.id}`}
-                                        />
 
                                         {isActionable && (
                                             <FieldSet className="min-w-0">
