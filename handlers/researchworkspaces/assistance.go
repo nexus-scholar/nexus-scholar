@@ -16,7 +16,9 @@ import (
 
 func (h Handler) registerAssistance(r *routing.Router) {
 	const collection = "/api/v1/research/workspaces/{workspace}/drafts/{draft}/assistance-runs"
+	const prompts = "/api/v1/research/workspaces/{workspace}/drafts/{draft}/assistance-prompts"
 	r.Limits(web.Limits{Body: 64 << 10}).Post(collection, h.protect(h.createAssistanceRun))
+	r.Limits(web.Limits{Body: 64 << 10}).Post(prompts, h.protect(h.renderAssistancePrompt))
 	r.Get(collection, h.protect(h.listAssistanceRuns))
 	r.Get(collection+"/{run}", h.protect(h.showAssistanceRun))
 	r.Limits(web.Limits{Body: 16 << 10}).Post(collection+"/{run}/cancellations", h.protect(h.cancelAssistanceRun))
@@ -54,6 +56,26 @@ func (h Handler) createAssistanceRun(r *web.Request) *web.Response {
 		return assistanceError(r, err)
 	}
 	return response(run).WithStatus(http.StatusCreated)
+}
+
+func (h Handler) renderAssistancePrompt(r *web.Request) *web.Response {
+	actor := localauth.Actor(r)
+	if actor == "" {
+		return problem(http.StatusUnauthorized, "SESSION_REQUIRED", "", "A local session is required.")
+	}
+	body, failure := commandBody(r)
+	if failure != nil {
+		return failure
+	}
+	var input workspace.AssistanceRunInput
+	if decodeCommand(body, map[string]any{"brief": &input.Brief, "selected_fields": &input.SelectedFields, "locked_fields": &input.LockedFields, "evidence_ids": &input.EvidenceIDs}) != nil {
+		return problem(http.StatusBadRequest, "INVALID_REQUEST", "", "Send a valid assistance prompt request.")
+	}
+	prompt, err := h.Store.RenderAssistancePrompt(r, actor, r.PathValue("workspace"), r.PathValue("draft"), input)
+	if err != nil {
+		return assistanceError(r, err)
+	}
+	return response(prompt)
 }
 
 func (h Handler) importAssistanceRun(r *web.Request) *web.Response {

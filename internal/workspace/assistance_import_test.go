@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"app/internal/assistance"
 	"app/internal/inception"
 )
 
@@ -35,7 +36,7 @@ func TestAssistanceImportValidFencedOutputAppliesExactlyOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if run.Status != AssistanceRunSucceeded || run.Provider != "pasted-response" || run.Model != "ChatGPT" || run.PromptVersion != CopyPromptVersion {
+	if run.Status != AssistanceRunSucceeded || run.Provider != "pasted-response" || run.Model != "ChatGPT" || run.PromptVersion != assistance.PromptVersion {
 		t.Fatalf("import run provenance = %+v", run)
 	}
 	if !reflect.DeepEqual(run.Request.EvidenceIDs, []string{ImportEvidenceID}) ||
@@ -79,7 +80,7 @@ func TestAssistanceImportValidFencedOutputAppliesExactlyOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if receipt.Provider != "pasted-response" || receipt.Model != "ChatGPT" || receipt.PromptVersion != CopyPromptVersion || receipt.AppliedRevision != 2 {
+	if receipt.Provider != "pasted-response" || receipt.Model != "ChatGPT" || receipt.PromptVersion != assistance.PromptVersion || receipt.AppliedRevision != 2 {
 		t.Fatalf("receipt = %+v", receipt)
 	}
 	got, err := store.GetDraft(ctx, actor, w.ID, d.ID)

@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"app/internal/ai"
+	"app/internal/assistance"
 	"app/internal/citations"
 	"app/internal/discovery"
 	"app/internal/inception"
@@ -40,6 +41,7 @@ type Store interface {
 	ConfirmRestore(context.Context, string, string, string) (workspace.RestoreStatus, error)
 	RestoreStatus(context.Context, string, string) (workspace.RestoreStatus, error)
 	CreateAssistanceRun(context.Context, string, string, string, string, workspace.AssistanceRunInput) (workspace.AssistanceRun, error)
+	RenderAssistancePrompt(context.Context, string, string, string, workspace.AssistanceRunInput) (assistance.Prompt, error)
 	ImportAssistanceRun(context.Context, string, string, string, string, workspace.AssistanceImportInput) (workspace.AssistanceRun, error)
 	GetAssistanceRun(context.Context, string, string, string, string) (workspace.AssistanceRun, error)
 	ListAssistanceRuns(context.Context, string, string, string) ([]workspace.AssistanceRun, error)

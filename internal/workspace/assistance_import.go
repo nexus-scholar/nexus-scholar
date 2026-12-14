@@ -9,6 +9,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"app/internal/assistance"
 	"app/internal/inception"
 )
 
@@ -16,11 +17,6 @@ var (
 	ErrAssistanceImportMalformed = errors.New("pasted assistance output is malformed")
 	ErrAssistanceImportTooLarge  = errors.New("pasted assistance output exceeds the size bound")
 )
-
-// CopyPromptVersion is the server-owned version of the client-side
-// copy-prompt template (mirrored in resources/js/research/AssistancePanel.tsx).
-// It is set by the server on import runs, never trusted from the client.
-const CopyPromptVersion = "copy-prompt-v1"
 
 // PastedResponseProvider is the honest provenance for import runs: Nexus
 // never called a model; the researcher pasted an external response.
@@ -198,7 +194,7 @@ func (s *Store) ImportAssistanceRun(ctx context.Context, actor, workspaceID, dra
 	if err != nil {
 		return AssistanceRun{}, err
 	}
-	if _, err = tx.ExecContext(ctx, `INSERT INTO assistance_runs VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, runID, workspaceID, draftID, current.Revision, AssistanceRunSucceeded, PastedResponseProvider, model, CopyPromptVersion, actor, reqRaw, assessedRaw, "", now, now, now); err != nil {
+	if _, err = tx.ExecContext(ctx, `INSERT INTO assistance_runs VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, runID, workspaceID, draftID, current.Revision, AssistanceRunSucceeded, PastedResponseProvider, model, assistance.PromptVersion, actor, reqRaw, assessedRaw, "", now, now, now); err != nil {
 		return AssistanceRun{}, err
 	}
 	for _, p := range proposals {
@@ -214,7 +210,7 @@ func (s *Store) ImportAssistanceRun(ctx context.Context, actor, workspaceID, dra
 	}
 	view := AssistanceRun{
 		ID: runID, DraftID: draftID, BaseRevision: current.Revision, Status: AssistanceRunSucceeded,
-		Provider: PastedResponseProvider, Model: model, PromptVersion: CopyPromptVersion,
+		Provider: PastedResponseProvider, Model: model, PromptVersion: assistance.PromptVersion,
 		Request: req, Output: &output, CreatedAt: now, UpdatedAt: now, FinishedAt: now,
 	}
 	response, _ := json.Marshal(view)
@@ -222,7 +218,7 @@ func (s *Store) ImportAssistanceRun(ctx context.Context, actor, workspaceID, dra
 		return AssistanceRun{}, err
 	}
 	auditPayload := func(status, failure string) map[string]any {
-		return map[string]any{"run_id": runID, "draft_id": draftID, "base_revision": current.Revision, "status": status, "provider": PastedResponseProvider, "model": model, "prompt_version": CopyPromptVersion, "failure": failure}
+		return map[string]any{"run_id": runID, "draft_id": draftID, "base_revision": current.Revision, "status": status, "provider": PastedResponseProvider, "model": model, "prompt_version": assistance.PromptVersion, "failure": failure}
 	}
 	if err = appendAssistanceRunAudit(ctx, tx, workspaceID, actor, runID, "assistance_run_created", auditPayload(AssistanceRunQueued, "")); err != nil {
 		return AssistanceRun{}, err

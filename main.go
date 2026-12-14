@@ -12,6 +12,7 @@ import (
 
 	"app/bootstrap"
 	"app/internal/ai"
+	"app/internal/assistance"
 	"app/internal/instance"
 	"app/internal/localauth"
 	"app/internal/providers"
@@ -79,6 +80,7 @@ func launch(open bool) error {
 		ContactEmail: func() string { return store.ContactEmail(ctx) },
 	}))
 	aiGateway := ai.NewGateway(ai.GatewayConfig{Connections: store})
+	store.SetAssistanceProvider(assistance.NewGatewayProvider(aiGateway))
 	var app *laravel.App
 	defer func() {
 		if app != nil {

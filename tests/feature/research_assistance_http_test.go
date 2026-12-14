@@ -3,13 +3,18 @@ package feature_test
 import (
 	"context"
 	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"app/internal/ai"
 	"app/internal/assistance"
 	"app/internal/inception"
 	"app/internal/workspace"
@@ -453,7 +458,7 @@ func TestResearchAssistanceHTTPImportJourney(t *testing.T) {
 
 	var run workspace.AssistanceRun
 	c.call("POST", importPath, "import-1", map[string]any{"provider_label": "ChatGPT", "output": pastedHTTPResponse}, 201, &run)
-	if run.Status != workspace.AssistanceRunSucceeded || run.Provider != "pasted-response" || run.Model != "ChatGPT" || run.PromptVersion != workspace.CopyPromptVersion || run.Output == nil {
+	if run.Status != workspace.AssistanceRunSucceeded || run.Provider != "pasted-response" || run.Model != "ChatGPT" || run.PromptVersion != assistance.PromptVersion || run.Output == nil {
 		t.Fatalf("import run = %+v", run)
 	}
 	// Idempotent replay: same key + payload returns the same run, no duplicate.
@@ -512,4 +517,157 @@ func TestResearchAssistanceHTTPImportJourney(t *testing.T) {
 	otherH.login(t)
 	otherClient := &assistanceHTTPClient{t: t, h: otherH, headers: map[string]string{"Origin": otherH.server.URL, "X-XSRF-TOKEN": otherH.csrf(t), "Content-Type": "application/json"}}
 	otherClient.call("POST", importPath, "import-other", map[string]any{"provider_label": "ChatGPT", "output": pastedHTTPResponse}, 404, nil)
+}
+
+// openAIChatResponse wraps provider text in an OpenAI-compatible completion.
+func openAIChatResponse(w http.ResponseWriter, content string) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]any{
+		"model":   "served-model",
+		"choices": []map[string]any{{"message": map[string]any{"content": content}, "finish_reason": "stop"}},
+	})
+}
+
+func TestResearchAssistanceHTTPGatewayProvider(t *testing.T) {
+	ctx := context.Background()
+	store, err := workspace.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	actor, err := store.LocalActor(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const providerContent = `{"contract_version":1,"clarifications":["Should registration-only papers count?"],"proposals":[{"id":"prov-term-1","operation":"add_concept_term","target":{"field":"core_concepts","index":1},"value":{"term":"weed mapping"},"rationale":"The brief uses weed mapping as a synonym for weed segmentation."}]}`
+	var sawJSONMode atomic.Bool
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		var payload struct {
+			Model          string `json:"model"`
+			ResponseFormat *struct {
+				Type string `json:"type"`
+			} `json:"response_format"`
+			Messages []struct {
+				Content string `json:"content"`
+			} `json:"messages"`
+		}
+		_ = json.Unmarshal(raw, &payload)
+		if payload.Model == "test-model" && payload.ResponseFormat != nil && payload.ResponseFormat.Type == "json_object" &&
+			len(payload.Messages) == 1 && strings.Contains(payload.Messages[0].Content, assistanceHTTPBrief) {
+			sawJSONMode.Store(true)
+		}
+		openAIChatResponse(w, providerContent)
+	}))
+	defer server.Close()
+	key := "gateway-test-key"
+	if _, err := store.UpsertAIConnection(ctx, actor, workspace.AIConnectionInput{Name: "Local", Kind: "openai_compatible", BaseURL: server.URL, Model: "test-model", APIKey: &key}); err != nil {
+		t.Fatal(err)
+	}
+	store.SetAssistanceProvider(assistance.NewGatewayProvider(ai.NewGateway(ai.GatewayConfig{Connections: store})))
+
+	c, w := newAssistanceClient(t, store, actor)
+	drafts := draftsPath(w)
+	var d workspace.Draft
+	c.call("POST", drafts, "create", map[string]any{"template_id": "PRISMA_SLR", "template_version": "1", "snapshot": assistanceSnapshot(t)}, 201, &d)
+	draftPath := drafts + "/" + d.ID
+	var run workspace.AssistanceRun
+	c.call("POST", draftPath+"/assistance-runs", "run-1", map[string]any{"brief": assistanceHTTPBrief}, 201, &run)
+	if run.Provider != string(ai.KindOpenAICompatible) || run.Model != "test-model" || run.PromptVersion != assistance.PromptVersion {
+		t.Fatalf("run provenance = %+v", run)
+	}
+	run = c.pollRun(draftPath + "/assistance-runs/" + run.ID)
+	if run.Status != workspace.AssistanceRunSucceeded || run.Output == nil || len(run.Output.Proposals) != 1 {
+		t.Fatalf("gateway run = %+v", run)
+	}
+	if proposal := run.Output.Proposals[0]; proposal.Operation != inception.OpAddConceptTerm || proposal.Status != inception.ProposalEligible {
+		t.Fatalf("proposal = %+v", proposal)
+	}
+	if !sawJSONMode.Load() {
+		t.Fatal("provider request was not the server prompt in JSON mode")
+	}
+}
+
+func TestResearchAssistanceHTTPGatewayNotConfigured(t *testing.T) {
+	ctx := context.Background()
+	store, err := workspace.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	actor, err := store.LocalActor(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store.SetAssistanceProvider(assistance.NewGatewayProvider(ai.NewGateway(ai.GatewayConfig{Connections: store})))
+	c, w := newAssistanceClient(t, store, actor)
+	drafts := draftsPath(w)
+	var d workspace.Draft
+	c.call("POST", drafts, "create", map[string]any{"template_id": "PRISMA_SLR", "template_version": "1", "snapshot": assistanceSnapshot(t)}, 201, &d)
+	draftPath := drafts + "/" + d.ID
+	var run workspace.AssistanceRun
+	c.call("POST", draftPath+"/assistance-runs", "run-1", map[string]any{"brief": assistanceHTTPBrief}, 201, &run)
+	run = c.pollRun(draftPath + "/assistance-runs/" + run.ID)
+	if run.Status != workspace.AssistanceRunFailed || run.Failure != "provider_error: not_configured" || run.Output != nil {
+		t.Fatalf("not-configured run = %+v, want failed with the gateway code and no fake output", run)
+	}
+}
+
+func TestResearchAssistanceHTTPPromptEndpoint(t *testing.T) {
+	ctx := context.Background()
+	store, err := workspace.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	actor, err := store.LocalActor(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, w := newAssistanceClient(t, store, actor)
+	drafts := draftsPath(w)
+	var d workspace.Draft
+	c.call("POST", drafts, "create", map[string]any{"template_id": "PRISMA_SLR", "template_version": "1", "snapshot": assistanceSnapshot(t)}, 201, &d)
+	draftPath := drafts + "/" + d.ID
+	promptPath := draftPath + "/assistance-prompts"
+	var rendered struct {
+		Prompt  string `json:"prompt"`
+		Version string `json:"version"`
+	}
+	c.call("POST", promptPath, "", map[string]any{
+		"brief":         assistanceHTTPBrief,
+		"locked_fields": []map[string]string{{"field": "language_scope"}},
+	}, 200, &rendered)
+	if rendered.Version != assistance.PromptVersion {
+		t.Fatalf("prompt version = %q, want %q", rendered.Version, assistance.PromptVersion)
+	}
+	for name, want := range map[string]string{
+		"header":    "Prompt template: " + assistance.PromptVersion,
+		"brief":     assistanceHTTPBrief,
+		"question":  `- row_id "q-missing-bands": How do missing spectral bands affect UAV weed segmentation performance?`,
+		"locked":    "- Locked fields: language_scope is LOCKED by the researcher.",
+		"schema":    "## Output schema (contract_version 1)",
+		"limits":    "## Limits",
+		"operation": "- add_concept_term -> target",
+	} {
+		if !strings.Contains(rendered.Prompt, want) {
+			t.Errorf("%s: prompt does not contain %q", name, want)
+		}
+	}
+	// Rendering creates no run and persists nothing.
+	var list struct {
+		Items []workspace.AssistanceRun `json:"items"`
+	}
+	c.call("GET", draftPath+"/assistance-runs", "", nil, 200, &list)
+	if len(list.Items) != 0 {
+		t.Fatalf("prompt render created runs: %+v", list.Items)
+	}
+	// The body is the same bounded command shape as run creation.
+	c.call("POST", promptPath, "", map[string]any{"output": "not a run field"}, 400, nil)
+	c.call("POST", promptPath, "", map[string]any{"brief": strings.Repeat("x", 9000)}, 422, nil)
+	// Another actor cannot see the draft.
+	otherH := startResearchHTTP(t, store, "another-actor")
+	otherH.login(t)
+	otherClient := &assistanceHTTPClient{t: t, h: otherH, headers: map[string]string{"Origin": otherH.server.URL, "X-XSRF-TOKEN": otherH.csrf(t), "Content-Type": "application/json"}}
+	otherClient.call("POST", promptPath, "", map[string]any{"brief": assistanceHTTPBrief}, 404, nil)
 }

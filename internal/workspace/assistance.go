@@ -7,6 +7,7 @@ import (
 	"errors"
 	"time"
 
+	"app/internal/ai"
 	"app/internal/assistance"
 	"app/internal/inception"
 )
@@ -362,6 +363,33 @@ func (s *Store) CreateAssistanceRun(ctx context.Context, actor, workspaceID, dra
 	return view, nil
 }
 
+// RenderAssistancePrompt renders the server-owned prompt for the current
+// draft revision. It creates no run, persists nothing and calls no provider;
+// it is the render-only view of exactly what CreateAssistanceRun would send.
+func (s *Store) RenderAssistancePrompt(ctx context.Context, actor, workspaceID, draftID string, input AssistanceRunInput) (assistance.Prompt, error) {
+	db, err := s.draftDB(ctx, actor, workspaceID)
+	if err != nil {
+		return assistance.Prompt{}, err
+	}
+	defer db.Close()
+	current, err := readDraft(ctx, db, draftID, 0)
+	if err != nil {
+		return assistance.Prompt{}, err
+	}
+	if current.State != "draft" {
+		return assistance.Prompt{}, ErrAssistanceRunConflict
+	}
+	intent, err := parseSnapshotIntent(current.Snapshot)
+	if err != nil {
+		return assistance.Prompt{}, err
+	}
+	request := buildAssistanceRequest(draftID, current.Revision, intent, input.Brief, input.SelectedFields, input.LockedFields, input.EvidenceIDs)
+	if err := request.Validate(); err != nil {
+		return assistance.Prompt{}, err
+	}
+	return assistance.BuildPrompt(request, assistance.DraftContext{Revision: current.Revision, Intent: intent})
+}
+
 func (s *Store) executeAssistanceRun(workspaceID, actor, runID string, req inception.AssistanceRequest) {
 	defer s.assistanceWG.Done()
 	ctx, cancel := context.WithCancel(context.Background())
@@ -380,9 +408,20 @@ func (s *Store) executeAssistanceRun(workspaceID, actor, runID string, req incep
 	if !s.transitionAssistanceRun(workspaceID, actor, AssistanceRunQueued, AssistanceRunRunning, runID, "", nil, nil) {
 		return // cancelled before it started; late work is discarded
 	}
-	raw, genErr := s.provider().Generate(ctx, req)
+	provider := s.provider()
+	var raw []byte
+	var genErr error
+	if contextual, ok := provider.(assistance.ContextualProvider); ok {
+		var draftContext assistance.DraftContext
+		draftContext, genErr = s.assistanceDraftContext(ctx, actor, workspaceID, req)
+		if genErr == nil {
+			raw, genErr = contextual.GenerateWithDraft(ctx, req, draftContext)
+		}
+	} else {
+		raw, genErr = provider.Generate(ctx, req)
+	}
 	if genErr != nil {
-		s.transitionAssistanceRun(workspaceID, actor, AssistanceRunRunning, AssistanceRunFailed, runID, "provider_error", nil, nil)
+		s.transitionAssistanceRun(workspaceID, actor, AssistanceRunRunning, AssistanceRunFailed, runID, providerFailure(genErr), nil, nil)
 		return
 	}
 	// F5: cap raw provider output BEFORE decode at this ingest boundary.
@@ -406,6 +445,34 @@ func (s *Store) executeAssistanceRun(workspaceID, actor, runID string, req incep
 type assistanceProposalInsert struct {
 	assessed   inception.AssessedProposal
 	providerID string
+}
+
+// assistanceDraftContext reads the run's pinned draft revision so a
+// prompt-rendering provider sees exactly the values the run was created
+// against, even if the draft has advanced since.
+func (s *Store) assistanceDraftContext(ctx context.Context, actor, workspaceID string, req inception.AssistanceRequest) (assistance.DraftContext, error) {
+	db, err := s.draftDB(ctx, actor, workspaceID)
+	if err != nil {
+		return assistance.DraftContext{}, err
+	}
+	defer db.Close()
+	current, err := readDraft(ctx, db, req.DraftID, req.BaseRevision)
+	if err != nil {
+		return assistance.DraftContext{}, err
+	}
+	intent, err := parseSnapshotIntent(current.Snapshot)
+	if err != nil {
+		return assistance.DraftContext{}, err
+	}
+	return assistance.DraftContext{Revision: current.Revision, Intent: intent}, nil
+}
+
+// providerFailure records the typed gateway code and never provider text.
+func providerFailure(err error) string {
+	if code := ai.CodeOf(err); code != "" {
+		return "provider_error: " + string(code)
+	}
+	return "provider_error"
 }
 
 // transitionAssistanceRun moves a run only from the expected status. A
