@@ -8,7 +8,7 @@ import (
 
 func TestNewRegistersEveryProviderInPlanOrder(t *testing.T) {
 	registry := New(Config{})
-	want := []string{"openalex", "crossref", "semanticscholar", "arxiv"}
+	want := []string{"openalex", "crossref", "semanticscholar", "arxiv", "pubmed"}
 	got := registry.Keys()
 	if len(got) != len(want) {
 		t.Fatalf("providers = %v", got)

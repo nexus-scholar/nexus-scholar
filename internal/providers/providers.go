@@ -12,13 +12,13 @@ import (
 	"app/internal/providers/crossref"
 	"app/internal/providers/httpx"
 	"app/internal/providers/openalex"
+	"app/internal/providers/pubmed"
 	"app/internal/providers/semanticscholar"
 )
 
 // Request budgets follow each provider's published access policy with room to
 // spare. Every provider gets its own limiter so one slow service never delays
-// another. PubMed is not registered here; when it is added, NCBI allows 3
-// requests per second (10 with a key).
+// another.
 const (
 	// arXiv asks callers to leave three seconds between API requests.
 	arxivInterval = 3 * time.Second
@@ -28,6 +28,9 @@ const (
 	openAlexInterval = 250 * time.Millisecond
 	// Crossref has no hard published rate; stay well inside polite use.
 	crossrefInterval = 250 * time.Millisecond
+	// NCBI allows 3 requests per second per IP without an API key (10 with
+	// one), so one request every 333ms stays inside the anonymous budget.
+	pubmedInterval = 333 * time.Millisecond
 )
 
 // Config takes credential lookups rather than values so a key saved in
@@ -57,6 +60,10 @@ func New(config Config) *discovery.Registry {
 		}),
 		arxiv.New(arxiv.Config{
 			Enabled: config.Live, HTTPClient: budgeted(config.HTTPClient, arxivInterval),
+		}),
+		pubmed.New(pubmed.Config{
+			Enabled: config.Live, ContactEmail: config.ContactEmail,
+			HTTPClient: budgeted(config.HTTPClient, pubmedInterval),
 		}),
 	)
 }
