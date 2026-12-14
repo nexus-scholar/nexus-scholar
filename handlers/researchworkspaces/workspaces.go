@@ -64,6 +64,9 @@ type Store interface {
 	GetDiscoveryRun(context.Context, string, string, string) (workspace.DiscoveryRun, error)
 	GetDiscoveryRunSummary(context.Context, string, string, string) (workspace.DiscoveryRun, error)
 	ResolveDiscoveryIdentifier(context.Context, string, string, string, discovery.Identifier) (discovery.Record, error)
+	FreezeReconSession(context.Context, string, string, string, int, string) (workspace.ReconSession, error)
+	GetReconSession(context.Context, string, string, string) (workspace.ReconSession, error)
+	DistillReconSession(context.Context, string, string, string) (workspace.ReconSession, error)
 	GetSettings(context.Context, string) (workspace.SettingsView, error)
 	UpdateSettings(context.Context, string, workspace.SettingsPatch) (workspace.SettingsView, error)
 }
@@ -97,6 +100,7 @@ func (h Handler) Register(r *routing.Router) {
 	h.registerCorpus(r)
 	h.registerScreening(r)
 	h.registerDiscovery(r)
+	h.registerRecon(r)
 	h.registerSettings(r)
 }
 

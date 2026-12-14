@@ -524,7 +524,7 @@ func (s *Store) verifyWorkspace(ctx context.Context, id string, fresh bool) erro
 	}
 	defer tx.Rollback()
 	var version int
-	if err = tx.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&version); err != nil || (version != workspaceSchemaV1 && version != workspaceSchemaDrafts && version != workspaceSchemaProtocols && version != workspaceSchemaAssistance && version != workspaceSchemaCorpus && version != workspaceSchemaScreening && version != workspaceSchemaDiscovery && version != workspaceSchemaHandoff) {
+	if err = tx.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&version); err != nil || (version != workspaceSchemaV1 && version != workspaceSchemaDrafts && version != workspaceSchemaProtocols && version != workspaceSchemaAssistance && version != workspaceSchemaCorpus && version != workspaceSchemaScreening && version != workspaceSchemaDiscovery && version != workspaceSchemaHandoff && version != workspaceSchemaRecon) {
 		return ErrUnavailable
 	}
 	if err = checkReceipt(ctx, tx, id, name, actor, op); err != nil {

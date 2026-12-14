@@ -168,7 +168,7 @@ func TestProtocolMigrationPreservesDraftAndReceipt(t *testing.T) {
 	if err = db.QueryRow(`SELECT response FROM draft_requests WHERE actor='owner' AND request_key='draft'`).Scan(&before); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = db.Exec(`DROP TABLE discovery_records; DROP TABLE discovery_legs; DROP TABLE discovery_runs; DROP TABLE screening_collections; DROP TABLE screening_requests; DROP TABLE screening_events; DROP TABLE screening_batches; DROP TABLE corpus_requests; DROP TABLE corpus_study_records; DROP TABLE corpus_studies; DROP TABLE corpus_snapshots; DROP TABLE corpus_diagnostics; DROP TABLE corpus_records; DROP TABLE corpus_sources; DROP TABLE assistance_requests; DROP TABLE assistance_decisions; DROP TABLE assistance_proposals; DROP TABLE assistance_runs; DROP TABLE confirmation_requests; DROP TABLE protocol_versions; DROP TABLE reviews; DROP TABLE previews; PRAGMA user_version=2`); err != nil {
+	if _, err = db.Exec(`DROP TABLE recon_sessions; DROP TABLE recon_pools; DROP TABLE discovery_records; DROP TABLE discovery_legs; DROP TABLE discovery_runs; DROP TABLE screening_collections; DROP TABLE screening_requests; DROP TABLE screening_events; DROP TABLE screening_batches; DROP TABLE corpus_requests; DROP TABLE corpus_study_records; DROP TABLE corpus_studies; DROP TABLE corpus_snapshots; DROP TABLE corpus_diagnostics; DROP TABLE corpus_records; DROP TABLE corpus_sources; DROP TABLE assistance_requests; DROP TABLE assistance_decisions; DROP TABLE assistance_proposals; DROP TABLE assistance_runs; DROP TABLE confirmation_requests; DROP TABLE protocol_versions; DROP TABLE reviews; DROP TABLE previews; PRAGMA user_version=2`); err != nil {
 		t.Fatal(err)
 	}
 	got, err := s.GetDraft(ctx, "owner", w.ID, d.ID)
@@ -180,7 +180,7 @@ func TestProtocolMigrationPreservesDraftAndReceipt(t *testing.T) {
 	if err = db.QueryRow(`SELECT response FROM draft_requests WHERE actor='owner' AND request_key='draft'`).Scan(&after); err != nil || !bytes.Equal(before, after) {
 		t.Fatalf("receipt changed: %v", err)
 	}
-	if err = db.QueryRow(`PRAGMA user_version`).Scan(&version); err != nil || version != workspaceSchemaHandoff {
+	if err = db.QueryRow(`PRAGMA user_version`).Scan(&version); err != nil || version != workspaceSchemaRecon {
 		t.Fatalf("version %d: %v", version, err)
 	}
 	if _, err = db.Exec(`PRAGMA user_version=999`); err != nil {

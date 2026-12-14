@@ -27,6 +27,7 @@ const (
 	workspaceSchemaScreening  = 6
 	workspaceSchemaDiscovery  = 7
 	workspaceSchemaHandoff    = 8
+	workspaceSchemaRecon      = 9
 )
 
 type StaleDraftError struct {
@@ -79,10 +80,10 @@ func migrateDrafts(ctx context.Context, db *sql.DB) error {
 	if err := db.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&version); err != nil {
 		return err
 	}
-	if version == workspaceSchemaHandoff {
+	if version == workspaceSchemaRecon {
 		return nil
 	}
-	if version != workspaceSchemaV1 && version != workspaceSchemaDrafts && version != workspaceSchemaProtocols && version != workspaceSchemaAssistance && version != workspaceSchemaCorpus && version != workspaceSchemaScreening && version != workspaceSchemaDiscovery && version != workspaceSchemaHandoff {
+	if version != workspaceSchemaV1 && version != workspaceSchemaDrafts && version != workspaceSchemaProtocols && version != workspaceSchemaAssistance && version != workspaceSchemaCorpus && version != workspaceSchemaScreening && version != workspaceSchemaDiscovery && version != workspaceSchemaHandoff && version != workspaceSchemaRecon {
 		return ErrUnavailable
 	}
 	tx, err := db.BeginTx(ctx, nil)
@@ -96,7 +97,7 @@ func migrateDrafts(ctx context.Context, db *sql.DB) error {
 	if err = tx.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&version); err != nil {
 		return err
 	}
-	if version == workspaceSchemaHandoff {
+	if version == workspaceSchemaRecon {
 		return nil
 	}
 	if version == workspaceSchemaV1 {
@@ -109,7 +110,7 @@ PRAGMA user_version=2;`)
 			return err
 		}
 		version = workspaceSchemaDrafts
-	} else if version != workspaceSchemaDrafts && version != workspaceSchemaProtocols && version != workspaceSchemaAssistance && version != workspaceSchemaCorpus && version != workspaceSchemaScreening && version != workspaceSchemaDiscovery && version != workspaceSchemaHandoff {
+	} else if version != workspaceSchemaDrafts && version != workspaceSchemaProtocols && version != workspaceSchemaAssistance && version != workspaceSchemaCorpus && version != workspaceSchemaScreening && version != workspaceSchemaDiscovery && version != workspaceSchemaHandoff && version != workspaceSchemaRecon {
 		return ErrUnavailable
 	}
 	if version == workspaceSchemaDrafts {
@@ -189,6 +190,22 @@ PRAGMA user_version=7;`)
 		_, err = tx.ExecContext(ctx, `
 ALTER TABLE corpus_sources ADD COLUMN discovery_run_id TEXT NOT NULL DEFAULT '';
 PRAGMA user_version=8;`)
+		if err != nil {
+			return err
+		}
+		version = workspaceSchemaHandoff
+	}
+	// v9 stores frozen reconnaissance origins. Only the session and its pool are
+	// created here: probes, terms, anchors and bindings belong to later slices
+	// and must not be guessed ahead of their design.
+	if version == workspaceSchemaHandoff {
+		_, err = tx.ExecContext(ctx, `
+CREATE TABLE recon_pools(id TEXT PRIMARY KEY, discovery_run_id TEXT NOT NULL REFERENCES discovery_runs(id), discovery_data_digest TEXT NOT NULL, pool BLOB NOT NULL, pool_fingerprint TEXT NOT NULL, topic TEXT NOT NULL, year_min INTEGER, year_max INTEGER, languages TEXT NOT NULL DEFAULT '[]', lineage_id TEXT NOT NULL, record_count INTEGER NOT NULL, payload BLOB, payload_digest TEXT NOT NULL DEFAULT '', distiller_version TEXT NOT NULL DEFAULT '', distilled_at TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);
+CREATE INDEX recon_pools_run ON recon_pools(discovery_run_id);
+CREATE TABLE recon_sessions(id TEXT PRIMARY KEY, draft_id TEXT NOT NULL, draft_revision INTEGER NOT NULL, pool_id TEXT NOT NULL UNIQUE REFERENCES recon_pools(id), pool_fingerprint TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('current','superseded')), created_by TEXT NOT NULL, created_at TEXT NOT NULL, superseded_at TEXT NOT NULL DEFAULT '', FOREIGN KEY(draft_id,draft_revision) REFERENCES draft_revisions(draft_id,revision));
+CREATE INDEX recon_sessions_draft ON recon_sessions(draft_id,draft_revision,created_at);
+CREATE UNIQUE INDEX recon_sessions_current_origin ON recon_sessions(draft_id,draft_revision) WHERE status='current';
+PRAGMA user_version=9;`)
 		if err != nil {
 			return err
 		}
