@@ -4,6 +4,7 @@ import ResearchAudit from '../components/ResearchAudit';
 import AssistancePanel from '../research/AssistancePanel';
 import type { Draft, View } from '../research/api';
 import { base } from '../research/api';
+import ChasePanel from '../research/ChasePanel';
 import CorpusWorkflow from '../research/CorpusWorkflow';
 import DraftEditor, { DraftOutline } from '../research/DraftEditor';
 import DraftHeader from '../research/DraftHeader';
@@ -402,6 +403,14 @@ export default function Research() {
                                 onView={setView}
                             />
                         )}
+                        <ChasePanel
+                            key={`chase/${workspace}/${draft?.id ?? reviewId}`}
+                            workspace={workspace}
+                            draft={draft}
+                            reviewId={reviewId}
+                            view={view}
+                            disabled={session.auditLocked || busy}
+                        />
                         {workspace && draft && (
                             <ReconPanel
                                 key={`recon/${workspace}/${draft.id}/${draft.revision}`}

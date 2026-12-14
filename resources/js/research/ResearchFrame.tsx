@@ -9,6 +9,7 @@ const tabs: { key: View; label: string }[] = [
     { key: 'draft', label: 'Inception' },
     { key: 'protocol', label: 'Protocol' },
     { key: 'discovery', label: 'Find' },
+    { key: 'chase', label: 'Chase' },
     { key: 'recon', label: 'Recon' },
     { key: 'corpus', label: 'Corpus' },
     { key: 'screening', label: 'Screening' },

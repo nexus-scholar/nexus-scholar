@@ -279,7 +279,16 @@ export type Problem = {
     changes?: string[];
     details?: Record<string, unknown>;
 };
-export type View = 'draft' | 'protocol' | 'discovery' | 'recon' | 'corpus' | 'screening' | 'audit' | 'settings';
+export type View =
+    | 'draft'
+    | 'protocol'
+    | 'discovery'
+    | 'chase'
+    | 'recon'
+    | 'corpus'
+    | 'screening'
+    | 'audit'
+    | 'settings';
 export type KeyStatus = { configured: boolean; source: string };
 export type LLMProviderSettings = { base_url: string; model: string; api_key: KeyStatus };
 export type Settings = {
@@ -349,6 +358,8 @@ export type DiscoveryCapabilities = {
     open_access_filter: boolean;
     cursor_paging: boolean;
     resolve_by_doi: boolean;
+    references?: boolean;
+    citations?: boolean;
     max_page_size: number;
     max_records: number;
 };
@@ -526,6 +537,102 @@ export function handOffDiscoveryRun(
         JSON.stringify({ discovery_run_id: run, label }),
         key,
     );
+}
+
+export type ChaseSeed = { doi?: string; provider_id?: string };
+export type ChaseInput = {
+    scope: DiscoveryScope;
+    seeds: ChaseSeed[];
+    providers?: string[];
+    directions?: string[];
+    from_year?: number;
+    to_year?: number;
+    per_leg_cap?: number;
+    limit?: number;
+    page_size?: number;
+};
+export type ChaseLegRef = { provider: string; direction: string; seed: ChaseSeed };
+export type ChaseLeg = {
+    provider: string;
+    direction: string;
+    seed: ChaseSeed;
+    from_year?: number;
+    to_year?: number;
+    status: string;
+    skip_reason?: string;
+    failure_reason?: string;
+    error?: DiscoveryProviderError;
+    cap?: number;
+    cap_source?: string;
+    fetched: number;
+    reported_total?: number;
+    bounded: boolean;
+    capped: boolean;
+    warnings?: string[];
+};
+export type ChaseCandidate = { record: DiscoveryRecord; legs: ChaseLegRef[]; merged?: number };
+export type ChaseEndpoint = { provider: string; provider_id: string; doi?: string };
+export type ChaseEdge = { from: ChaseEndpoint; to: ChaseEndpoint; leg: ChaseLegRef };
+export type ChaseRun = {
+    id: string;
+    scope: DiscoveryScope;
+    scope_digest: string;
+    purpose: string;
+    lineage: string;
+    status: string;
+    aggregate_status?: string;
+    options: ChaseInput;
+    legs: ChaseLeg[];
+    candidates?: ChaseCandidate[];
+    edges?: ChaseEdge[];
+    leg_count: number;
+    candidate_count: number;
+    edge_count: number;
+    excluded_count: number;
+    candidates_truncated?: boolean;
+    edges_truncated?: boolean;
+    warnings: string[];
+    error?: string;
+    cancelled_at?: string;
+    created_at: string;
+    finished_at?: string;
+    replayed?: boolean;
+};
+export type ChaseRunList = { items: ChaseRun[] };
+export type ChaseCandidatePage = { items: ChaseCandidate[]; total: number; offset: number; limit: number };
+export type ChaseEdgePage = { items: ChaseEdge[]; total: number; offset: number; limit: number };
+
+export function chaseBase(workspace: string): string {
+    return `${discoveryBase(workspace)}/chases`;
+}
+
+export function startChase(workspace: string, input: ChaseInput, key: string): Promise<ChaseRun> {
+    return request<ChaseRun>(chaseBase(workspace), 'POST', JSON.stringify(input), key);
+}
+
+export function listChases(workspace: string, scopeID: string): Promise<ChaseRunList> {
+    return request<ChaseRunList>(`${chaseBase(workspace)}?scope_id=${encodeURIComponent(scopeID)}`);
+}
+
+export function getChase(workspace: string, chase: string, content = true): Promise<ChaseRun> {
+    return request<ChaseRun>(`${chaseBase(workspace)}/${chase}${content ? '' : '?content=0'}`);
+}
+
+export function cancelChase(workspace: string, chase: string): Promise<ChaseRun> {
+    return request<ChaseRun>(`${chaseBase(workspace)}/${chase}/cancellations`, 'POST', '{}');
+}
+
+export function chaseCandidates(
+    workspace: string,
+    chase: string,
+    offset = 0,
+    limit = 100,
+): Promise<ChaseCandidatePage> {
+    return request<ChaseCandidatePage>(`${chaseBase(workspace)}/${chase}/candidates?offset=${offset}&limit=${limit}`);
+}
+
+export function chaseEdges(workspace: string, chase: string, offset = 0, limit = 100): Promise<ChaseEdgePage> {
+    return request<ChaseEdgePage>(`${chaseBase(workspace)}/${chase}/edges?offset=${offset}&limit=${limit}`);
 }
 
 export type ReconScope = {
