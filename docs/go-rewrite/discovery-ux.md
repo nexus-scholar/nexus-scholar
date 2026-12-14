@@ -107,8 +107,10 @@ Key facts the UI depends on:
   the only gate that creates a snapshot.
 - `providers` reports `live`. When `NEXUS_DISCOVERY` is off, `live` is false and each descriptor
   carries its `disabled_reason`.
-- Live provider coverage is currently OpenAlex and Crossref; the Semantic Scholar, arXiv, PubMed
-  and bioRxiv seams exist as follow-ups but are not registered.
+- Live provider coverage is OpenAlex, Crossref, Semantic Scholar, arXiv, PubMed and bioRxiv.
+  Semantic Scholar can use an API key; arXiv, PubMed and bioRxiv are keyless. bioRxiv has no text
+  search, so it is a bounded local-filter adapter that is registered but left out of implicit
+  plans (it must be selected explicitly). Each provider has its own request budget.
 
 ## Screen map
 
