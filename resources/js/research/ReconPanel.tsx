@@ -1,19 +1,24 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
+import { Textarea } from '@/components/ui/textarea';
 
 import type {
     DiscoveryRun,
     Draft,
+    Problem,
+    ReconBinding,
+    ReconBindingInput,
     ReconPayload,
     ReconPoolGate,
     ReconScope,
@@ -33,6 +38,8 @@ type Props = {
 const TERM_LIMIT = 12;
 const ANCHOR_LIMIT = 6;
 const TOPIC_THRESHOLD = 0.5;
+
+type BindChoice = { kind: 'direction'; label: string } | { kind: 'own' } | { kind: 'skip' } | null;
 
 function count(value: number): string {
     return value.toLocaleString();
@@ -83,6 +90,11 @@ export default function ReconPanel({ workspace, draft, view, disabled }: Props) 
     const recon = useRecon({ workspace, draftID: draft.id, enabled: view === 'recon' });
     const [runID, setRunID] = useState('');
     const session = recon.session;
+    const sessionID = session?.id ?? '';
+    const loadBinding = recon.loadBinding;
+    useEffect(() => {
+        if (sessionID) void loadBinding(sessionID);
+    }, [sessionID, loadBinding]);
     const completed = recon.runs === null ? null : recon.runs.filter((run) => run.status === 'succeeded');
     const runOptions = (completed ?? []).map((run) => ({
         value: run.id,
@@ -103,12 +115,7 @@ export default function ReconPanel({ workspace, draft, view, disabled }: Props) 
                 </CardHeader>
             </Card>
 
-            {recon.error && (
-                <Alert variant="destructive">
-                    <AlertTitle>Request failed</AlertTitle>
-                    <AlertDescription className="min-w-0 break-words">{recon.error}</AlertDescription>
-                </Alert>
-            )}
+            {recon.error && <ProblemAlert error={recon.error} problem={recon.problem} />}
 
             {session ? (
                 <>
@@ -124,6 +131,17 @@ export default function ReconPanel({ workspace, draft, view, disabled }: Props) 
                         disabled={disabled}
                         onDistill={() => void recon.distill(session.id)}
                     />
+                    {session.payload && (
+                        <BindCard
+                            session={session}
+                            draft={draft}
+                            binding={recon.binding}
+                            busy={recon.busy}
+                            disabled={disabled}
+                            onBind={(input) => void recon.bind(session.id, input)}
+                            onReloadBinding={() => void recon.loadBinding(session.id)}
+                        />
+                    )}
                 </>
             ) : (
                 <FreezeCard
@@ -363,6 +381,269 @@ function DistillCard({
     );
 }
 
+function BindCard({
+    session,
+    draft,
+    binding,
+    busy,
+    disabled,
+    onBind,
+    onReloadBinding,
+}: {
+    session: ReconSession;
+    draft: Draft;
+    binding: ReconBinding | null;
+    busy: string;
+    disabled: boolean;
+    onBind: (input: ReconBindingInput) => void;
+    onReloadBinding: () => void;
+}) {
+    const [choice, setChoice] = useState<BindChoice>(null);
+    const [own, setOwn] = useState('');
+    const [acceptThin, setAcceptThin] = useState(false);
+    const directions = session.directions;
+    const gate = session.pool.gate;
+    const thin = !gate.sufficient;
+    const selected = choice?.kind === 'direction' ? directions.find((d) => d.label === choice.label) : undefined;
+    const ready =
+        choice?.kind === 'skip' ||
+        (choice?.kind === 'own' && own.trim() !== '') ||
+        (choice?.kind === 'direction' && !!selected);
+    const needsAck = thin && choice !== null && choice.kind !== 'skip';
+    const canBind = ready && (!needsAck || acceptThin);
+    const locked = disabled || !!busy;
+
+    function submit() {
+        if (!canBind) return;
+        if (choice?.kind === 'skip') {
+            onBind({ skip: true, base_updated_at: draft.digest });
+        } else if (choice?.kind === 'own') {
+            onBind({ own: own.trim(), accept_thin_pool: acceptThin, base_updated_at: draft.digest });
+        } else if (choice?.kind === 'direction') {
+            onBind({ direction: choice.label, accept_thin_pool: acceptThin, base_updated_at: draft.digest });
+        }
+    }
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle role="heading" aria-level={3}>
+                    Bind direction
+                </CardTitle>
+                <CardDescription>
+                    Choose what this frozen pool grounds. The server re-derives anchors and term evidence from the
+                    pool; your choice never edits the draft.
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+                {binding && (
+                    <BindingSummary binding={binding} busy={busy} disabled={disabled} onReload={onReloadBinding} />
+                )}
+
+                {directions.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                        No grounded direction was derived from this pool. Write your own direction or record an
+                        explicit skip.
+                    </p>
+                ) : (
+                    <FieldSet>
+                        <FieldLegend variant="label">Grounded directions</FieldLegend>
+                        {directions.map((direction) => {
+                            const id = `recon-direction-${direction.label}`;
+                            return (
+                                <Field key={direction.label} orientation="horizontal" className="items-start">
+                                    <input
+                                        id={id}
+                                        type="radio"
+                                        name="recon-binding-choice"
+                                        className="mt-0.5 size-4 shrink-0 accent-primary focus:outline-2"
+                                        checked={choice?.kind === 'direction' && choice.label === direction.label}
+                                        disabled={locked}
+                                        onChange={() => setChoice({ kind: 'direction', label: direction.label })}
+                                    />
+                                    <div className="flex min-w-0 flex-col gap-1">
+                                        <FieldLabel htmlFor={id}>{direction.label}</FieldLabel>
+                                        <FieldDescription>
+                                            {direction.concept} · observed in {count(direction.observed_in)} papers
+                                        </FieldDescription>
+                                        <p className="min-w-0 font-mono text-xs break-words text-muted-foreground">
+                                            {anchors(direction.anchor_dois)}
+                                        </p>
+                                        {direction.detail && (
+                                            <p className="min-w-0 text-sm break-words text-muted-foreground">
+                                                {direction.detail}
+                                            </p>
+                                        )}
+                                    </div>
+                                </Field>
+                            );
+                        })}
+                    </FieldSet>
+                )}
+
+                <FieldSet>
+                    <FieldLegend variant="label">Alternative</FieldLegend>
+                    <Field orientation="horizontal" className="items-start">
+                        <input
+                            id="recon-binding-own"
+                            type="radio"
+                            name="recon-binding-choice"
+                            className="mt-0.5 size-4 shrink-0 accent-primary focus:outline-2"
+                            checked={choice?.kind === 'own'}
+                            disabled={locked}
+                            onChange={() => setChoice({ kind: 'own' })}
+                        />
+                        <div className="flex min-w-0 flex-col gap-1">
+                            <FieldLabel htmlFor="recon-binding-own">Own direction</FieldLabel>
+                            <FieldDescription>
+                                A term of your own, still grounded against this frozen pool.
+                            </FieldDescription>
+                        </div>
+                    </Field>
+                    {choice?.kind === 'own' && (
+                        <Field>
+                            <FieldLabel htmlFor="recon-binding-own-text">Your direction</FieldLabel>
+                            <Textarea
+                                id="recon-binding-own-text"
+                                rows={2}
+                                value={own}
+                                disabled={locked}
+                                onChange={(e) => setOwn(e.target.value)}
+                                placeholder="e.g. weed mapping"
+                            />
+                        </Field>
+                    )}
+                    <Field
+                        orientation="horizontal"
+                        className="items-start rounded-lg border border-dashed border-border bg-muted/30 p-3"
+                    >
+                        <input
+                            id="recon-binding-skip"
+                            type="radio"
+                            name="recon-binding-choice"
+                            className="mt-0.5 size-4 shrink-0 accent-primary focus:outline-2"
+                            checked={choice?.kind === 'skip'}
+                            disabled={locked}
+                            onChange={() => setChoice({ kind: 'skip' })}
+                        />
+                        <div className="flex min-w-0 flex-col gap-1">
+                            <FieldLabel htmlFor="recon-binding-skip" className="flex-wrap">
+                                Skip - no grounded direction
+                                <Badge variant="outline">ungrounded</Badge>
+                            </FieldLabel>
+                            <FieldDescription>
+                                An explicit decision to continue without a grounded direction, not an error. It is
+                                recorded as your choice.
+                            </FieldDescription>
+                        </div>
+                    </Field>
+                </FieldSet>
+
+                {thin && choice !== null && choice.kind !== 'skip' && (
+                    <Field
+                        orientation="horizontal"
+                        className="items-start rounded-lg border border-destructive/30 bg-destructive/5 p-3"
+                    >
+                        <Checkbox
+                            id="recon-accept-thin"
+                            checked={acceptThin}
+                            disabled={locked}
+                            onCheckedChange={setAcceptThin}
+                        />
+                        <div className="flex min-w-0 flex-col gap-1">
+                            <FieldLabel htmlFor="recon-accept-thin">I accept a thin pool</FieldLabel>
+                            <FieldDescription>
+                                {count(gate.n_docs)} records is below the floor of {gate.threshold}; a direction from
+                                this pool may be a fragment. A skip does not need this acknowledgement.
+                            </FieldDescription>
+                        </div>
+                    </Field>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2">
+                    <Button disabled={locked || !canBind} onClick={submit}>
+                        {busy === 'bind' && <Spinner />}
+                        {choice?.kind === 'skip' ? 'Record skip' : 'Bind choice'}
+                    </Button>
+                    {choice === null && (
+                        <span className="text-sm text-muted-foreground">
+                            Select a direction, write your own, or skip.
+                        </span>
+                    )}
+                </div>
+            </CardContent>
+        </Card>
+    );
+}
+
+function BindingSummary({
+    binding,
+    busy,
+    disabled,
+    onReload,
+}: {
+    binding: ReconBinding;
+    busy: string;
+    disabled: boolean;
+    onReload: () => void;
+}) {
+    const direction = binding.direction;
+    const label =
+        binding.choice === 'none'
+            ? 'Skip - no grounded direction'
+            : binding.choice === 'researcher'
+              ? `Own direction · ${direction.label}`
+              : direction.label;
+    return (
+        <section className="flex flex-col gap-3 rounded-lg border border-border p-3">
+            <div className="flex flex-wrap items-center gap-2">
+                <h4 className="font-semibold">Current binding</h4>
+                <Badge variant="secondary">{binding.status}</Badge>
+                <Badge variant="outline">{label}</Badge>
+                {binding.accept_thin_pool && <Badge variant="outline">thin pool accepted</Badge>}
+                {binding.stale && <Badge variant="destructive">stale{binding.stale_code ? ` · ${binding.stale_code}` : ''}</Badge>}
+            </div>
+            {binding.choice === 'none' ? (
+                <p className="text-sm text-muted-foreground">
+                    Continue without a grounded direction. This is an explicit ungrounded decision.
+                </p>
+            ) : (
+                <>
+                    <p className="flex flex-wrap items-center gap-2 text-sm">
+                        <Badge variant={direction.grounded ? 'secondary' : 'destructive'}>
+                            {direction.grounded ? 'grounded' : 'ungrounded'}
+                        </Badge>
+                        <span>observed in {count(direction.observed_in)} papers</span>
+                        <span className="text-muted-foreground">source {direction.source}</span>
+                    </p>
+                    <p className="min-w-0 font-mono text-xs break-words text-muted-foreground">
+                        {anchors(direction.anchor_dois)}
+                    </p>
+                </>
+            )}
+            <p className="min-w-0 text-xs break-all text-muted-foreground">
+                {binding.id} · bound {new Date(binding.created_at).toLocaleString()} · pool{' '}
+                {shortDigest(binding.pool_fingerprint)}
+            </p>
+            {binding.stale && (
+                <Alert variant="destructive">
+                    <AlertTitle>Stale binding{binding.stale_code ? ` · ${binding.stale_code}` : ''}</AlertTitle>
+                    <AlertDescription className="min-w-0 break-words">
+                        {binding.stale_reason || 'The bound direction no longer matches the current draft and pool.'}{' '}
+                        Reload the binding after reconciling the draft, then choose again.
+                    </AlertDescription>
+                </Alert>
+            )}
+            <div>
+                <Button variant="outline" size="sm" disabled={disabled || !!busy} onClick={onReload}>
+                    {busy === 'binding' && <Spinner />}
+                    Reload binding
+                </Button>
+            </div>
+        </section>
+    );
+}
+
 function PayloadView({ payload }: { payload: ReconPayload }) {
     const documents = anchoredDocuments(payload);
     const terms = payload.micro_taxonomy.slice(0, TERM_LIMIT);
@@ -495,4 +776,32 @@ function Stat({ label, value, mono = false }: { label: string; value: string; mo
             <p className={mono ? 'font-mono text-sm break-all' : 'text-2xl font-semibold'}>{value}</p>
         </div>
     );
+}
+
+function ProblemAlert({ error, problem }: { error: string; problem: Problem | null }) {
+    const details = problem?.details ? Object.entries(problem.details) : [];
+    return (
+        <Alert variant="destructive">
+            <AlertTitle>{problem?.code ?? 'Request failed'}</AlertTitle>
+            <AlertDescription className="flex min-w-0 flex-col gap-1">
+                <span className="min-w-0 break-words">{problem?.message ?? error}</span>
+                {problem?.field && <span className="text-xs">Field: {problem.field}</span>}
+                {problem?.reason_code && <span className="text-xs">Reason: {problem.reason_code}</span>}
+                {!!problem?.changes?.length && (
+                    <span className="text-xs">Changes: {problem.changes.join(', ')}</span>
+                )}
+                {details.map(([key, value]) => (
+                    <span key={key} className="min-w-0 text-xs break-words">
+                        {key}: {detailValue(value)}
+                    </span>
+                ))}
+            </AlertDescription>
+        </Alert>
+    );
+}
+
+function detailValue(value: unknown): string {
+    if (Array.isArray(value)) return value.map(String).join(', ');
+    if (value !== null && typeof value === 'object') return JSON.stringify(value);
+    return String(value);
 }

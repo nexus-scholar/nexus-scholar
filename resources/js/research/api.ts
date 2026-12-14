@@ -20,6 +20,7 @@ export type Draft = {
     revision: number;
     state: string;
     snapshot: Snapshot;
+    digest?: string;
     template_id: string;
     template_version: string;
     review_id?: string;
@@ -274,6 +275,9 @@ export type Problem = {
     reasons?: CollectRefusal[];
     protocol_fingerprint?: string;
     snapshot_fingerprint?: string;
+    reason_code?: string;
+    changes?: string[];
+    details?: Record<string, unknown>;
 };
 export type View = 'draft' | 'protocol' | 'discovery' | 'recon' | 'corpus' | 'screening' | 'audit' | 'settings';
 export type KeyStatus = { configured: boolean; source: string };
@@ -555,6 +559,16 @@ export type ReconPayload = {
     topics: ReconTopic[];
     qei?: number;
 };
+export type ReconDirection = {
+    label: string;
+    concept: string;
+    anchor_dois: string[];
+    observed_in: number;
+    detail: string;
+    source: string;
+    grounded: boolean;
+};
+export type ReconEvidence = { hits: number; observed_in: number; anchor_dois: string[] };
 export type ReconSession = {
     id: string;
     draft_id: string;
@@ -565,12 +579,44 @@ export type ReconSession = {
     payload_digest?: string;
     distiller_version?: string;
     distilled_at?: string;
+    directions: ReconDirection[];
     created_by: string;
     created_at: string;
     superseded_at?: string;
     replayed?: boolean;
 };
 export type ReconSessionInput = { draft_id: string; draft_revision: number; discovery_run_id: string };
+export type ReconBinding = {
+    id: string;
+    draft_id: string;
+    draft_revision: number;
+    session_id: string;
+    pool_id: string;
+    pool_fingerprint: string;
+    payload_digest: string;
+    choice: string;
+    direction: ReconDirection;
+    accept_thin_pool: boolean;
+    anchors: string[];
+    anchored_terms: Record<string, string[]>;
+    term_evidence: Record<string, ReconEvidence>;
+    scope: ReconScope;
+    base_updated_at?: string;
+    status: string;
+    created_by: string;
+    created_at: string;
+    superseded_at?: string;
+    stale?: boolean;
+    stale_code?: string;
+    stale_reason?: string;
+};
+export type ReconBindingInput = {
+    direction?: string;
+    own?: string;
+    skip?: boolean;
+    accept_thin_pool?: boolean;
+    base_updated_at?: string;
+};
 
 export function reconBase(workspace: string): string {
     return `${base}/${workspace}/recon`;
@@ -586,4 +632,20 @@ export function getReconSession(workspace: string, session: string): Promise<Rec
 
 export function distillReconSession(workspace: string, session: string): Promise<ReconSession> {
     return request<ReconSession>(`${reconBase(workspace)}/sessions/${session}/distillations`, 'POST', '{}');
+}
+
+export function bindReconDirection(
+    workspace: string,
+    session: string,
+    input: ReconBindingInput,
+): Promise<ReconBinding> {
+    return request<ReconBinding>(
+        `${reconBase(workspace)}/sessions/${session}/bindings`,
+        'POST',
+        JSON.stringify(input),
+    );
+}
+
+export function getReconBinding(workspace: string, session: string): Promise<ReconBinding> {
+    return request<ReconBinding>(`${reconBase(workspace)}/sessions/${session}/bindings`);
 }
