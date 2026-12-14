@@ -8,9 +8,26 @@ import (
 	"time"
 
 	"app/internal/discovery"
+	"app/internal/providers/arxiv"
 	"app/internal/providers/crossref"
+	"app/internal/providers/httpx"
 	"app/internal/providers/openalex"
 	"app/internal/providers/semanticscholar"
+)
+
+// Request budgets follow each provider's published access policy with room to
+// spare. Every provider gets its own limiter so one slow service never delays
+// another. PubMed is not registered here; when it is added, NCBI allows 3
+// requests per second (10 with a key).
+const (
+	// arXiv asks callers to leave three seconds between API requests.
+	arxivInterval = 3 * time.Second
+	// Semantic Scholar's shared pool serves about one request per second.
+	semanticScholarInterval = time.Second
+	// OpenAlex documents a polite pool around ten requests per second.
+	openAlexInterval = 250 * time.Millisecond
+	// Crossref has no hard published rate; stay well inside polite use.
+	crossrefInterval = 250 * time.Millisecond
 )
 
 // Config takes credential lookups rather than values so a key saved in
@@ -25,19 +42,36 @@ type Config struct {
 }
 
 func New(config Config) *discovery.Registry {
-	client := config.HTTPClient
-	if client == nil {
-		client = &http.Client{Timeout: 20 * time.Second}
-	}
 	return discovery.NewRegistry(
 		openalex.New(openalex.Config{
-			Enabled: config.Live, APIKey: config.OpenAlexAPIKey, HTTPClient: client,
+			Enabled: config.Live, APIKey: config.OpenAlexAPIKey,
+			HTTPClient: budgeted(config.HTTPClient, openAlexInterval),
 		}),
 		crossref.New(crossref.Config{
-			Enabled: config.Live, Mailto: config.ContactEmail, HTTPClient: client,
+			Enabled: config.Live, Mailto: config.ContactEmail,
+			HTTPClient: budgeted(config.HTTPClient, crossrefInterval),
 		}),
 		semanticscholar.New(semanticscholar.Config{
-			Enabled: config.Live, APIKey: config.SemanticScholarAPIKey, HTTPClient: client,
+			Enabled: config.Live, APIKey: config.SemanticScholarAPIKey,
+			HTTPClient: budgeted(config.HTTPClient, semanticScholarInterval),
+		}),
+		arxiv.New(arxiv.Config{
+			Enabled: config.Live, HTTPClient: budgeted(config.HTTPClient, arxivInterval),
 		}),
 	)
+}
+
+// budgeted copies the caller's client and gives the copy its own rate-limited
+// transport, leaving the original client untouched for every other provider.
+func budgeted(base *http.Client, interval time.Duration) *http.Client {
+	if base == nil {
+		base = &http.Client{Timeout: 20 * time.Second}
+	}
+	client := *base
+	transport := client.Transport
+	if transport == nil {
+		transport = http.DefaultTransport
+	}
+	client.Transport = httpx.Throttle(transport, interval)
+	return &client
 }
