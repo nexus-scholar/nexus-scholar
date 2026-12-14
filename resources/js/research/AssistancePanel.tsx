@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Info } from 'lucide-react';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -7,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Field, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 import type {
     AIStatus,
@@ -178,6 +180,25 @@ function errorText(e: unknown): string {
 
 function errorCode(e: unknown): string | undefined {
     return (e as Error & { detail?: { code?: string } }).detail?.code;
+}
+
+// MetaTip keeps diagnostic run and proposal metadata available without
+// letting it dominate the panel.
+function MetaTip({ label, text }: { label: string; text: string }) {
+    return (
+        <TooltipProvider>
+            <Tooltip>
+                <TooltipTrigger
+                    type="button"
+                    aria-label={label}
+                    className="inline-flex text-muted-foreground transition-colors hover:text-foreground"
+                >
+                    <Info className="size-4" aria-hidden="true" />
+                </TooltipTrigger>
+                <TooltipContent>{text}</TooltipContent>
+            </Tooltip>
+        </TooltipProvider>
+    );
 }
 
 export default function AssistancePanel({
@@ -778,14 +799,16 @@ export default function AssistancePanel({
                     <div className="grid min-w-0 gap-2 text-sm text-muted-foreground">
                         <p className="flex flex-wrap items-center gap-2">
                             <span>
-                                Run <strong className="break-all text-foreground">{run.id}</strong> · {run.status} · based
-                                on revision {run.base_revision}
+                                Run {run.status} · based on revision {run.base_revision}
                             </span>
-                            <Badge variant="outline">
-                                {run.provider === 'pasted-response'
-                                    ? `Pasted response (${run.model}) · prompt ${run.prompt_version}`
-                                    : `Simulated provider: ${run.provider} · ${run.model} · prompt ${run.prompt_version}`}
-                            </Badge>
+                            <MetaTip
+                                label="Run details"
+                                text={`${run.id} · ${
+                                    run.provider === 'pasted-response'
+                                        ? `Pasted response (${run.model})`
+                                        : `${run.provider} · ${run.model}`
+                                } · prompt ${run.prompt_version}`}
+                            />
                         </p>
                         {run.status === 'failed' && (
                             <Alert variant="destructive">
@@ -944,10 +967,10 @@ export default function AssistancePanel({
                                                 ))}
                                             </ul>
                                         )}
-                                        <p className="min-w-0 text-xs break-all text-muted-foreground">
-                                            {run?.provider} · {run?.model} · prompt {run?.prompt_version} · base revision{' '}
-                                            {run?.base_revision} · proposal {p.id}
-                                        </p>
+                                        <MetaTip
+                                            label="Proposal details"
+                                            text={`${run?.provider} · ${run?.model} · prompt ${run?.prompt_version} · base revision ${run?.base_revision} · proposal ${p.id}`}
+                                        />
 
                                         {isActionable && (
                                             <FieldSet className="min-w-0">
