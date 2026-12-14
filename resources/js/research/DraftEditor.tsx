@@ -1,4 +1,4 @@
-import { createContext, Fragment, useContext, useState } from 'react';
+import { createContext, Fragment, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ArrowDown, ArrowUp, Check, ChevronDown, Copy, Plus, Trash2 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -266,6 +266,15 @@ export default function DraftEditor({
     const intent = snapshot.intent;
     const questions = intent.research_questions ?? [];
     const text = (key: string) => (typeof intent[key] === 'string' ? (intent[key] as string) : '');
+    const [focusTarget, setFocusTarget] = useState<string | null>(null);
+
+    // Rows are added by the parent updating the snapshot, so focus the new
+    // row's first input after that render instead of during the click.
+    useEffect(() => {
+        if (!focusTarget) return;
+        document.getElementById(focusTarget)?.focus();
+        setFocusTarget(null);
+    }, [focusTarget, snapshot]);
 
     const updateQuestion = (index: number, changes: Record<string, unknown>) =>
         onChange(
@@ -387,12 +396,11 @@ export default function DraftEditor({
                                 icon={Plus}
                                 variant="outline"
                                 size="icon"
-                                onClick={() =>
-                                    onChange('research_questions', [
-                                        ...questions,
-                                        { row_id: crypto.randomUUID(), text: '' },
-                                    ])
-                                }
+                                onClick={() => {
+                                    const rowId = crypto.randomUUID();
+                                    setFocusTarget(`question-${rowId}-text`);
+                                    onChange('research_questions', [...questions, { row_id: rowId, text: '' }]);
+                                }}
                             />
                         </div>
                     </Section>
@@ -458,41 +466,47 @@ export default function DraftEditor({
                                                 />
                                             )}
                                             <span className="text-sm font-medium">Links to questions</span>
-                                            {questions.map((q, n) => (
-                                                <Field key={q.row_id} orientation="horizontal" className="items-start">
-                                                    <Checkbox
-                                                        id={`criterion-${key}-${i}-rq-${q.row_id}`}
-                                                        disabled={disabled}
-                                                        checked={(c?.maps_to_rqs ?? []).includes(q.row_id)}
-                                                        onCheckedChange={(checked) =>
-                                                            onChange(
-                                                                key,
-                                                                (intent[key] ?? []).map((item, j) =>
-                                                                    j === i
-                                                                        ? {
-                                                                              ...item,
-                                                                              maps_to_rqs: checked
-                                                                                  ? [
-                                                                                        ...(item?.maps_to_rqs ?? []),
-                                                                                        q.row_id,
-                                                                                    ]
-                                                                                  : (item?.maps_to_rqs ?? []).filter(
-                                                                                        (x) => x !== q.row_id,
-                                                                                    ),
-                                                                          }
-                                                                        : item,
-                                                                ),
-                                                            )
-                                                        }
-                                                    />
-                                                    <FieldLabel
-                                                        htmlFor={`criterion-${key}-${i}-rq-${q.row_id}`}
-                                                        className="min-w-0 flex-1 font-normal"
+                                            {questions.map((q, n) => {
+                                                const labelId = `criterion-${key}-${i}-rq-${q.row_id}-label`;
+                                                const linked = (c?.maps_to_rqs ?? []).includes(q.row_id);
+                                                const toggle = (checked: boolean) =>
+                                                    onChange(
+                                                        key,
+                                                        (intent[key] ?? []).map((item, j) =>
+                                                            j === i
+                                                                ? {
+                                                                      ...item,
+                                                                      maps_to_rqs: checked
+                                                                          ? [...(item?.maps_to_rqs ?? []), q.row_id]
+                                                                          : (item?.maps_to_rqs ?? []).filter(
+                                                                                (x) => x !== q.row_id,
+                                                                            ),
+                                                                  }
+                                                                : item,
+                                                        ),
+                                                    );
+                                                return (
+                                                    <Field
+                                                        key={q.row_id}
+                                                        orientation="horizontal"
+                                                        className="items-start"
                                                     >
-                                                        {n + 1}. {q.text || '(untitled)'}
-                                                    </FieldLabel>
-                                                </Field>
-                                            ))}
+                                                        <Checkbox
+                                                            aria-labelledby={labelId}
+                                                            disabled={disabled}
+                                                            checked={linked}
+                                                            onCheckedChange={toggle}
+                                                        />
+                                                        <span
+                                                            id={labelId}
+                                                            className="min-w-0 flex-1 cursor-pointer text-sm select-none"
+                                                            onClick={() => toggle(!linked)}
+                                                        >
+                                                            {n + 1}. {q.text || '(untitled)'}
+                                                        </span>
+                                                    </Field>
+                                                );
+                                            })}
                                         </div>
                                     </Fragment>
                                 ))}
@@ -502,9 +516,11 @@ export default function DraftEditor({
                                         icon={Plus}
                                         variant="outline"
                                         size="icon"
-                                        onClick={() =>
-                                            onChange(key, [...(intent[key] ?? []), { criterion: '', maps_to_rqs: [] }])
-                                        }
+                                        onClick={() => {
+                                            const nextIndex = (intent[key] ?? []).length;
+                                            setFocusTarget(`criterion-${key}-${nextIndex}-criterion`);
+                                            onChange(key, [...(intent[key] ?? []), { criterion: '', maps_to_rqs: [] }]);
+                                        }}
                                     />
                                 </div>
                             </Section>
@@ -593,12 +609,14 @@ export default function DraftEditor({
                                 icon={Plus}
                                 variant="outline"
                                 size="icon"
-                                onClick={() =>
+                                onClick={() => {
+                                    const nextIndex = (intent.core_concepts ?? []).length;
+                                    setFocusTarget(`concept-${nextIndex}-concept`);
                                     onChange('core_concepts', [
                                         ...(intent.core_concepts ?? []),
                                         { concept: '', synonyms: [] },
-                                    ])
-                                }
+                                    ]);
+                                }}
                             />
                         </div>
                         <TextField

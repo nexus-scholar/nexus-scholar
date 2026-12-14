@@ -23,9 +23,54 @@ export type WorkspacePanelProps = {
     onDownloadBackup: () => void;
 };
 
+function NewWorkspaceForm({
+    name,
+    busy,
+    pending,
+    dirty,
+    onName,
+    onCreateWorkspace,
+}: {
+    name: string;
+    busy: boolean;
+    pending: Pending | null;
+    dirty: boolean;
+    onName: (name: string) => void;
+    onCreateWorkspace: () => void;
+}) {
+    return (
+        <div className="flex flex-col gap-2">
+            <Field>
+                <FieldLabel htmlFor="new-workspace-name">New workspace name</FieldLabel>
+                <Input id="new-workspace-name" value={name} onChange={(e) => onName(e.target.value)} />
+            </Field>
+            <Button disabled={!name.trim() || dirty || busy || !!pending} onClick={onCreateWorkspace}>
+                Create workspace
+            </Button>
+        </div>
+    );
+}
+
 export default function WorkspacePanel(props: WorkspacePanelProps) {
     const { workspace, drafts, draftId, name, busy, pending, dirty, auditLocked } = props;
-    if (!workspace) return null;
+    if (!workspace) {
+        return (
+            <div className="flex min-w-0 flex-col content-start gap-5">
+                <section className="flex flex-col gap-2">
+                    <h2 className="text-xs font-semibold tracking-wide uppercase text-muted-foreground">Workspaces</h2>
+                    <p className="text-sm text-muted-foreground">Create a workspace to start a review.</p>
+                    <NewWorkspaceForm
+                        name={name}
+                        busy={busy}
+                        pending={pending}
+                        dirty={dirty}
+                        onName={props.onName}
+                        onCreateWorkspace={props.onCreateWorkspace}
+                    />
+                </section>
+            </div>
+        );
+    }
     return (
         <div className="flex min-w-0 flex-col content-start gap-5">
             <section className="flex flex-col gap-2">
@@ -72,20 +117,14 @@ export default function WorkspacePanel(props: WorkspacePanelProps) {
                     Create another workspace
                 </summary>
                 <div className="mt-2 flex flex-col gap-2 rounded-lg bg-card p-3 text-card-foreground">
-                    <Field>
-                        <FieldLabel htmlFor="new-workspace-name">New workspace name</FieldLabel>
-                        <Input
-                            id="new-workspace-name"
-                            value={name}
-                            onChange={(e) => props.onName(e.target.value)}
-                        />
-                    </Field>
-                    <Button
-                        disabled={!name.trim() || dirty || busy || !!pending}
-                        onClick={props.onCreateWorkspace}
-                    >
-                        Create workspace
-                    </Button>
+                    <NewWorkspaceForm
+                        name={name}
+                        busy={busy}
+                        pending={pending}
+                        dirty={dirty}
+                        onName={props.onName}
+                        onCreateWorkspace={props.onCreateWorkspace}
+                    />
                 </div>
             </details>
             <section className="flex flex-col gap-2 border-t border-border pt-3">

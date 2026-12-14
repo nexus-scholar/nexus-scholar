@@ -16,7 +16,7 @@ import ResearchFrame from '../research/ResearchFrame';
 import RestorePanel, { RestoredBanner } from '../research/RestorePanel';
 import SettingsPanel from '../research/SettingsPanel';
 import WorkspacePanel from '../research/WorkspacePanel';
-import { button, Field, fieldTarget, goToSection, panel, primary } from '../research/ui';
+import { button, fieldTarget, goToSection, panel } from '../research/ui';
 import { useResearchSession } from '../research/useResearchSession';
 
 export default function Research() {
@@ -102,6 +102,31 @@ export default function Research() {
             snapshot,
         });
     }
+    // Ctrl/Cmd+S only overrides the browser's save shortcut while the Save
+    // action is actually available; otherwise the browser default stays.
+    const canSave =
+        !!draft &&
+        !receipt &&
+        draft.state === 'draft' &&
+        !draft.review_id &&
+        !session.current &&
+        session.dirty &&
+        !session.auditLocked &&
+        !busy &&
+        !pending;
+    const saveShortcut = useRef(saveDraft);
+    saveShortcut.current = saveDraft;
+    useEffect(() => {
+        if (!canSave) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+            if (e.key.toLowerCase() !== 's') return;
+            e.preventDefault();
+            saveShortcut.current();
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [canSave]);
     function confirmProtocol() {
         if (!draft || !preview) return;
         session.write('confirm', `${draftPath}/confirmations`, 'POST', {
@@ -222,149 +247,110 @@ export default function Research() {
                                         No workspace selected
                                     </h2>
                                     <p className="mt-2 text-zinc-600">
-                                        Select or create a workspace to see its audit history.
+                                        Select or create a workspace to see its audit history. Use the workspace panel
+                                        to create or switch workspaces.
                                     </p>
-                                    {session.workspaces.length === 0 && (
-                                        <div className="mt-3 grid max-w-sm gap-2">
-                                            <Field
-                                                label="New workspace name"
-                                                value={session.name}
-                                                onChange={session.setName}
-                                            />
-                                            <button
-                                                className={primary}
-                                                disabled={!session.name.trim() || busy || !!pending}
-                                                onClick={createWorkspace}
-                                            >
-                                                Create workspace
-                                            </button>
-                                        </div>
-                                    )}
                                 </section>
                             ))}
 
-                        {view === 'draft' && (
-                            <>
-                                {!workspace && (
-                                    <section className={panel}>
-                                        <h2 className="font-serif text-4xl">Create your first workspace</h2>
-                                        <p className="mt-2 text-zinc-600">
-                                            Workspaces keep each review’s drafts, protocol and audit history together.
-                                        </p>
-                                        <div className="mt-3 grid max-w-sm gap-2">
-                                            <Field
-                                                label="Workspace name"
-                                                value={session.name}
-                                                onChange={session.setName}
-                                            />
-                                            <button
-                                                className={`${primary} justify-self-start`}
-                                                disabled={!session.name.trim() || busy || !!pending}
-                                                onClick={createWorkspace}
-                                            >
-                                                Create workspace
-                                            </button>
-                                        </div>
-                                        <RestorePanel flow={session.restore} />
-                                    </section>
-                                )}
-                                {workspace && !draft && (
-                                    <section className={panel}>
-                                        <h2 className="font-serif text-4xl">Build your protocol</h2>
-                                        <p className="mt-2 text-zinc-600">
-                                            Start a Systematic review with a brief, or open a draft from Reviews.
-                                        </p>
-                                        <div className="mt-3 grid max-w-xl gap-2">
-                                            <Field
-                                                label="Your research brief"
-                                                multiline
-                                                value={brief}
-                                                onChange={setBrief}
-                                            />
-                                        </div>
-                                        <button
-                                            className={`${primary} mt-3`}
-                                            disabled={session.auditLocked || busy || !!pending}
-                                            onClick={createDraft}
-                                        >
-                                            New Systematic draft
-                                        </button>
-                                    </section>
-                                )}
-                                {draft && (
-                                    <>
-                                        <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_210px]">
-                                            <DraftOutline openSection={openSection} onOpenSection={openDraftSection} />
-                                            <div className="grid min-w-0 gap-4 xl:col-start-1 xl:row-start-1">
-                                                <DraftHeader
-                                                    draft={draft}
-                                                    snapshot={snapshot}
-                                                    preview={preview}
-                                                    receipt={receipt}
-                                                    dirty={session.dirty}
-                                                    busy={busy}
-                                                    pending={pending}
-                                                    auditLocked={session.auditLocked}
-                                                    current={session.current}
-                                                    reviewTitle={session.reviewTitle}
-                                                    heading={draftHeading}
-                                                    aiOpen={aiOpen}
-                                                    aiButton={aiButton}
-                                                    aiRunStatus={aiRun?.status ?? null}
-                                                    onOpenAI={() => setAiOpen(true)}
-                                                    onSave={saveDraft}
-                                                    onPreview={() => void session.makePreview()}
-                                                    onViewProtocol={() => {
-                                                        pendingFocus.current = 'protocol';
-                                                        setView('protocol');
-                                                    }}
-                                                    onReloadCurrent={session.reloadCurrent}
-                                                    onKeepEdits={session.keepEdits}
-                                                />
-                                                <DraftEditor
-                                                    snapshot={snapshot}
-                                                    disabled={
-                                                        session.auditLocked ||
-                                                        busy ||
-                                                        !!pending ||
-                                                        draft.state !== 'draft' ||
-                                                        !!draft.review_id ||
-                                                        !!receipt
-                                                    }
-                                                    openSection={openSection}
-                                                    onOpenSection={setOpenSection}
-                                                    onChange={session.edit}
-                                                    onRemoveQuestion={session.removeQuestion}
-                                                />
-                                            </div>
-                                        </div>
-                                        <AiDrawer open={aiOpen} onClose={closeAI} trigger={aiButton}>
-                                            <AssistancePanel
-                                                key={draft.id}
-                                                workspace={workspace}
+                        <div className={view === 'draft' ? 'grid min-w-0 gap-4' : 'hidden'}>
+                            {!workspace && (
+                                <section className={panel}>
+                                    <h2 className="font-serif text-4xl">Create your first workspace</h2>
+                                    <p className="mt-2 text-zinc-600">
+                                        Workspaces keep each review’s drafts, protocol and audit history together. Use
+                                        the workspace panel to create one.
+                                    </p>
+                                    <RestorePanel flow={session.restore} />
+                                </section>
+                            )}
+                            {workspace && !draft && (
+                                <section className={panel}>
+                                    <h2 className="font-serif text-4xl">Build your protocol</h2>
+                                    <p className="mt-2 text-zinc-600">
+                                        Start a Systematic review from the workspace panel, or open a draft from
+                                        Reviews.
+                                    </p>
+                                </section>
+                            )}
+                            {draft && (
+                                <>
+                                    <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_210px]">
+                                        <DraftOutline openSection={openSection} onOpenSection={openDraftSection} />
+                                        <div className="grid min-w-0 gap-4 xl:col-start-1 xl:row-start-1">
+                                            <DraftHeader
                                                 draft={draft}
-                                                brief={brief}
-                                                onBrief={setBrief}
+                                                snapshot={snapshot}
+                                                preview={preview}
+                                                receipt={receipt}
                                                 dirty={session.dirty}
+                                                busy={busy}
+                                                pending={pending}
+                                                auditLocked={session.auditLocked}
+                                                current={session.current}
+                                                reviewTitle={session.reviewTitle}
+                                                heading={draftHeading}
+                                                aiOpen={aiOpen}
+                                                aiButton={aiButton}
+                                                aiRunStatus={aiRun?.status ?? null}
+                                                onOpenAI={() => setAiOpen(true)}
+                                                onSave={saveDraft}
+                                                onPreview={() => void session.makePreview()}
+                                                onViewProtocol={() => {
+                                                    pendingFocus.current = 'protocol';
+                                                    setView('protocol');
+                                                }}
+                                                onReloadCurrent={session.reloadCurrent}
+                                                onKeepEdits={session.keepEdits}
+                                            />
+                                            <DraftEditor
+                                                snapshot={snapshot}
                                                 disabled={
                                                     session.auditLocked ||
                                                     busy ||
                                                     !!pending ||
                                                     draft.state !== 'draft' ||
-                                                    !!draft.review_id
+                                                    !!draft.review_id ||
+                                                    !!receipt
                                                 }
-                                                onFreshDraft={session.adoptFreshDraft}
-                                                onRunChange={setAiRun}
+                                                openSection={openSection}
+                                                onOpenSection={setOpenSection}
+                                                onChange={session.edit}
+                                                onRemoveQuestion={session.removeQuestion}
                                             />
-                                        </AiDrawer>
-                                    </>
-                                )}
-                            </>
-                        )}
+                                        </div>
+                                    </div>
+                                    <AiDrawer
+                                        open={aiOpen}
+                                        active={view === 'draft'}
+                                        onClose={closeAI}
+                                        trigger={aiButton}
+                                    >
+                                        <AssistancePanel
+                                            key={draft.id}
+                                            workspace={workspace}
+                                            draft={draft}
+                                            brief={brief}
+                                            onBrief={setBrief}
+                                            dirty={session.dirty}
+                                            disabled={
+                                                session.auditLocked ||
+                                                busy ||
+                                                !!pending ||
+                                                draft.state !== 'draft' ||
+                                                !!draft.review_id
+                                            }
+                                            onFreshDraft={session.adoptFreshDraft}
+                                            onRunChange={setAiRun}
+                                        />
+                                    </AiDrawer>
+                                </>
+                            )}
+                        </div>
 
                         {view === 'settings' && <SettingsPanel />}
 
-                        {view === 'protocol' && (
+                        <div className={view === 'protocol' ? undefined : 'hidden'}>
                             <ProtocolView
                                 flow={{
                                     workspace,
@@ -391,7 +377,7 @@ export default function Research() {
                                     onViewDraft: () => setView('draft'),
                                 }}
                             />
-                        )}
+                        </div>
                         {(view === 'corpus' || view === 'screening' || view === 'discovery') && !reviewId && (
                             <section className={panel}>
                                 <h2 className="font-serif text-4xl">
