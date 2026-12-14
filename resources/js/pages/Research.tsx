@@ -9,6 +9,7 @@ import DraftEditor, { DraftOutline } from '../research/DraftEditor';
 import DraftHeader from '../research/DraftHeader';
 import DiscoveryPanel from '../research/DiscoveryPanel';
 import ProtocolView from '../research/ProtocolView';
+import ReconPanel from '../research/ReconPanel';
 import ResearchFrame from '../research/ResearchFrame';
 import RestorePanel, { RestoredBanner } from '../research/RestorePanel';
 import SettingsPanel from '../research/SettingsPanel';
@@ -380,6 +381,15 @@ export default function Research() {
                                 </button>
                             </section>
                         )}
+                        {view === 'recon' && !draft && (
+                            <section className={panel}>
+                                <h2 className="font-serif text-4xl">Recon</h2>
+                                <p className="mt-2 text-slate-600">Open a draft to freeze a reconnaissance origin.</p>
+                                <button type="button" className={`${button} mt-3`} onClick={() => setView('draft')}>
+                                    Open draft
+                                </button>
+                            </section>
+                        )}
                         {workspace && reviewId && (
                             <DiscoveryPanel
                                 key={`discovery/${workspace}/${reviewId}`}
@@ -390,6 +400,15 @@ export default function Research() {
                                 view={view}
                                 disabled={session.auditLocked || busy}
                                 onView={setView}
+                            />
+                        )}
+                        {workspace && draft && (
+                            <ReconPanel
+                                key={`recon/${workspace}/${draft.id}/${draft.revision}`}
+                                workspace={workspace}
+                                draft={draft}
+                                view={view}
+                                disabled={session.auditLocked || busy}
                             />
                         )}
                         {workspace && reviewId && (

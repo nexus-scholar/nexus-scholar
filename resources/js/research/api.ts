@@ -275,7 +275,7 @@ export type Problem = {
     protocol_fingerprint?: string;
     snapshot_fingerprint?: string;
 };
-export type View = 'draft' | 'protocol' | 'discovery' | 'corpus' | 'screening' | 'audit' | 'settings';
+export type View = 'draft' | 'protocol' | 'discovery' | 'recon' | 'corpus' | 'screening' | 'audit' | 'settings';
 export type KeyStatus = { configured: boolean; source: string };
 export type LLMProviderSettings = { base_url: string; model: string; api_key: KeyStatus };
 export type Settings = {
@@ -522,4 +522,68 @@ export function handOffDiscoveryRun(
         JSON.stringify({ discovery_run_id: run, label }),
         key,
     );
+}
+
+export type ReconScope = {
+    topic: string;
+    year_min?: number;
+    year_max?: number;
+    languages: string[];
+    lineage_id: string;
+};
+export type ReconPoolGate = { n_docs: number; sufficient: boolean; label: string; threshold: number };
+export type ReconPool = {
+    id: string;
+    fingerprint: string;
+    record_count: number;
+    source_discovery_run_id: string;
+    source_data_digest: string;
+    scope: ReconScope;
+    gate: ReconPoolGate;
+};
+export type ReconMicroTerm = { term: string; freq: number; anchor_dois: string[] };
+export type ReconSchool = { label: string; n: number; anchor_dois: string[] };
+export type ReconTopic = { label: string; n: number; score: number | null; anchor_dois: string[] };
+export type ReconPayload = {
+    version: string;
+    lexicon_version: string;
+    lineage_id: string;
+    micro_taxonomy: ReconMicroTerm[];
+    metrics: Record<string, number>;
+    datasets: Record<string, number>;
+    schools: ReconSchool[];
+    topics: ReconTopic[];
+    qei?: number;
+};
+export type ReconSession = {
+    id: string;
+    draft_id: string;
+    draft_revision: number;
+    status: string;
+    pool: ReconPool;
+    payload?: ReconPayload;
+    payload_digest?: string;
+    distiller_version?: string;
+    distilled_at?: string;
+    created_by: string;
+    created_at: string;
+    superseded_at?: string;
+    replayed?: boolean;
+};
+export type ReconSessionInput = { draft_id: string; draft_revision: number; discovery_run_id: string };
+
+export function reconBase(workspace: string): string {
+    return `${base}/${workspace}/recon`;
+}
+
+export function freezeReconSession(workspace: string, input: ReconSessionInput): Promise<ReconSession> {
+    return request<ReconSession>(`${reconBase(workspace)}/sessions`, 'POST', JSON.stringify(input));
+}
+
+export function getReconSession(workspace: string, session: string): Promise<ReconSession> {
+    return request<ReconSession>(`${reconBase(workspace)}/sessions/${session}`);
+}
+
+export function distillReconSession(workspace: string, session: string): Promise<ReconSession> {
+    return request<ReconSession>(`${reconBase(workspace)}/sessions/${session}/distillations`, 'POST', '{}');
 }
