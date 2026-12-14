@@ -29,20 +29,22 @@ else fetch("/research/launch/exchange", {method:"POST", headers:{"X-Nexus-Launch
 		WithHeader("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'")
 }
 
-// Serve opens the research app in the default browser on a random loopback port.
-func Serve(ctx context.Context, actor string, handler func(*Boundary) (http.Handler, error)) error {
-	return serve(ctx, "127.0.0.1:0", actor, handler, true)
+// Serve opens the research app in the default browser on a random loopback
+// port. ready, when non-nil, runs once the listener is bound and before the
+// browser opens, so the caller can record the instance's address.
+func Serve(ctx context.Context, actor string, handler func(*Boundary) (http.Handler, error), ready func(*Boundary)) error {
+	return serve(ctx, "127.0.0.1:0", actor, handler, true, ready)
 }
 
 // ServeLocal runs the research app on a fixed loopback address and prints the
 // one-time launch URL instead of opening a browser.
 func ServeLocal(ctx context.Context, address, actor string, handler func(*Boundary) (http.Handler, error)) error {
-	return serve(ctx, address, actor, handler, false)
+	return serve(ctx, address, actor, handler, false, nil)
 }
 
 // serve binds before issuing a launch secret, preventing another process from
 // taking the selected port between discovery and startup.
-func serve(ctx context.Context, address, actor string, handler func(*Boundary) (http.Handler, error), open bool) error {
+func serve(ctx context.Context, address, actor string, handler func(*Boundary) (http.Handler, error), open bool, ready func(*Boundary)) error {
 	listener, err := net.Listen("tcp4", address)
 	if err != nil {
 		return err
@@ -55,6 +57,9 @@ func serve(ctx context.Context, address, actor string, handler func(*Boundary) (
 	app, err := handler(boundary)
 	if err != nil {
 		return err
+	}
+	if ready != nil {
+		ready(boundary)
 	}
 	token, err := boundary.IssueLaunch()
 	if err != nil {
@@ -74,7 +79,7 @@ func serve(ctx context.Context, address, actor string, handler func(*Boundary) (
 	}()
 	launchURL := boundary.URL() + "/research/launch#" + token
 	if open {
-		if err := openBrowser(launchURL); err != nil {
+		if err := OpenBrowser(launchURL); err != nil {
 			return fmt.Errorf("open browser: %w", err)
 		}
 	} else {
@@ -88,7 +93,8 @@ func serve(ctx context.Context, address, actor string, handler func(*Boundary) (
 	return err
 }
 
-func openBrowser(url string) error {
+// OpenBrowser opens url in the platform's default browser.
+func OpenBrowser(url string) error {
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "windows":

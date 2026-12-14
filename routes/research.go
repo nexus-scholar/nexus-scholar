@@ -16,6 +16,8 @@ import (
 func Research(route *routing.Router, boundary *localauth.Boundary, store researchworkspaces.Store, aiGateway *ai.Gateway) {
 	route.Get("/research/launch", boundary.LaunchPage)
 	route.Post("/research/launch/exchange", boundary.Exchange)
+	route.Get("/research/reopen", boundary.ReopenPage)
+	route.Post("/research/reopen/exchange", boundary.ReopenExchange)
 	route.Get("/research", func(r *web.Request) *web.Response {
 		return boundary.Handle(r, func(*web.Request) *web.Response {
 			return inertia.Render("Research", nil)

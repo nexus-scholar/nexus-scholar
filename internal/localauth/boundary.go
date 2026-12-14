@@ -23,10 +23,10 @@ type actorKey struct{}
 
 // Boundary binds research requests to one local installation and server process.
 type Boundary struct {
-	host, actor, instance string
-	mu                    sync.Mutex
-	launchHash            [32]byte
-	launchExpires         time.Time
+	host, actor, instance, reopen string
+	mu                            sync.Mutex
+	launchHash                    [32]byte
+	launchExpires                 time.Time
 }
 
 // New requires the exact loopback address the launcher uses and an actor ID
@@ -44,7 +44,11 @@ func New(host, actor string) (*Boundary, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Boundary{host: host, actor: actor, instance: instance}, nil
+	reopen, err := secret()
+	if err != nil {
+		return nil, err
+	}
+	return &Boundary{host: host, actor: actor, instance: instance, reopen: reopen}, nil
 }
 
 // URL is the loopback origin bound to this server process.
