@@ -9,6 +9,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"app/internal/ai"
 	"app/internal/citations"
 	"app/internal/discovery"
 	"app/internal/inception"
@@ -94,6 +95,7 @@ var _ Security = (*localauth.Boundary)(nil)
 type Handler struct {
 	Store    Store
 	Security Security
+	AI       *ai.Gateway
 }
 
 // Register attaches the research endpoints to a router with session middleware.

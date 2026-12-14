@@ -291,11 +291,13 @@ export type View =
     | 'settings';
 export type KeyStatus = { configured: boolean; source: string };
 export type LLMProviderSettings = { base_url: string; model: string; api_key: KeyStatus };
+export type AIStatus = { available: boolean; reason: string; provider: string; model: string };
 export type Settings = {
     contact_email: string;
     discovery: { openalex_api_key: KeyStatus; semantic_scholar_api_key: KeyStatus };
     llm: Record<string, LLMProviderSettings>;
     general: { default_seat: string };
+    ai: AIStatus;
 };
 export type LLMProviderPatch = { base_url?: string; model?: string; api_key?: string };
 export type SettingsPatch = {
@@ -305,12 +307,23 @@ export type SettingsPatch = {
     general?: { default_seat?: string };
     clear_keys?: string[];
 };
+export type ProviderTestError = { code: string; message: string };
+export type ProviderTestResult = {
+    available: boolean;
+    provider: string;
+    model: string;
+    latency_ms: number;
+    error: ProviderTestError | null;
+};
 export const settingsPath = '/api/v1/research/settings';
 export function getSettings(): Promise<Settings> {
     return request<Settings>(settingsPath);
 }
 export function updateSettings(patch: SettingsPatch): Promise<Settings> {
     return request<Settings>(settingsPath, 'PUT', JSON.stringify(patch));
+}
+export function testProviderConnection(): Promise<ProviderTestResult> {
+    return request<ProviderTestResult>(`${settingsPath}/provider-tests`, 'POST', '{}');
 }
 
 export const base = '/api/v1/research/workspaces';

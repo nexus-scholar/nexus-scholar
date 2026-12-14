@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"app/bootstrap"
+	"app/internal/ai"
 	"app/internal/localauth"
 	"app/internal/workspace"
 
@@ -40,7 +41,7 @@ func startResearchHTTPInEnv(t *testing.T, store *workspace.Store, actor, env str
 	if err != nil {
 		t.Fatal(err)
 	}
-	opts := bootstrap.ResearchOptions(boundary, store)
+	opts := bootstrap.ResearchOptions(boundary, store, ai.NewGateway(ai.GatewayConfig{Profiles: store}))
 	opts.Env = config.NewEnv(map[string]string{
 		"APP_ENV": env, "DATABASE_URL": "sqlite::memory:",
 		"CACHE_STORE": "memory", "QUEUE_CONNECTION": "sync",

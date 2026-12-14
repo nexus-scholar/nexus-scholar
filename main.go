@@ -11,6 +11,7 @@ import (
 	laravel "go.laravel.com"
 
 	"app/bootstrap"
+	"app/internal/ai"
 	"app/internal/instance"
 	"app/internal/localauth"
 	"app/internal/providers"
@@ -77,6 +78,7 @@ func launch(open bool) error {
 		},
 		ContactEmail: func() string { return store.ContactEmail(ctx) },
 	}))
+	aiGateway := ai.NewGateway(ai.GatewayConfig{Profiles: store})
 	var app *laravel.App
 	defer func() {
 		if app != nil {
@@ -85,7 +87,7 @@ func launch(open bool) error {
 	}()
 	handler := func(boundary *localauth.Boundary) (http.Handler, error) {
 		var err error
-		app, err = laravel.New(bootstrap.ResearchOptions(boundary, store))
+		app, err = laravel.New(bootstrap.ResearchOptions(boundary, store, aiGateway))
 		return app, err
 	}
 	if open {
