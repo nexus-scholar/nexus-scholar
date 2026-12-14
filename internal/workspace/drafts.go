@@ -29,6 +29,7 @@ const (
 	workspaceSchemaHandoff    = 8
 	workspaceSchemaRecon      = 9
 	workspaceSchemaBindings   = 10
+	workspaceSchemaChases     = 11
 )
 
 type StaleDraftError struct {
@@ -81,10 +82,10 @@ func migrateDrafts(ctx context.Context, db *sql.DB) error {
 	if err := db.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&version); err != nil {
 		return err
 	}
-	if version == workspaceSchemaBindings {
+	if version == workspaceSchemaChases {
 		return nil
 	}
-	if version != workspaceSchemaV1 && version != workspaceSchemaDrafts && version != workspaceSchemaProtocols && version != workspaceSchemaAssistance && version != workspaceSchemaCorpus && version != workspaceSchemaScreening && version != workspaceSchemaDiscovery && version != workspaceSchemaHandoff && version != workspaceSchemaRecon && version != workspaceSchemaBindings {
+	if version != workspaceSchemaV1 && version != workspaceSchemaDrafts && version != workspaceSchemaProtocols && version != workspaceSchemaAssistance && version != workspaceSchemaCorpus && version != workspaceSchemaScreening && version != workspaceSchemaDiscovery && version != workspaceSchemaHandoff && version != workspaceSchemaRecon && version != workspaceSchemaBindings && version != workspaceSchemaChases {
 		return ErrUnavailable
 	}
 	tx, err := db.BeginTx(ctx, nil)
@@ -98,7 +99,7 @@ func migrateDrafts(ctx context.Context, db *sql.DB) error {
 	if err = tx.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&version); err != nil {
 		return err
 	}
-	if version == workspaceSchemaBindings {
+	if version == workspaceSchemaChases {
 		return nil
 	}
 	if version == workspaceSchemaV1 {
@@ -111,7 +112,7 @@ PRAGMA user_version=2;`)
 			return err
 		}
 		version = workspaceSchemaDrafts
-	} else if version != workspaceSchemaDrafts && version != workspaceSchemaProtocols && version != workspaceSchemaAssistance && version != workspaceSchemaCorpus && version != workspaceSchemaScreening && version != workspaceSchemaDiscovery && version != workspaceSchemaHandoff && version != workspaceSchemaRecon && version != workspaceSchemaBindings {
+	} else if version != workspaceSchemaDrafts && version != workspaceSchemaProtocols && version != workspaceSchemaAssistance && version != workspaceSchemaCorpus && version != workspaceSchemaScreening && version != workspaceSchemaDiscovery && version != workspaceSchemaHandoff && version != workspaceSchemaRecon && version != workspaceSchemaBindings && version != workspaceSchemaChases {
 		return ErrUnavailable
 	}
 	if version == workspaceSchemaDrafts {
@@ -222,6 +223,23 @@ CREATE TABLE recon_bindings(id TEXT PRIMARY KEY, draft_id TEXT NOT NULL, draft_r
 CREATE INDEX recon_bindings_draft ON recon_bindings(draft_id,draft_revision,created_at);
 CREATE UNIQUE INDEX recon_bindings_current ON recon_bindings(draft_id,draft_revision) WHERE status='current';
 PRAGMA user_version=10;`)
+		if err != nil {
+			return err
+		}
+		version = workspaceSchemaBindings
+	}
+	// v11 stores durable citation chase runs, every leg receipt including
+	// skipped and failed legs, the merged staged graph and its provenance.
+	if version == workspaceSchemaBindings {
+		_, err = tx.ExecContext(ctx, `
+CREATE TABLE chase_runs(id TEXT PRIMARY KEY, actor TEXT NOT NULL, request_key TEXT NOT NULL, request_hash TEXT NOT NULL, purpose TEXT NOT NULL, lineage TEXT NOT NULL, scope_kind TEXT NOT NULL CHECK(scope_kind IN ('draft','review')), scope_id TEXT NOT NULL, scope_digest TEXT NOT NULL, options BLOB NOT NULL, options_digest TEXT NOT NULL, status TEXT NOT NULL, aggregate_status TEXT NOT NULL DEFAULT '', data_digest TEXT NOT NULL DEFAULT '', leg_count INTEGER NOT NULL DEFAULT 0, candidate_count INTEGER NOT NULL DEFAULT 0, edge_count INTEGER NOT NULL DEFAULT 0, excluded_count INTEGER NOT NULL DEFAULT 0, warnings BLOB NOT NULL DEFAULT '[]', error TEXT NOT NULL DEFAULT '', cancelled_at TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, finished_at TEXT NOT NULL DEFAULT '', UNIQUE(actor,request_key));
+CREATE INDEX chase_runs_scope ON chase_runs(scope_kind,scope_id,created_at);
+CREATE TABLE chase_legs(run_id TEXT NOT NULL REFERENCES chase_runs(id), ordinal INTEGER NOT NULL, provider TEXT NOT NULL, direction TEXT NOT NULL, seed BLOB NOT NULL, from_year INTEGER, to_year INTEGER, status TEXT NOT NULL, skip_reason TEXT NOT NULL DEFAULT '', failure_reason TEXT NOT NULL DEFAULT '', error BLOB, cap INTEGER NOT NULL DEFAULT 0, cap_source TEXT NOT NULL DEFAULT '', fetched INTEGER NOT NULL DEFAULT 0, reported_total INTEGER, bounded INTEGER NOT NULL DEFAULT 0, capped INTEGER NOT NULL DEFAULT 0, warnings BLOB NOT NULL DEFAULT '[]', PRIMARY KEY(run_id,ordinal));
+CREATE TABLE citation_edges(id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES chase_runs(id), leg_ordinal INTEGER NOT NULL, ordinal INTEGER NOT NULL, direction TEXT NOT NULL, from_endpoint BLOB NOT NULL, to_endpoint BLOB NOT NULL, from_key TEXT NOT NULL, to_key TEXT NOT NULL, UNIQUE(run_id,direction,from_key,to_key), UNIQUE(run_id,ordinal), FOREIGN KEY(run_id,leg_ordinal) REFERENCES chase_legs(run_id,ordinal));
+CREATE INDEX citation_edges_run ON citation_edges(run_id,ordinal);
+CREATE TABLE chase_candidates(id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES chase_runs(id), ordinal INTEGER NOT NULL, identity_key TEXT NOT NULL, record BLOB NOT NULL, legs BLOB NOT NULL, merged INTEGER NOT NULL DEFAULT 0, UNIQUE(run_id,identity_key), UNIQUE(run_id,ordinal));
+CREATE INDEX chase_candidates_run ON chase_candidates(run_id,ordinal);
+PRAGMA user_version=11;`)
 		if err != nil {
 			return err
 		}

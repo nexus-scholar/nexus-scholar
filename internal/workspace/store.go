@@ -55,6 +55,11 @@ type Store struct {
 	discoveryActive   map[string]bool
 	discoveryCancels  map[string]context.CancelFunc
 	discoveryWG       sync.WaitGroup
+
+	chaseMu      sync.RWMutex
+	chaseActive  map[string]bool
+	chaseCancels map[string]context.CancelFunc
+	chaseWG      sync.WaitGroup
 }
 
 // verificationEntry binds a cached verification to the exact catalog row, file
@@ -110,7 +115,7 @@ func Open(root string) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	s := &Store{root: resolved, db: db, assistanceProvider: assistance.NewFake(), assistanceCancels: map[string]context.CancelFunc{}, discoveryActive: map[string]bool{}, discoveryCancels: map[string]context.CancelFunc{}}
+	s := &Store{root: resolved, db: db, assistanceProvider: assistance.NewFake(), assistanceCancels: map[string]context.CancelFunc{}, discoveryActive: map[string]bool{}, discoveryCancels: map[string]context.CancelFunc{}, chaseActive: map[string]bool{}, chaseCancels: map[string]context.CancelFunc{}}
 	if err = s.reconcileRestores(context.Background()); err != nil {
 		db.Close()
 		return nil, err
@@ -126,6 +131,8 @@ func Open(root string) (*Store, error) {
 func (s *Store) Close() error {
 	s.cancelDiscoveryRuns()
 	s.discoveryWG.Wait()
+	s.cancelChaseRuns()
+	s.chaseWG.Wait()
 	return s.db.Close()
 }
 
@@ -524,7 +531,7 @@ func (s *Store) verifyWorkspace(ctx context.Context, id string, fresh bool) erro
 	}
 	defer tx.Rollback()
 	var version int
-	if err = tx.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&version); err != nil || (version != workspaceSchemaV1 && version != workspaceSchemaDrafts && version != workspaceSchemaProtocols && version != workspaceSchemaAssistance && version != workspaceSchemaCorpus && version != workspaceSchemaScreening && version != workspaceSchemaDiscovery && version != workspaceSchemaHandoff && version != workspaceSchemaRecon && version != workspaceSchemaBindings) {
+	if err = tx.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&version); err != nil || (version != workspaceSchemaV1 && version != workspaceSchemaDrafts && version != workspaceSchemaProtocols && version != workspaceSchemaAssistance && version != workspaceSchemaCorpus && version != workspaceSchemaScreening && version != workspaceSchemaDiscovery && version != workspaceSchemaHandoff && version != workspaceSchemaRecon && version != workspaceSchemaBindings && version != workspaceSchemaChases) {
 		return ErrUnavailable
 	}
 	if err = checkReceipt(ctx, tx, id, name, actor, op); err != nil {

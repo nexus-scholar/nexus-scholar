@@ -9,6 +9,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"app/internal/citations"
 	"app/internal/discovery"
 	"app/internal/inception"
 	"app/internal/localauth"
@@ -64,6 +65,13 @@ type Store interface {
 	GetDiscoveryRun(context.Context, string, string, string) (workspace.DiscoveryRun, error)
 	GetDiscoveryRunSummary(context.Context, string, string, string) (workspace.DiscoveryRun, error)
 	ResolveDiscoveryIdentifier(context.Context, string, string, string, discovery.Identifier) (discovery.Record, error)
+	StartChaseAsync(context.Context, string, string, string, workspace.ChaseOptions) (workspace.ChaseRun, error)
+	CancelChase(context.Context, string, string, string) (workspace.ChaseRun, error)
+	ListChases(context.Context, string, string, string) ([]workspace.ChaseRun, error)
+	GetChaseRun(context.Context, string, string, string) (workspace.ChaseRun, error)
+	GetChaseRunSummary(context.Context, string, string, string) (workspace.ChaseRun, error)
+	ListChaseCandidates(context.Context, string, string, string, int, int) ([]citations.Candidate, int, error)
+	ListChaseEdges(context.Context, string, string, string, int, int) ([]citations.Edge, int, error)
 	FreezeReconSession(context.Context, string, string, string, int, string) (workspace.ReconSession, error)
 	GetReconSession(context.Context, string, string, string) (workspace.ReconSession, error)
 	DistillReconSession(context.Context, string, string, string) (workspace.ReconSession, error)
@@ -102,6 +110,7 @@ func (h Handler) Register(r *routing.Router) {
 	h.registerCorpus(r)
 	h.registerScreening(r)
 	h.registerDiscovery(r)
+	h.registerChases(r)
 	h.registerRecon(r)
 	h.registerSettings(r)
 }

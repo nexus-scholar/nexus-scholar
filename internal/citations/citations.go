@@ -88,6 +88,11 @@ type Candidate struct {
 	Merged int              `json:"merged,omitempty"`
 }
 
+// Identity is the stable merge identity of the candidate's record: the key the
+// merger deduplicates on and the key persisted candidates are unique by inside
+// one run.
+func (c Candidate) Identity() string { return candidateKey(c.Record) }
+
 // Edge is one normalized citation edge and the leg that produced it.
 type Edge struct {
 	discovery.CitationEdge

@@ -103,25 +103,34 @@ func (h Handler) cancelDiscoveryRun(r *web.Request) *web.Response {
 	return response(run)
 }
 
-func (h Handler) indexDiscoveryRunRecords(r *web.Request) *web.Response {
-	actor := localauth.Actor(r)
-	if actor == "" {
-		return problem(http.StatusUnauthorized, "SESSION_REQUIRED", "", "A local session is required.")
-	}
-	offset, limit := 0, 100
+// pagingQuery parses the shared offset/limit query used by paged resources.
+func pagingQuery(r *web.Request) (offset, limit int, failure *web.Response) {
+	offset, limit = 0, 100
 	if raw := r.URL.Query().Get("offset"); raw != "" {
 		parsed, err := strconv.Atoi(raw)
 		if err != nil || parsed < 0 {
-			return problem(http.StatusUnprocessableEntity, "INVALID_PAGING", "offset", "Provide an offset of zero or more.")
+			return 0, 0, problem(http.StatusUnprocessableEntity, "INVALID_PAGING", "offset", "Provide an offset of zero or more.")
 		}
 		offset = parsed
 	}
 	if raw := r.URL.Query().Get("limit"); raw != "" {
 		parsed, err := strconv.Atoi(raw)
 		if err != nil || parsed < 1 || parsed > 500 {
-			return problem(http.StatusUnprocessableEntity, "INVALID_PAGING", "limit", "Provide a limit between 1 and 500.")
+			return 0, 0, problem(http.StatusUnprocessableEntity, "INVALID_PAGING", "limit", "Provide a limit between 1 and 500.")
 		}
 		limit = parsed
+	}
+	return offset, limit, nil
+}
+
+func (h Handler) indexDiscoveryRunRecords(r *web.Request) *web.Response {
+	actor := localauth.Actor(r)
+	if actor == "" {
+		return problem(http.StatusUnauthorized, "SESSION_REQUIRED", "", "A local session is required.")
+	}
+	offset, limit, failure := pagingQuery(r)
+	if failure != nil {
+		return failure
 	}
 	records, total, err := h.Store.ListDiscoveryRunRecords(r, actor, r.PathValue("workspace"), r.PathValue("run"), offset, limit)
 	if err != nil {

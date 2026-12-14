@@ -473,7 +473,7 @@ func TestResearchCorpusHTTPJourney(t *testing.T) {
 	}
 }
 
-const workspaceSchemaLatestForTest = 10
+const workspaceSchemaLatestForTest = 11
 
 func headersFor(h *researchHTTP, t *testing.T) map[string]string {
 	t.Helper()

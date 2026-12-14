@@ -77,7 +77,7 @@ func verifyAuditSnapshot(ctx context.Context, tx *sql.Tx, workspaceID string, fu
 		if err := tx.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&version); err != nil {
 			return result, err
 		}
-		if version < workspaceSchemaV1 || version > workspaceSchemaBindings {
+		if version < workspaceSchemaV1 || version > workspaceSchemaChases {
 			return result, auditFailure("unsupported_schema", 0, "")
 		}
 		for _, table := range []string{"previews", "reviews", "protocol_versions", "confirmation_requests"} {
@@ -143,6 +143,15 @@ func verifyAuditSnapshot(ctx context.Context, tx *sql.Tx, workspaceID string, fu
 				return result, auditFailure("schema_mismatch", 0, "")
 			}
 		}
+		for _, table := range []string{"chase_runs", "chase_legs", "citation_edges", "chase_candidates"} {
+			var count int
+			if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM sqlite_schema WHERE type='table' AND name=?`, table).Scan(&count); err != nil {
+				return result, err
+			}
+			if (version >= workspaceSchemaChases && count != 1) || (version < workspaceSchemaChases && count != 0) {
+				return result, auditFailure("schema_mismatch", 0, "")
+			}
+		}
 		if version == workspaceSchemaV1 {
 			for _, table := range []string{"drafts", "draft_revisions", "draft_requests"} {
 				var count int
@@ -175,6 +184,9 @@ func verifyAuditSnapshot(ctx context.Context, tx *sql.Tx, workspaceID string, fu
 		}
 		if version >= workspaceSchemaBindings {
 			required = append(required, "recon_bindings")
+		}
+		if version >= workspaceSchemaChases {
+			required = append(required, "chase_runs", "chase_legs", "citation_edges", "chase_candidates")
 		}
 		for _, table := range required {
 			var count int
