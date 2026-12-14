@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -179,6 +180,58 @@ func TestReconOneCurrentSessionPerDraftRevision(t *testing.T) {
 	}
 	if next.DraftRevision != edited.Revision || next.ID == first.ID {
 		t.Fatalf("new revision origin: %+v", next)
+	}
+}
+
+func TestReconSessionExposesDeterministicBindableDirections(t *testing.T) {
+	ctx, s, actor, w, d := acceptanceProtocolFixture(t)
+	session := reconFreeze(t, ctx, s, actor, w, d, "recon-directions", reconRichRecords(12)...)
+	if len(session.Directions) != 0 {
+		t.Fatalf("a fresh session exposed directions: %+v", session.Directions)
+	}
+
+	distilled, err := s.DistillReconSession(ctx, actor, w.ID, session.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(distilled.Directions) == 0 {
+		t.Fatal("the distilled session exposed no directions")
+	}
+	read, err := s.GetReconSession(ctx, actor, w.ID, session.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(read.Directions, distilled.Directions) {
+		t.Fatalf("read-back directions differ: %+v want %+v", read.Directions, distilled.Directions)
+	}
+	again, err := s.GetReconSession(ctx, actor, w.ID, session.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(again.Directions, read.Directions) {
+		t.Fatalf("directions are not deterministic: %+v then %+v", read.Directions, again.Directions)
+	}
+
+	derived := recon.GroundedDirections(read.Payload.MicroTaxonomy)
+	if len(derived) != len(read.Directions) {
+		t.Fatalf("exposed %d directions, the payload derives %d", len(read.Directions), len(derived))
+	}
+	for i, direction := range derived {
+		exposed := read.Directions[i]
+		if exposed.Label != direction.Label || exposed.Concept != direction.Concept ||
+			exposed.ObservedIn != len(direction.AnchorDOIs) || !equalStrings(exposed.AnchorDOIs, direction.AnchorDOIs) ||
+			exposed.Detail != direction.Detail || exposed.Source != reconChoicePool || !exposed.Grounded {
+			t.Fatalf("direction %d: exposed %+v, derived %+v", i, exposed, direction)
+		}
+	}
+
+	chosen := read.Directions[0]
+	binding, err := s.BindReconDirection(ctx, actor, w.ID, session.ID, BindReconInput{Direction: chosen.Label})
+	if err != nil {
+		t.Fatalf("bind refused an exposed direction %q: %v", chosen.Label, err)
+	}
+	if !reflect.DeepEqual(binding.Direction, chosen) {
+		t.Fatalf("bound direction %+v differs from the exposed one %+v", binding.Direction, chosen)
 	}
 }
 

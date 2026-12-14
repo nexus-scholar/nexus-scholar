@@ -250,7 +250,7 @@ func (s *Store) BindReconDirection(ctx context.Context, actor, workspaceID, sess
 		binding.Anchors = append([]string{}, evidence.AnchorDOIs...)
 	default:
 		binding.Choice = reconChoicePool
-		directions := recon.GroundedDirections(payload.MicroTaxonomy)
+		directions := reconPoolDirections(payload)
 		chosen, ok := findDirection(directions, input.Direction)
 		if !ok {
 			labels := make([]string, 0, len(directions))
@@ -262,10 +262,7 @@ func (s *Store) BindReconDirection(ctx context.Context, actor, workspaceID, sess
 		if len(chosen.AnchorDOIs) < recon.MinDirectionAnchors {
 			return ReconBinding{}, reconInvalid("direction", "the chosen direction needs at least two anchored papers")
 		}
-		binding.Direction = ReconBindingDirection{
-			Label: chosen.Label, Concept: chosen.Concept, AnchorDOIs: append([]string{}, chosen.AnchorDOIs...),
-			ObservedIn: len(chosen.AnchorDOIs), Detail: chosen.Detail, Source: reconChoicePool, Grounded: true,
-		}
+		binding.Direction = reconDirectionView(chosen)
 		binding.Anchors = append([]string{}, chosen.AnchorDOIs...)
 	}
 	derived, anchored, evidence, stale := reconBindingDerivation(pool, payload, binding)
@@ -527,6 +524,23 @@ func reconBindingPayload(session ReconSession, pool recon.Pool) (recon.Payload, 
 	return recon.Distill(pool, recon.DistillOptions{})
 }
 
+// reconPoolDirections is the one derivation bind validates against and the
+// session detail response exposes, so a proposed label is always bindable.
+func reconPoolDirections(payload recon.Payload) []recon.Direction {
+	return recon.GroundedDirections(payload.MicroTaxonomy)
+}
+
+// reconDirectionView projects one derived pool direction into the shape
+// recorded in recon_bindings.direction.
+func reconDirectionView(direction recon.Direction) ReconBindingDirection {
+	return ReconBindingDirection{
+		Label: direction.Label, Concept: direction.Concept,
+		AnchorDOIs: append([]string{}, direction.AnchorDOIs...),
+		ObservedIn: len(direction.AnchorDOIs), Detail: direction.Detail,
+		Source: reconChoicePool, Grounded: true,
+	}
+}
+
 // reconBindingDerivation recomputes one binding's anchors, anchored terms and
 // term evidence from the frozen pool. Bind uses it to record server-derived
 // values; the stale check uses it to detect a forged or outdated row.
@@ -553,15 +567,12 @@ func reconBindingDerivation(pool recon.Pool, payload recon.Payload, binding Reco
 			Source: reconChoiceResearcher, Grounded: evidence.ObservedIn >= recon.MinDirectionAnchors,
 		}
 	case reconChoicePool:
-		chosen, ok := findDirection(recon.GroundedDirections(payload.MicroTaxonomy), binding.Direction.Label)
+		chosen, ok := findDirection(reconPoolDirections(payload), binding.Direction.Label)
 		if !ok || len(chosen.AnchorDOIs) < recon.MinDirectionAnchors {
 			return direction, nil, nil, forged
 		}
 		anchors = append(anchors, chosen.AnchorDOIs...)
-		direction = ReconBindingDirection{
-			Label: chosen.Label, Concept: chosen.Concept, AnchorDOIs: append([]string{}, chosen.AnchorDOIs...),
-			ObservedIn: len(chosen.AnchorDOIs), Detail: chosen.Detail, Source: reconChoicePool, Grounded: true,
-		}
+		direction = reconDirectionView(chosen)
 	default:
 		return direction, nil, nil, forged
 	}

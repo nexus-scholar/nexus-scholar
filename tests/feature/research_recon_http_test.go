@@ -5,10 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"reflect"
 	"testing"
 
 	"app/internal/discovery"
-	"app/internal/recon"
 	"app/internal/workspace"
 )
 
@@ -245,9 +245,16 @@ func TestResearchReconBindingHTTP(t *testing.T) {
 	if err := json.Unmarshal(body, &distilled); err != nil || distilled.Payload == nil {
 		t.Fatalf("distilled: %s %v", body, err)
 	}
-	directions := recon.GroundedDirections(distilled.Payload.MicroTaxonomy)
-	if len(directions) == 0 {
-		t.Fatal("the pool derived no directions")
+	if len(distilled.Directions) == 0 {
+		t.Fatal("the distilled session exposed no directions")
+	}
+	status, body = get(base + "/sessions/" + session.ID)
+	var readSession workspace.ReconSession
+	if err := json.Unmarshal(body, &readSession); err != nil || status != http.StatusOK {
+		t.Fatalf("directions read-back: %d %s %v", status, body, err)
+	}
+	if !reflect.DeepEqual(readSession.Directions, distilled.Directions) {
+		t.Fatalf("directions are not deterministic: %+v then %+v", distilled.Directions, readSession.Directions)
 	}
 	bindings := base + "/sessions/" + session.ID + "/bindings"
 
@@ -260,7 +267,7 @@ func TestResearchReconBindingHTTP(t *testing.T) {
 	if status, body = post(bindings, map[string]any{"direction": "not a derived direction"}); status != http.StatusUnprocessableEntity || problemCode(body) != "DIRECTION_UNKNOWN" {
 		t.Fatalf("unknown direction: %d %s", status, body)
 	}
-	status, body = post(bindings, map[string]any{"direction": directions[0].Label, "base_updated_at": draft.Digest})
+	status, body = post(bindings, map[string]any{"direction": distilled.Directions[0].Label, "base_updated_at": draft.Digest})
 	if status != http.StatusCreated {
 		t.Fatalf("bind: %d %s", status, body)
 	}
@@ -271,6 +278,9 @@ func TestResearchReconBindingHTTP(t *testing.T) {
 	if binding.ID == "" || binding.Choice != "pool" || !binding.Direction.Grounded || len(binding.Anchors) < 2 ||
 		binding.PoolFingerprint != session.Pool.Fingerprint || binding.Status != "current" {
 		t.Fatalf("unexpected binding: %+v", binding)
+	}
+	if !reflect.DeepEqual(binding.Direction, distilled.Directions[0]) {
+		t.Fatalf("the bound direction %+v differs from the exposed one %+v", binding.Direction, distilled.Directions[0])
 	}
 	if status, body = get(bindings); status != http.StatusOK {
 		t.Fatalf("read binding: %d %s", status, body)

@@ -64,10 +64,13 @@ type ReconSession struct {
 	PayloadDigest    string           `json:"payload_digest,omitempty"`
 	DistillerVersion string           `json:"distiller_version,omitempty"`
 	DistilledAt      string           `json:"distilled_at,omitempty"`
-	CreatedBy        string           `json:"created_by"`
-	CreatedAt        string           `json:"created_at"`
-	SupersededAt     string           `json:"superseded_at,omitempty"`
-	Replayed         bool             `json:"replayed,omitempty"`
+	// Directions is what bind would accept for this session's payload, in
+	// bind's order. It is always present and stays empty until distillation.
+	Directions   []ReconBindingDirection `json:"directions"`
+	CreatedBy    string                  `json:"created_by"`
+	CreatedAt    string                  `json:"created_at"`
+	SupersededAt string                  `json:"superseded_at,omitempty"`
+	Replayed     bool                    `json:"replayed,omitempty"`
 }
 
 // FreezeReconSession copies one completed discovery run into a frozen pool and
@@ -203,8 +206,9 @@ func (s *Store) FreezeReconSession(ctx context.Context, actor, workspaceID, draf
 	}
 	return ReconSession{
 		ID: sessionID, DraftID: draftID, DraftRevision: draftRevision, Status: reconSessionCurrent,
-		Pool:      reconPoolSummary(poolID, fingerprint, discoveryRunID, runDataDigest, pool),
-		CreatedBy: actor, CreatedAt: createdAt,
+		Pool:       reconPoolSummary(poolID, fingerprint, discoveryRunID, runDataDigest, pool),
+		Directions: reconSessionDirections(nil),
+		CreatedBy:  actor, CreatedAt: createdAt,
 	}, nil
 }
 
@@ -296,6 +300,7 @@ func (s *Store) DistillReconSession(ctx context.Context, actor, workspaceID, ses
 	session.PayloadDigest = payloadDigest
 	session.DistillerVersion = payload.Version
 	session.DistilledAt = distilledAt
+	session.Directions = reconSessionDirections(session.Payload)
 	return session, nil
 }
 
@@ -393,7 +398,23 @@ func readReconSession(ctx context.Context, tx *sql.Tx, sessionID string) (ReconS
 	} else if payloadDigest != "" || distillerVersion != "" || distilledAt != "" {
 		return ReconSession{}, recon.Pool{}, ErrUnavailable
 	}
+	session.Directions = reconSessionDirections(session.Payload)
 	return session, pool, nil
+}
+
+// reconSessionDirections exposes the directions bind would accept for the
+// session's distilled payload, in the same order and shape a binding records
+// them. It is empty until the session is distilled.
+func reconSessionDirections(payload *recon.Payload) []ReconBindingDirection {
+	if payload == nil {
+		return []ReconBindingDirection{}
+	}
+	derived := reconPoolDirections(*payload)
+	directions := make([]ReconBindingDirection, 0, len(derived))
+	for _, direction := range derived {
+		directions = append(directions, reconDirectionView(direction))
+	}
+	return directions
 }
 
 func sameOptionalInt(a, b *int) bool {
