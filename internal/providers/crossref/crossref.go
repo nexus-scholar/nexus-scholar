@@ -120,7 +120,7 @@ func (p *Provider) Fetch(ctx context.Context, translated discovery.TranslatedQue
 	} else {
 		values.Set("cursor", cursor.Token)
 	}
-	body, err := httpx.Get(ctx, p.config.HTTPClient, Key, p.config.BaseURL+"/works?"+values.Encode())
+	body, err := httpx.Get(ctx, p.config.HTTPClient, Key, p.config.BaseURL+"/works?"+values.Encode(), nil)
 	if err != nil {
 		return discovery.Batch{}, err
 	}
@@ -153,7 +153,7 @@ func (p *Provider) Resolve(ctx context.Context, id discovery.Identifier) (discov
 	if encoded := values.Encode(); encoded != "" {
 		rawURL += "?" + encoded
 	}
-	body, err := httpx.Get(ctx, p.config.HTTPClient, Key, rawURL)
+	body, err := httpx.Get(ctx, p.config.HTTPClient, Key, rawURL, nil)
 	if err != nil {
 		return discovery.Record{}, err
 	}

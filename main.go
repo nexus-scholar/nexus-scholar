@@ -71,6 +71,10 @@ func launch(open bool) error {
 			key, _ := store.ResolveAPIKey(ctx, "openalex")
 			return key
 		},
+		SemanticScholarAPIKey: func() string {
+			key, _ := store.ResolveAPIKey(ctx, "semantic_scholar")
+			return key
+		},
 		ContactEmail: func() string { return store.ContactEmail(ctx) },
 	}))
 	var app *laravel.App

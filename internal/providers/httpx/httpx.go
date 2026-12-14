@@ -14,13 +14,20 @@ import (
 
 const maxBodyBytes = 8 << 20
 
-func Get(ctx context.Context, client *http.Client, provider, rawURL string) ([]byte, error) {
+// Get performs a bounded JSON GET. Extra headers carry provider credentials
+// that must not appear in the URL; they are applied after the defaults.
+func Get(ctx context.Context, client *http.Client, provider, rawURL string, headers http.Header) ([]byte, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
 	if err != nil {
 		return nil, &discovery.ProviderError{Provider: provider, Code: discovery.CodeBadRequest, Message: "could not build the provider request"}
 	}
 	request.Header.Set("Accept", "application/json")
 	request.Header.Set("User-Agent", "NexusScholar/1")
+	for name, values := range headers {
+		for _, value := range values {
+			request.Header.Set(name, value)
+		}
+	}
 	response, err := client.Do(request)
 	if err != nil {
 		if ctx.Err() != nil {
