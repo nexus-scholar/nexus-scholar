@@ -1,0 +1,41 @@
+package recon
+
+// stopwords is the oracle's fixed list: words dropped from micro-taxonomy
+// candidates and from query-echo tokens. It is part of the distillation
+// contract, so it is versioned with the distiller rather than configurable.
+var stopwords = map[string]struct{}{
+	"a": {}, "about": {}, "above": {}, "after": {}, "again": {}, "against": {},
+	"al": {}, "all": {}, "also": {}, "although": {}, "am": {}, "an": {},
+	"and": {}, "another": {}, "any": {}, "approach": {}, "approaches": {},
+	"are": {}, "as": {}, "at": {}, "based": {}, "be": {}, "because": {},
+	"been": {}, "before": {}, "being": {}, "below": {}, "between": {},
+	"both": {}, "but": {}, "by": {}, "can": {}, "could": {}, "dataset": {},
+	"datasets": {}, "did": {}, "do": {}, "does": {}, "doing": {}, "down": {},
+	"due": {}, "during": {}, "each": {}, "et": {}, "few": {}, "for": {},
+	"from": {}, "further": {}, "had": {}, "has": {}, "have": {}, "having": {},
+	"he": {}, "her": {}, "here": {}, "hers": {}, "herself": {}, "him": {},
+	"himself": {}, "his": {}, "how": {}, "however": {}, "i": {}, "if": {},
+	"in": {}, "including": {}, "into": {}, "is": {}, "it": {}, "its": {},
+	"itself": {}, "just": {}, "may": {}, "me": {}, "method": {},
+	"methods": {}, "might": {}, "more": {}, "moreover": {}, "most": {},
+	"much": {}, "must": {}, "my": {}, "myself": {}, "new": {}, "no": {},
+	"nor": {}, "not": {}, "now": {}, "of": {}, "off": {}, "on": {},
+	"once": {}, "one": {}, "only": {}, "or": {}, "other": {}, "our": {},
+	"ours": {}, "ourselves": {}, "out": {}, "over": {}, "overall": {},
+	"own": {}, "paper": {}, "papers": {}, "per": {}, "present": {},
+	"presented": {}, "presenting": {}, "presents": {}, "propose": {},
+	"proposed": {}, "proposes": {}, "provide": {}, "provided": {},
+	"provides": {}, "recent": {}, "recently": {}, "research": {},
+	"results": {}, "same": {}, "several": {}, "she": {}, "should": {},
+	"show": {}, "showed": {}, "shows": {}, "significant": {},
+	"significantly": {}, "so": {}, "some": {}, "study": {}, "studies": {},
+	"such": {}, "than": {}, "that": {}, "the": {}, "their": {},
+	"theirs": {}, "them": {}, "themselves": {}, "then": {}, "there": {},
+	"these": {}, "they": {}, "this": {}, "those": {}, "through": {},
+	"thus": {}, "to": {}, "too": {}, "under": {}, "until": {}, "up": {},
+	"use": {}, "used": {}, "using": {}, "various": {}, "very": {}, "via": {},
+	"was": {}, "we": {}, "were": {}, "what": {}, "when": {}, "where": {},
+	"whereas": {}, "which": {}, "while": {}, "who": {}, "whom": {}, "why": {},
+	"will": {}, "with": {}, "within": {}, "without": {}, "would": {},
+	"you": {}, "your": {}, "yours": {}, "yourself": {}, "yourselves": {},
+}

@@ -1,0 +1,1439 @@
+{
+  "docs": [
+    {
+      "abstract": "We train a CNN on UAV imagery and report mAP@0.5 and FPS on PlantVillage.",
+      "doi": "10.1000/grape-a",
+      "provider": "openalex",
+      "title": "Deep Learning for Grape Disease Detection in Vineyards",
+      "topics": [
+        {
+          "display_name": "Computer vision",
+          "score": 0.8
+        },
+        {
+          "display_name": "Computer vision",
+          "score": 0.6
+        },
+        {
+          "display_name": "Edge AI",
+          "score": 0.9
+        }
+      ],
+      "year": 2023
+    },
+    {
+      "abstract": "Drones capture hyperspectral data; we compare precision and recall against ERA5 climate reanalysis.",
+      "doi": "10.1000/grape-b",
+      "provider": "openalex",
+      "title": "UAV Multispectral Imaging for Vineyard Monitoring",
+      "topics": [
+        {
+          "display_name": "Remote sensing",
+          "score": 0.7
+        }
+      ],
+      "year": 2022
+    },
+    {
+      "abstract": "A vision transformer reaches high accuracy on PlantVillage and CIFAR-10.",
+      "doi": "10.1000/grape-c",
+      "provider": "crossref",
+      "title": "Transformer Models for Plant Disease Classification",
+      "topics": [
+        {
+          "display_name": "Computer vision",
+          "score": 0.5
+        }
+      ],
+      "year": 2024
+    },
+    {
+      "abstract": "We evaluate pass@1 on HumanEval and report BLEU.",
+      "doi": "10.1000/code-a",
+      "provider": "arxiv",
+      "title": "Large Language Models for Code Repair",
+      "topics": [
+        {
+          "display_name": "Natural language processing",
+          "score": 0.9
+        }
+      ],
+      "year": 2024
+    },
+    {
+      "abstract": "We model default outcomes and report AUC, MCC and a 95% confidence interval on MIMIC cohorts.",
+      "doi": "10.1000/fin-a",
+      "provider": "crossref",
+      "title": "Credit Risk Assessment with Machine Learning",
+      "topics": [
+        {
+          "display_name": "Finance",
+          "score": 0.6
+        }
+      ],
+      "year": 2021
+    },
+    {
+      "abstract": "We analyze ERA5 reanalysis and CMIP6 simulations; hydrology models show drought risk.",
+      "doi": "10.1000/climate-a",
+      "provider": "openalex",
+      "title": "Drought and Precipitation Extremes under Climate Change",
+      "topics": [
+        {
+          "display_name": "Climate science",
+          "score": 0.8
+        },
+        {
+          "display_name": "Hydrology",
+          "score": 0.4
+        }
+      ],
+      "year": 2020
+    },
+    {
+      "abstract": "A randomized controlled trial uses MRI and TCGA expression data; we report odds ratio and p-value.",
+      "doi": "10.1000/onc-a",
+      "provider": "semanticscholar",
+      "title": "Clinical Trial of Immunotherapy in Oncology",
+      "topics": [
+        {
+          "display_name": "Oncology",
+          "score": 0.7
+        }
+      ],
+      "year": 2022
+    },
+    {
+      "abstract": "We teleport quantum states through entangled photon pairs.",
+      "doi": null,
+      "provider": "openalex",
+      "title": "Quantum Entanglement Teleportation",
+      "topics": [
+        {
+          "display_name": "Quantum physics",
+          "score": 1.0
+        }
+      ],
+      "year": 2023
+    },
+    {
+      "abstract": "",
+      "doi": "10.1000/no-text",
+      "provider": "openalex",
+      "title": "",
+      "year": 2020
+    }
+  ],
+  "expected": {
+    "datasets": {
+      "CIFAR": 1,
+      "CMIP": 1,
+      "ERA5": 2,
+      "HumanEval": 1,
+      "MIMIC": 1,
+      "PlantVillage": 2,
+      "TCGA": 1
+    },
+    "metrics": {
+      "AUC": 1,
+      "BLEU": 1,
+      "FPS": 1,
+      "MCC": 1,
+      "accuracy": 1,
+      "confidence interval": 1,
+      "mAP": 1,
+      "odds ratio": 1,
+      "p-value": 1,
+      "pass@": 1,
+      "precision": 1,
+      "recall": 1
+    },
+    "micro_taxonomy": [
+      {
+        "anchor_dois": [
+          "10.1000/code-a",
+          "10.1000/fin-a",
+          "10.1000/grape-a",
+          "10.1000/onc-a"
+        ],
+        "freq": 4,
+        "term": "report"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a",
+          "10.1000/code-a",
+          "10.1000/grape-c"
+        ],
+        "freq": 3,
+        "term": "models"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a",
+          "10.1000/grape-b"
+        ],
+        "freq": 2,
+        "term": "climate"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b",
+          "10.1000/onc-a"
+        ],
+        "freq": 2,
+        "term": "data"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-a",
+          "10.1000/grape-c"
+        ],
+        "freq": 2,
+        "term": "disease"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a",
+          "10.1000/grape-b"
+        ],
+        "freq": 2,
+        "term": "era5"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a",
+          "10.1000/grape-a"
+        ],
+        "freq": 2,
+        "term": "learning"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-a",
+          "10.1000/grape-c"
+        ],
+        "freq": 2,
+        "term": "plantvillage"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a",
+          "10.1000/grape-b"
+        ],
+        "freq": 2,
+        "term": "reanalysis"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a",
+          "10.1000/fin-a"
+        ],
+        "freq": 2,
+        "term": "risk"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-a",
+          "10.1000/grape-b"
+        ],
+        "freq": 2,
+        "term": "uav"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "freq": 1,
+        "term": "95 confidence"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "freq": 1,
+        "term": "95 confidence interval"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-c"
+        ],
+        "freq": 1,
+        "term": "accuracy"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a"
+        ],
+        "freq": 1,
+        "term": "analyze"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a"
+        ],
+        "freq": 1,
+        "term": "analyze era5"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a"
+        ],
+        "freq": 1,
+        "term": "analyze era5 reanalysis"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "freq": 1,
+        "term": "assessment"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "freq": 1,
+        "term": "auc"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "freq": 1,
+        "term": "auc mcc"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/code-a"
+        ],
+        "freq": 1,
+        "term": "bleu"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "freq": 1,
+        "term": "capture"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "freq": 1,
+        "term": "capture hyperspectral"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "freq": 1,
+        "term": "capture hyperspectral data"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a"
+        ],
+        "freq": 1,
+        "term": "change"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-c"
+        ],
+        "freq": 1,
+        "term": "cifar-10"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-c"
+        ],
+        "freq": 1,
+        "term": "classification"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a"
+        ],
+        "freq": 1,
+        "term": "climate change"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "freq": 1,
+        "term": "climate reanalysis"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "clinical"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "clinical trial"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a"
+        ],
+        "freq": 1,
+        "term": "cmip6"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a"
+        ],
+        "freq": 1,
+        "term": "cmip6 simulations"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a"
+        ],
+        "freq": 1,
+        "term": "cmip6 simulations hydrology"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-a"
+        ],
+        "freq": 1,
+        "term": "cnn"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/code-a"
+        ],
+        "freq": 1,
+        "term": "code"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/code-a"
+        ],
+        "freq": 1,
+        "term": "code repair"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "freq": 1,
+        "term": "cohorts"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "freq": 1,
+        "term": "compare"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "freq": 1,
+        "term": "compare precision"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "freq": 1,
+        "term": "confidence"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "freq": 1,
+        "term": "confidence interval"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "controlled"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "controlled trial"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "controlled trial uses"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "freq": 1,
+        "term": "credit"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "freq": 1,
+        "term": "credit risk"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "freq": 1,
+        "term": "credit risk assessment"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-a"
+        ],
+        "freq": 1,
+        "term": "deep"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-a"
+        ],
+        "freq": 1,
+        "term": "deep learning"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "freq": 1,
+        "term": "default"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "freq": 1,
+        "term": "default outcomes"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-a"
+        ],
+        "freq": 1,
+        "term": "detection"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-c"
+        ],
+        "freq": 1,
+        "term": "disease classification"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-a"
+        ],
+        "freq": 1,
+        "term": "disease detection"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "freq": 1,
+        "term": "drones"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "freq": 1,
+        "term": "drones capture"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "freq": 1,
+        "term": "drones capture hyperspectral"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a"
+        ],
+        "freq": 1,
+        "term": "drought"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a"
+        ],
+        "freq": 1,
+        "term": "drought risk"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "freq": 1,
+        "term": "era5 climate"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "freq": 1,
+        "term": "era5 climate reanalysis"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a"
+        ],
+        "freq": 1,
+        "term": "era5 reanalysis"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/code-a"
+        ],
+        "freq": 1,
+        "term": "evaluate"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/code-a"
+        ],
+        "freq": 1,
+        "term": "evaluate pass"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "expression"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "expression data"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a"
+        ],
+        "freq": 1,
+        "term": "extremes"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-a"
+        ],
+        "freq": 1,
+        "term": "fps"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-a"
+        ],
+        "freq": 1,
+        "term": "grape"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-a"
+        ],
+        "freq": 1,
+        "term": "grape disease"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-a"
+        ],
+        "freq": 1,
+        "term": "grape disease detection"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-c"
+        ],
+        "freq": 1,
+        "term": "high"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-c"
+        ],
+        "freq": 1,
+        "term": "high accuracy"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/code-a"
+        ],
+        "freq": 1,
+        "term": "humaneval"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a"
+        ],
+        "freq": 1,
+        "term": "hydrology"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a"
+        ],
+        "freq": 1,
+        "term": "hydrology models"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "freq": 1,
+        "term": "hyperspectral"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "freq": 1,
+        "term": "hyperspectral data"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-a"
+        ],
+        "freq": 1,
+        "term": "imagery"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "freq": 1,
+        "term": "imaging"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "immunotherapy"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "freq": 1,
+        "term": "interval"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/code-a"
+        ],
+        "freq": 1,
+        "term": "language"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/code-a"
+        ],
+        "freq": 1,
+        "term": "language models"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/code-a"
+        ],
+        "freq": 1,
+        "term": "large"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/code-a"
+        ],
+        "freq": 1,
+        "term": "large language"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/code-a"
+        ],
+        "freq": 1,
+        "term": "large language models"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "freq": 1,
+        "term": "machine"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "freq": 1,
+        "term": "machine learning"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-a"
+        ],
+        "freq": 1,
+        "term": "map"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "freq": 1,
+        "term": "mcc"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "freq": 1,
+        "term": "mimic"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "freq": 1,
+        "term": "mimic cohorts"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "freq": 1,
+        "term": "model"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "freq": 1,
+        "term": "model default"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "freq": 1,
+        "term": "model default outcomes"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "freq": 1,
+        "term": "monitoring"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "freq": 1,
+        "term": "monitoring drones"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "freq": 1,
+        "term": "monitoring drones capture"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "mri"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "freq": 1,
+        "term": "multispectral"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "freq": 1,
+        "term": "multispectral imaging"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "odds"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "odds ratio"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "oncology"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "freq": 1,
+        "term": "outcomes"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "p-value"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/code-a"
+        ],
+        "freq": 1,
+        "term": "pass"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-c"
+        ],
+        "freq": 1,
+        "term": "plant"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-c"
+        ],
+        "freq": 1,
+        "term": "plant disease"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-c"
+        ],
+        "freq": 1,
+        "term": "plant disease classification"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a"
+        ],
+        "freq": 1,
+        "term": "precipitation"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a"
+        ],
+        "freq": 1,
+        "term": "precipitation extremes"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "freq": 1,
+        "term": "precision"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "randomized"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "randomized controlled"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "randomized controlled trial"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "ratio"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-c"
+        ],
+        "freq": 1,
+        "term": "reaches"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-c"
+        ],
+        "freq": 1,
+        "term": "reaches high"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-c"
+        ],
+        "freq": 1,
+        "term": "reaches high accuracy"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "freq": 1,
+        "term": "recall"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/code-a"
+        ],
+        "freq": 1,
+        "term": "repair"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "freq": 1,
+        "term": "report auc"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "freq": 1,
+        "term": "report auc mcc"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/code-a"
+        ],
+        "freq": 1,
+        "term": "report bleu"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-a"
+        ],
+        "freq": 1,
+        "term": "report map"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "report odds"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "report odds ratio"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "freq": 1,
+        "term": "risk assessment"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a"
+        ],
+        "freq": 1,
+        "term": "simulations"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a"
+        ],
+        "freq": 1,
+        "term": "simulations hydrology"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a"
+        ],
+        "freq": 1,
+        "term": "simulations hydrology models"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "tcga"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "tcga expression"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "tcga expression data"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-a"
+        ],
+        "freq": 1,
+        "term": "train"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-c"
+        ],
+        "freq": 1,
+        "term": "transformer"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-c"
+        ],
+        "freq": 1,
+        "term": "transformer models"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-c"
+        ],
+        "freq": 1,
+        "term": "transformer reaches"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-c"
+        ],
+        "freq": 1,
+        "term": "transformer reaches high"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "trial"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "trial uses"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "trial uses mri"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-a"
+        ],
+        "freq": 1,
+        "term": "uav imagery"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "freq": 1,
+        "term": "uav multispectral"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "freq": 1,
+        "term": "uav multispectral imaging"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "uses"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "freq": 1,
+        "term": "uses mri"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "freq": 1,
+        "term": "vineyard"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "freq": 1,
+        "term": "vineyard monitoring"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "freq": 1,
+        "term": "vineyard monitoring drones"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-a"
+        ],
+        "freq": 1,
+        "term": "vineyards"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-c"
+        ],
+        "freq": 1,
+        "term": "vision"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-c"
+        ],
+        "freq": 1,
+        "term": "vision transformer"
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-c"
+        ],
+        "freq": 1,
+        "term": "vision transformer reaches"
+      }
+    ],
+    "qei": 0.1,
+    "schools": [
+      {
+        "anchor_dois": [
+          "10.1000/grape-a",
+          "10.1000/grape-b"
+        ],
+        "label": "UAV/drone",
+        "n": 2
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "label": "MRI",
+        "n": 1
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a"
+        ],
+        "label": "climate science",
+        "n": 1
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "label": "clinical trial",
+        "n": 1
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "label": "credit risk",
+        "n": 1
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-a"
+        ],
+        "label": "deep learning",
+        "n": 1
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a"
+        ],
+        "label": "drought",
+        "n": 1
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a"
+        ],
+        "label": "hydrology",
+        "n": 1
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "label": "immunotherapy",
+        "n": 1
+      },
+      {
+        "anchor_dois": [
+          "10.1000/code-a"
+        ],
+        "label": "language model/LLM",
+        "n": 1
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "label": "multispectral/hyperspectral",
+        "n": 1
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "label": "oncology",
+        "n": 1
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a"
+        ],
+        "label": "precipitation",
+        "n": 1
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-c"
+        ],
+        "label": "transformer",
+        "n": 1
+      }
+    ],
+    "topics": [
+      {
+        "anchor_dois": [
+          "10.1000/grape-a",
+          "10.1000/grape-c"
+        ],
+        "label": "Computer vision",
+        "n": 2,
+        "score": 0.65
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a"
+        ],
+        "label": "Climate science",
+        "n": 1,
+        "score": 0.8
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-a"
+        ],
+        "label": "Edge AI",
+        "n": 1,
+        "score": 0.9
+      },
+      {
+        "anchor_dois": [
+          "10.1000/fin-a"
+        ],
+        "label": "Finance",
+        "n": 1,
+        "score": 0.6
+      },
+      {
+        "anchor_dois": [
+          "10.1000/climate-a"
+        ],
+        "label": "Hydrology",
+        "n": 1,
+        "score": 0.4
+      },
+      {
+        "anchor_dois": [
+          "10.1000/code-a"
+        ],
+        "label": "Natural language processing",
+        "n": 1,
+        "score": 0.9
+      },
+      {
+        "anchor_dois": [
+          "10.1000/onc-a"
+        ],
+        "label": "Oncology",
+        "n": 1,
+        "score": 0.7
+      },
+      {
+        "anchor_dois": [
+          "10.1000/grape-b"
+        ],
+        "label": "Remote sensing",
+        "n": 1,
+        "score": 0.7
+      }
+    ]
+  },
+  "expected_digest": "sha256:e925e628638cf3779fbfcfc8db592dfe2cb373d446ccc880ab3c2d61b0811163",
+  "lineage_id": "lin_recon_golden",
+  "query_text": "grape disease detection"
+}
