@@ -1,8 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Field, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+
 import type { AssistanceReceipt, AssistanceRun, AssessedProposal, Draft, ProposalValue, Snapshot } from './api';
 import { base, request } from './api';
-import { button, chip, Field, input as inputClass, panel, primary } from './ui';
 
 type Choice = 'accept' | 'edit' | 'dismiss';
 
@@ -671,427 +678,426 @@ export default function AssistancePanel({
               : '';
 
     return (
-        <section className={`${panel} grid min-w-0 gap-4`} aria-labelledby="assistance-heading">
-            <div className="grid min-w-0 gap-1">
-                <h2 id="assistance-heading" className="text-base font-semibold tracking-tight text-zinc-950">
+        <Card role="region" aria-labelledby="assistance-heading" className="gap-4">
+            <CardHeader>
+                <CardTitle
+                    id="assistance-heading"
+                    role="heading"
+                    aria-level={2}
+                    className="text-base font-semibold tracking-tight"
+                >
                     Draft with AI
-                </h2>
-                <p className="text-sm text-zinc-600">
+                </CardTitle>
+                <CardDescription>
                     A simulated (fake) provider suggests changes against saved revision {draft.revision}. Nothing
                     changes in your draft until you review each proposal and choose Apply reviewed changes.
-                </p>
-            </div>
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="grid min-w-0 gap-4">
+                {error && (
+                    <Alert variant="destructive">
+                        <AlertDescription className="min-w-0 break-words">{error}</AlertDescription>
+                    </Alert>
+                )}
+                {banner && (
+                    <Alert role="status">
+                        <AlertDescription className="min-w-0 break-words">
+                            <strong>{banner}</strong>
+                            {receipt && draft.revision > receipt.current_revision && (
+                                <span>
+                                    {' '}
+                                    The draft has since moved to revision {draft.revision}; the editor shows the latest
+                                    saved content.
+                                </span>
+                            )}
+                        </AlertDescription>
+                    </Alert>
+                )}
 
-            {error && (
-                <div
-                    role="alert"
-                    className="min-w-0 rounded-xl bg-red-50 p-4 break-words text-red-900 ring-1 ring-red-600/15"
-                >
-                    {error}
-                </div>
-            )}
-            {banner && (
-                <div
-                    role="status"
-                    className="min-w-0 rounded-xl bg-emerald-50 p-4 text-emerald-900 ring-1 ring-emerald-600/20"
-                >
-                    <strong>{banner}</strong>
-                    {receipt && draft.revision > receipt.current_revision && (
-                        <span>
-                            {' '}
-                            The draft has since moved to revision {draft.revision}; the editor shows the latest saved
-                            content.
-                        </span>
-                    )}
-                </div>
-            )}
-
-            <Field label="Research brief" multiline value={brief} onChange={onBrief} />
-            <div className="flex flex-wrap items-center gap-2">
-                <button
-                    className={primary}
-                    disabled={disabled || dirty || active || busyAction !== ''}
-                    onClick={() => void createRun()}
-                >
-                    {busyAction === 'create' ? 'Starting run…' : 'Draft with AI'}
-                </button>
-                {active && (
-                    <button className={button} disabled={busyAction !== ''} onClick={() => void cancelRun()}>
-                        {busyAction === 'cancel' ? 'Cancelling…' : 'Cancel run'}
-                    </button>
-                )}
-                {run && (
-                    <button
-                        className={button}
-                        disabled={busyAction !== ''}
-                        onClick={() => void loadLatestRun().catch((e: unknown) => setError(errorText(e)))}
-                    >
-                        Refresh run
-                    </button>
-                )}
-                {dirty && !active && (
-                    <span className="text-sm text-zinc-600">
-                        Save your editor changes first — runs use the saved revision.
-                    </span>
-                )}
-                {pollExhausted && active && (
-                    <span className="text-sm text-zinc-600">
-                        Still waiting for the provider. Refresh run to check again.
-                    </span>
-                )}
-            </div>
-
-            <section className="grid min-w-0 gap-3" aria-labelledby="copy-import-heading">
-                <h3 id="copy-import-heading" className="text-sm font-semibold text-zinc-950">
-                    Use your own model — copy prompt, import suggestions
-                </h3>
-                <p className="text-sm text-zinc-600">
-                    Nothing is sent by Nexus — you paste this into ChatGPT/OpenCode yourself. Nexus only receives what
-                    you paste under Import suggestions, and validates it exactly like a simulated run before anything
-                    can be applied.
-                </p>
-                <div className="flex flex-wrap items-center gap-2">
-                    <button
-                        className={button}
-                        disabled={disabled || busyAction !== ''}
-                        onClick={() => void copyPrompt()}
-                    >
-                        Copy prompt
-                    </button>
-                    {promptStatus && (
-                        <span role="status" className="text-sm text-zinc-600">
-                            {promptStatus}
-                        </span>
-                    )}
-                </div>
-                {promptText && (
-                    <label className="grid min-w-0 gap-1.5 text-sm font-medium text-zinc-700">
-                        Prompt to copy (exactly what leaves this device, if you copy it)
-                        <textarea
-                            ref={promptRef}
-                            className={inputClass}
-                            rows={10}
-                            readOnly
-                            value={promptText}
-                            onFocus={(e) => e.target.select()}
-                        />
-                    </label>
-                )}
-                <label className="grid min-w-0 gap-1.5 text-sm font-medium text-zinc-700">
-                    Model used (optional, self-reported)
-                    <input
-                        className={inputClass}
-                        value={providerLabel}
-                        disabled={disabled}
-                        onChange={(e) => setProviderLabel(e.target.value)}
-                        placeholder="ChatGPT / OpenCode / other"
+                <Field>
+                    <FieldLabel htmlFor="assistance-brief">Research brief</FieldLabel>
+                    <Textarea
+                        id="assistance-brief"
+                        className="field-sizing-fixed"
+                        rows={3}
+                        value={brief}
+                        onChange={(e) => onBrief(e.target.value)}
                     />
-                </label>
-                <label className="grid min-w-0 gap-1.5 text-sm font-medium text-zinc-700">
-                    Paste model response
-                    <textarea
-                        className={inputClass}
-                        rows={8}
-                        value={pastedOutput}
-                        disabled={disabled}
-                        onChange={(e) => setPastedOutput(e.target.value)}
-                        placeholder="Paste the JSON response from your model here (plain JSON, or JSON in a code fence)."
-                    />
-                </label>
+                </Field>
                 <div className="flex flex-wrap items-center gap-2">
-                    <button
-                        className={primary}
-                        disabled={disabled || dirty || active || busyAction !== '' || pastedOutput.trim() === ''}
-                        onClick={() => void importSuggestions()}
+                    <Button
+                        disabled={disabled || dirty || active || busyAction !== ''}
+                        onClick={() => void createRun()}
                     >
-                        {busyAction === 'import' ? 'Importing…' : 'Import suggestions'}
-                    </button>
-                    {(dirty || active) && (
-                        <span className="text-sm text-zinc-600">
-                            {active
-                                ? 'One active run per draft — wait for it to finish or cancel it first.'
-                                : 'Save your editor changes first — imports are assessed against the saved revision.'}
-                        </span>
+                        {busyAction === 'create' ? 'Starting run…' : 'Draft with AI'}
+                    </Button>
+                    {active && (
+                        <Button variant="outline" disabled={busyAction !== ''} onClick={() => void cancelRun()}>
+                            {busyAction === 'cancel' ? 'Cancelling…' : 'Cancel run'}
+                        </Button>
                     )}
-                </div>
-            </section>
-
-            {run && (
-                <div className="grid min-w-0 gap-2 text-sm text-zinc-700">
-                    <p className="flex flex-wrap items-center gap-2">
-                        <span>
-                            Run <strong className="break-all">{run.id}</strong> · {run.status} · based on revision{' '}
-                            {run.base_revision}
-                        </span>
-                        <span className={`${chip} bg-zinc-100 text-zinc-800 ring-zinc-950/10`}>
-                            {run.provider === 'pasted-response'
-                                ? `Pasted response (${run.model}) · prompt ${run.prompt_version}`
-                                : `Simulated provider: ${run.provider} · ${run.model} · prompt ${run.prompt_version}`}
-                        </span>
-                    </p>
-                    {run.status === 'failed' && (
-                        <p role="alert" className="break-words text-red-800">
-                            This run failed ({run.failure || 'provider error'}). Your draft is unchanged and fully
-                            editable.
-                        </p>
-                    )}
-                    {run.status === 'cancelled' && <p>This run was cancelled; its proposals cannot be applied.</p>}
-                    {stale && !decisionsById.size && (
-                        <p role="status" className="text-amber-800">
-                            Stale — the draft is now revision {draft.revision}, but this run was based on revision{' '}
-                            {run.base_revision}. Manual editing still works; start a new run against the latest
-                            revision.
-                        </p>
-                    )}
-                </div>
-            )}
-
-            {!!run?.output?.clarifications?.length && (
-                <section className="grid min-w-0 gap-2" aria-label="Clarification questions">
-                    <h3 className="text-sm font-semibold text-zinc-950">Clarification questions</h3>
-                    <p className="text-xs text-zinc-600">
-                        Informational only — answer these by deciding proposals or editing the draft, not here.
-                    </p>
-                    <ul className="grid gap-1">
-                        {run.output.clarifications.map((q, i) => (
-                            <li
-                                key={i}
-                                className="min-w-0 rounded-lg bg-zinc-50 p-3 break-words ring-1 ring-zinc-950/[0.04]"
-                            >
-                                {q}
-                            </li>
-                        ))}
-                    </ul>
-                </section>
-            )}
-            {!!run?.output?.warnings?.length && (
-                <ul className="grid gap-1" aria-label="Run warnings">
-                    {run.output.warnings.map((w, i) => (
-                        <li
-                            key={i}
-                            className="min-w-0 rounded-lg bg-amber-50 p-3 text-sm break-words text-amber-900 ring-1 ring-amber-600/15"
+                    {run && (
+                        <Button
+                            variant="outline"
+                            disabled={busyAction !== ''}
+                            onClick={() => void loadLatestRun().catch((e: unknown) => setError(errorText(e)))}
                         >
-                            {w}
-                        </li>
-                    ))}
-                </ul>
-            )}
+                            Refresh run
+                        </Button>
+                    )}
+                    {dirty && !active && (
+                        <span className="text-sm text-muted-foreground">
+                            Save your editor changes first — runs use the saved revision.
+                        </span>
+                    )}
+                    {pollExhausted && active && (
+                        <span className="text-sm text-muted-foreground">
+                            Still waiting for the provider. Refresh run to check again.
+                        </span>
+                    )}
+                </div>
 
-            {issues.length > 0 && (
-                <section className="grid min-w-0 gap-2" aria-label="Model output issues">
-                    <h3 className="text-sm font-semibold text-zinc-950">
-                        Not applied — model output issues ({issues.length})
+                <section className="grid min-w-0 gap-3" aria-labelledby="copy-import-heading">
+                    <h3 id="copy-import-heading" className="text-sm font-semibold">
+                        Use your own model — copy prompt, import suggestions
                     </h3>
-                    <p className="text-xs text-zinc-600">
-                        Server validation dropped these suggestions; they were not applied to your draft.
+                    <p className="text-sm text-muted-foreground">
+                        Nothing is sent by Nexus — you paste this into ChatGPT/OpenCode yourself. Nexus only receives what
+                        you paste under Import suggestions, and validates it exactly like a simulated run before anything
+                        can be applied.
                     </p>
-                    <ul className="grid gap-1">
-                        {issues.slice(0, 20).map((issue, i) => (
-                            <li
-                                key={i}
-                                className="min-w-0 rounded-lg bg-amber-50 p-3 text-sm break-words text-amber-900 ring-1 ring-amber-600/15"
-                            >
-                                <strong>{issue.code}</strong> — {issue.message}
-                            </li>
-                        ))}
-                        {issues.length > 20 && (
-                            <li className="min-w-0 text-sm text-amber-900">+ {issues.length - 20} more not applied</li>
-                        )}
-                    </ul>
-                </section>
-            )}
-
-            {run?.status === 'succeeded' && proposals.length === 0 && (
-                <p className="text-sm text-zinc-600">This run finished without proposals.</p>
-            )}
-
-            {proposals.length > 0 && (
-                <div className="grid min-w-0 gap-3">
-                    <h3 className="text-sm font-semibold text-zinc-950">
-                        Proposals ({proposals.length})
-                        {issues.length > 0 && (
-                            <span className="font-normal text-zinc-600"> · {issues.length} not applied</span>
-                        )}
-                    </h3>
-                    {proposals.map((p) => {
-                        const decided = decisionsById.get(p.id);
-                        const blocked = p.status === 'blocked';
-                        const isStale = stale && !decided;
-                        const isActionable = !decided && !blocked && !isStale && run?.status === 'succeeded';
-                        return (
-                            <article
-                                key={p.id}
-                                className="grid min-w-0 gap-3 rounded-xl bg-zinc-50 p-4 ring-1 ring-zinc-950/[0.06]"
-                            >
-                                <div className="flex min-w-0 flex-wrap items-center gap-2">
-                                    <h3 className="text-sm font-semibold text-zinc-950">
-                                        {operationLabels[p.operation] ?? p.operation} —{' '}
-                                        {fieldLabels[p.target.field] ?? p.target.field}
-                                    </h3>
-                                    <span
-                                        className={`${chip} ${p.material ? 'bg-amber-400/20 text-amber-800 ring-amber-600/20' : 'bg-zinc-100 text-zinc-700 ring-zinc-950/10'}`}
-                                    >
-                                        {p.material ? 'Material' : 'Not material'}
-                                    </span>
-                                    {decided ? (
-                                        <span
-                                            className={`${chip} ${decided.action === 'dismiss' ? 'bg-zinc-200 text-zinc-800 ring-zinc-950/10' : 'bg-emerald-500/10 text-emerald-700 ring-emerald-600/20'}`}
-                                        >
-                                            {decided.action === 'dismiss'
-                                                ? 'Dismissed'
-                                                : decided.applied_revision
-                                                  ? `Applied in revision ${decided.applied_revision}`
-                                                  : 'Accepted'}
-                                        </span>
-                                    ) : blocked ? (
-                                        <span className={`${chip} bg-red-50 text-red-800 ring-red-600/20`}>
-                                            Blocked{p.block_reason ? ` — ${p.block_reason}` : ''}
-                                        </span>
-                                    ) : isStale ? (
-                                        <span className={`${chip} bg-amber-400/20 text-amber-800 ring-amber-600/20`}>
-                                            Stale — based on revision {run?.base_revision}
-                                        </span>
-                                    ) : run?.status === 'cancelled' ? (
-                                        <span className={`${chip} bg-zinc-100 text-zinc-700 ring-zinc-950/10`}>
-                                            Not actionable — run cancelled
-                                        </span>
-                                    ) : (
-                                        <span className={`${chip} bg-indigo-50 text-indigo-800 ring-indigo-600/20`}>
-                                            Awaiting your decision
-                                        </span>
-                                    )}
-                                </div>
-
-                                <dl className="grid min-w-0 gap-2 text-sm sm:grid-cols-2">
-                                    <div className="min-w-0">
-                                        <dt className="font-medium text-zinc-700">
-                                            Current (saved revision {draft.revision})
-                                        </dt>
-                                        <dd className="mt-1 whitespace-pre-wrap break-words rounded-lg bg-white p-3 ring-1 ring-zinc-950/[0.04]">
-                                            {currentValue(p, draft.snapshot)}
-                                        </dd>
-                                    </div>
-                                    <div className="min-w-0">
-                                        <dt className="font-medium text-zinc-700">Suggested</dt>
-                                        <dd className="mt-1 whitespace-pre-wrap break-words rounded-lg bg-white p-3 ring-1 ring-zinc-950/[0.04]">
-                                            {suggestedValue(p)}
-                                            {p.operation === 'add_concept' && p.value.concept?.synonyms?.length ? (
-                                                <span className="block text-zinc-600">
-                                                    Synonyms: {p.value.concept.synonyms.join(', ')}
-                                                </span>
-                                            ) : null}
-                                            {(p.operation === 'set_question' || p.operation === 'add_question') &&
-                                            p.value.question ? (
-                                                <span className="block text-zinc-600">
-                                                    Facet: {p.value.question.target_facet} · Evidence:{' '}
-                                                    {p.value.question.required_evidence_type}
-                                                </span>
-                                            ) : null}
-                                        </dd>
-                                    </div>
-                                </dl>
-
-                                <p className="min-w-0 text-sm break-words text-zinc-700">{p.rationale}</p>
-                                {!!p.assumptions?.length && (
-                                    <ul className="grid gap-0.5 text-sm text-zinc-600">
-                                        {p.assumptions.map((a, i) => (
-                                            <li key={i} className="break-words">
-                                                Assumption: {a}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )}
-                                <p className="min-w-0 text-xs break-all text-zinc-500">
-                                    {run?.provider} · {run?.model} · prompt {run?.prompt_version} · base revision{' '}
-                                    {run?.base_revision} · proposal {p.id}
-                                </p>
-
-                                {isActionable && (
-                                    <fieldset className="grid min-w-0 gap-2">
-                                        <legend className="text-sm font-medium text-zinc-700">
-                                            Your decision for this proposal
-                                        </legend>
-                                        {(
-                                            [
-                                                ['accept', 'Accept'],
-                                                ['edit', 'Edit suggested value'],
-                                                ['dismiss', 'Dismiss'],
-                                            ] as [Choice, string][]
-                                        ).map(([value, label]) => (
-                                            <label key={value} className="flex min-w-0 items-start gap-2 text-sm">
-                                                <input
-                                                    type="radio"
-                                                    name={`decision-${p.id}`}
-                                                    className="mt-0.5 size-4 shrink-0 accent-indigo-700 focus:outline-2"
-                                                    checked={choices[p.id] === value}
-                                                    disabled={disabled || busyAction === 'apply'}
-                                                    onChange={() => setChoices((prev) => ({ ...prev, [p.id]: value }))}
-                                                />
-                                                <span className="break-words">{label}</span>
-                                            </label>
-                                        ))}
-                                        {choices[p.id] === 'edit' && (
-                                            <label className="grid min-w-0 gap-1 text-sm font-medium text-zinc-700">
-                                                Edited value
-                                                <textarea
-                                                    aria-label={`Edited value for ${operationLabels[p.operation] ?? p.operation}`}
-                                                    className="w-full min-w-0 rounded-lg bg-white px-3.5 py-2.5 text-[15px] leading-6 ring-1 ring-inset ring-zinc-950/15 focus:ring-2 focus:ring-indigo-600"
-                                                    rows={3}
-                                                    value={edits[p.id] ?? editPrefill(p)}
-                                                    disabled={disabled || busyAction === 'apply'}
-                                                    onChange={(e) =>
-                                                        setEdits((prev) => ({ ...prev, [p.id]: e.target.value }))
-                                                    }
-                                                />
-                                            </label>
-                                        )}
-                                    </fieldset>
-                                )}
-                            </article>
-                        );
-                    })}
-
                     <div className="flex flex-wrap items-center gap-2">
-                        {actionable.length > 0 && (
-                            <button
-                                className={primary}
-                                disabled={
-                                    disabled ||
-                                    busyAction !== '' ||
-                                    (!storedApply && (!allChosen || dirty || !run || run.status !== 'succeeded'))
-                                }
-                                onClick={() => void applyDecisions()}
-                            >
-                                {busyAction === 'apply'
-                                    ? 'Applying…'
-                                    : storedApply && !receipt
-                                      ? 'Retry apply (exact request)'
-                                      : 'Apply reviewed changes'}
-                            </button>
-                        )}
-                        {storedApply && (receipt || (run?.decisions?.length ?? 0) > 0) && (
-                            <button
-                                className={button}
-                                disabled={disabled || busyAction !== ''}
-                                onClick={() => void applyDecisions()}
-                            >
-                                Retry apply request (safe replay)
-                            </button>
-                        )}
-                        {dirty && actionable.length > 0 && (
-                            <span className="text-sm text-zinc-600">
-                                Save or discard editor changes before applying — this run is based on saved revision{' '}
-                                {run?.base_revision}.
-                            </span>
-                        )}
-                        {!allChosen && actionable.length > 0 && !storedApply && (
-                            <span className="text-sm text-zinc-600">
-                                Choose Accept, Edit, or Dismiss for every proposal above.
+                        <Button variant="outline" disabled={disabled || busyAction !== ''} onClick={() => void copyPrompt()}>
+                            Copy prompt
+                        </Button>
+                        {promptStatus && (
+                            <span role="status" className="text-sm text-muted-foreground">
+                                {promptStatus}
                             </span>
                         )}
                     </div>
-                </div>
-            )}
-        </section>
+                    {promptText && (
+                        <Field>
+                            <FieldLabel htmlFor="assistance-prompt">
+                                Prompt to copy (exactly what leaves this device, if you copy it)
+                            </FieldLabel>
+                            <Textarea
+                                id="assistance-prompt"
+                                className="field-sizing-fixed"
+                                ref={promptRef}
+                                rows={10}
+                                readOnly
+                                value={promptText}
+                                onFocus={(e) => e.target.select()}
+                            />
+                        </Field>
+                    )}
+                    <Field>
+                        <FieldLabel htmlFor="assistance-provider">Model used (optional, self-reported)</FieldLabel>
+                        <Input
+                            id="assistance-provider"
+                            value={providerLabel}
+                            disabled={disabled}
+                            onChange={(e) => setProviderLabel(e.target.value)}
+                            placeholder="ChatGPT / OpenCode / other"
+                        />
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor="assistance-pasted-output">Paste model response</FieldLabel>
+                        <Textarea
+                            id="assistance-pasted-output"
+                            className="field-sizing-fixed"
+                            rows={8}
+                            value={pastedOutput}
+                            disabled={disabled}
+                            onChange={(e) => setPastedOutput(e.target.value)}
+                            placeholder="Paste the JSON response from your model here (plain JSON, or JSON in a code fence)."
+                        />
+                    </Field>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                            disabled={disabled || dirty || active || busyAction !== '' || pastedOutput.trim() === ''}
+                            onClick={() => void importSuggestions()}
+                        >
+                            {busyAction === 'import' ? 'Importing…' : 'Import suggestions'}
+                        </Button>
+                        {(dirty || active) && (
+                            <span className="text-sm text-muted-foreground">
+                                {active
+                                    ? 'One active run per draft — wait for it to finish or cancel it first.'
+                                    : 'Save your editor changes first — imports are assessed against the saved revision.'}
+                            </span>
+                        )}
+                    </div>
+                </section>
+
+                {run && (
+                    <div className="grid min-w-0 gap-2 text-sm text-muted-foreground">
+                        <p className="flex flex-wrap items-center gap-2">
+                            <span>
+                                Run <strong className="break-all text-foreground">{run.id}</strong> · {run.status} · based
+                                on revision {run.base_revision}
+                            </span>
+                            <Badge variant="outline">
+                                {run.provider === 'pasted-response'
+                                    ? `Pasted response (${run.model}) · prompt ${run.prompt_version}`
+                                    : `Simulated provider: ${run.provider} · ${run.model} · prompt ${run.prompt_version}`}
+                            </Badge>
+                        </p>
+                        {run.status === 'failed' && (
+                            <Alert variant="destructive">
+                                <AlertDescription className="break-words">
+                                    This run failed ({run.failure || 'provider error'}). Your draft is unchanged and fully
+                                    editable.
+                                </AlertDescription>
+                            </Alert>
+                        )}
+                        {run.status === 'cancelled' && <p>This run was cancelled; its proposals cannot be applied.</p>}
+                        {stale && !decisionsById.size && (
+                            <Alert role="status">
+                                <AlertDescription className="text-amber-700">
+                                    Stale — the draft is now revision {draft.revision}, but this run was based on revision{' '}
+                                    {run.base_revision}. Manual editing still works; start a new run against the latest
+                                    revision.
+                                </AlertDescription>
+                            </Alert>
+                        )}
+                    </div>
+                )}
+
+                {!!run?.output?.clarifications?.length && (
+                    <Alert role="status" aria-label="Clarification questions">
+                        <AlertTitle role="heading" aria-level={3}>
+                            Clarification questions
+                        </AlertTitle>
+                        <AlertDescription>
+                            Informational only — answer these by deciding proposals or editing the draft, not here.
+                            <ul className="mt-2 grid gap-1">
+                                {run.output.clarifications.map((q, i) => (
+                                    <li key={i} className="min-w-0 break-words">
+                                        {q}
+                                    </li>
+                                ))}
+                            </ul>
+                        </AlertDescription>
+                    </Alert>
+                )}
+                {!!run?.output?.warnings?.length && (
+                    <ul className="grid gap-2" aria-label="Run warnings">
+                        {run.output.warnings.map((w, i) => (
+                            <li key={i} className="min-w-0">
+                                <Alert>
+                                    <AlertDescription className="break-words">{w}</AlertDescription>
+                                </Alert>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+
+                {issues.length > 0 && (
+                    <Alert role="status" aria-label="Model output issues">
+                        <AlertTitle role="heading" aria-level={3}>
+                            Not applied — model output issues ({issues.length})
+                        </AlertTitle>
+                        <AlertDescription>
+                            Server validation dropped these suggestions; they were not applied to your draft.
+                            <ul className="mt-2 grid gap-1">
+                                {issues.slice(0, 20).map((issue, i) => (
+                                    <li key={i} className="min-w-0 break-words">
+                                        <strong>{issue.code}</strong> — {issue.message}
+                                    </li>
+                                ))}
+                                {issues.length > 20 && <li className="min-w-0">+ {issues.length - 20} more not applied</li>}
+                            </ul>
+                        </AlertDescription>
+                    </Alert>
+                )}
+
+                {run?.status === 'succeeded' && proposals.length === 0 && (
+                    <p className="text-sm text-muted-foreground">This run finished without proposals.</p>
+                )}
+
+                {proposals.length > 0 && (
+                    <div className="grid min-w-0 gap-3">
+                        <h3 className="text-sm font-semibold">
+                            Proposals ({proposals.length})
+                            {issues.length > 0 && (
+                                <span className="font-normal text-muted-foreground"> · {issues.length} not applied</span>
+                            )}
+                        </h3>
+                        {proposals.map((p) => {
+                            const decided = decisionsById.get(p.id);
+                            const blocked = p.status === 'blocked';
+                            const isStale = stale && !decided;
+                            const isActionable = !decided && !blocked && !isStale && run?.status === 'succeeded';
+                            return (
+                                <Card key={p.id} size="sm" className="gap-3">
+                                    <CardContent className="grid min-w-0 gap-3">
+                                            <div className="flex min-w-0 flex-wrap items-center gap-2">
+                                                <h3 className="text-sm font-semibold">
+                                                    {operationLabels[p.operation] ?? p.operation} —{' '}
+                                                    {fieldLabels[p.target.field] ?? p.target.field}
+                                                </h3>
+                                                <Badge variant={p.material ? 'secondary' : 'outline'}>
+                                                    {p.material ? 'Material' : 'Not material'}
+                                                </Badge>
+                                                {decided ? (
+                                                    <Badge variant={decided.action === 'dismiss' ? 'secondary' : 'default'}>
+                                                        {decided.action === 'dismiss'
+                                                            ? 'Dismissed'
+                                                            : decided.applied_revision
+                                                              ? `Applied in revision ${decided.applied_revision}`
+                                                              : 'Accepted'}
+                                                    </Badge>
+                                                ) : blocked ? (
+                                                    <Badge variant="destructive">
+                                                        Blocked{p.block_reason ? ` — ${p.block_reason}` : ''}
+                                                    </Badge>
+                                                ) : isStale ? (
+                                                    <Badge variant="outline" className="text-amber-700">
+                                                        Stale — based on revision {run?.base_revision}
+                                                    </Badge>
+                                                ) : run?.status === 'cancelled' ? (
+                                                    <Badge variant="outline">Not actionable — run cancelled</Badge>
+                                                ) : (
+                                                    <Badge variant="secondary">Awaiting your decision</Badge>
+                                                )}
+                                            </div>
+
+                                        <dl className="grid min-w-0 gap-2 text-sm sm:grid-cols-2">
+                                            <div className="min-w-0">
+                                                <dt className="font-medium">Current (saved revision {draft.revision})</dt>
+                                                <dd className="mt-1 rounded-lg bg-muted/50 p-3 break-words whitespace-pre-wrap">
+                                                    {currentValue(p, draft.snapshot)}
+                                                </dd>
+                                            </div>
+                                            <div className="min-w-0">
+                                                <dt className="font-medium">Suggested</dt>
+                                                <dd className="mt-1 rounded-lg bg-muted/50 p-3 break-words whitespace-pre-wrap">
+                                                    {suggestedValue(p)}
+                                                    {p.operation === 'add_concept' && p.value.concept?.synonyms?.length ? (
+                                                        <span className="block text-muted-foreground">
+                                                            Synonyms: {p.value.concept.synonyms.join(', ')}
+                                                        </span>
+                                                    ) : null}
+                                                    {(p.operation === 'set_question' || p.operation === 'add_question') &&
+                                                    p.value.question ? (
+                                                        <span className="block text-muted-foreground">
+                                                            Facet: {p.value.question.target_facet} · Evidence:{' '}
+                                                            {p.value.question.required_evidence_type}
+                                                        </span>
+                                                    ) : null}
+                                                </dd>
+                                            </div>
+                                        </dl>
+
+                                        <p className="min-w-0 text-sm break-words">{p.rationale}</p>
+                                        {!!p.assumptions?.length && (
+                                            <ul className="grid gap-0.5 text-sm text-muted-foreground">
+                                                {p.assumptions.map((a, i) => (
+                                                    <li key={i} className="break-words">
+                                                        Assumption: {a}
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        )}
+                                        <p className="min-w-0 text-xs break-all text-muted-foreground">
+                                            {run?.provider} · {run?.model} · prompt {run?.prompt_version} · base revision{' '}
+                                            {run?.base_revision} · proposal {p.id}
+                                        </p>
+
+                                        {isActionable && (
+                                            <FieldSet className="min-w-0">
+                                                <FieldLegend variant="label">Your decision for this proposal</FieldLegend>
+                                                {(
+                                                    [
+                                                        ['accept', 'Accept'],
+                                                        ['edit', 'Edit suggested value'],
+                                                        ['dismiss', 'Dismiss'],
+                                                    ] as [Choice, string][]
+                                                ).map(([value, label]) => (
+                                                    <Field key={value} orientation="horizontal">
+                                                        <input
+                                                            id={`decision-${p.id}-${value}`}
+                                                            type="radio"
+                                                            name={`decision-${p.id}`}
+                                                            className="mt-0.5 size-4 shrink-0 accent-primary focus:outline-2"
+                                                            checked={choices[p.id] === value}
+                                                            disabled={disabled || busyAction === 'apply'}
+                                                            onChange={() => setChoices((prev) => ({ ...prev, [p.id]: value }))}
+                                                        />
+                                                        <FieldLabel
+                                                            htmlFor={`decision-${p.id}-${value}`}
+                                                            className="font-normal"
+                                                        >
+                                                            {label}
+                                                        </FieldLabel>
+                                                    </Field>
+                                                ))}
+                                                {choices[p.id] === 'edit' && (
+                                                    <Field>
+                                                        <FieldLabel htmlFor={`edited-value-${p.id}`}>Edited value</FieldLabel>
+                                                        <Textarea
+                                                            id={`edited-value-${p.id}`}
+                                                            className="field-sizing-fixed"
+                                                            aria-label={`Edited value for ${operationLabels[p.operation] ?? p.operation}`}
+                                                            rows={3}
+                                                            value={edits[p.id] ?? editPrefill(p)}
+                                                            disabled={disabled || busyAction === 'apply'}
+                                                            onChange={(e) =>
+                                                                setEdits((prev) => ({ ...prev, [p.id]: e.target.value }))
+                                                            }
+                                                        />
+                                                    </Field>
+                                                )}
+                                            </FieldSet>
+                                        )}
+                                    </CardContent>
+                                </Card>
+                            );
+                        })}
+
+                        <div className="flex flex-wrap items-center gap-2">
+                            {actionable.length > 0 && (
+                                <Button
+                                    disabled={
+                                        disabled ||
+                                        busyAction !== '' ||
+                                        (!storedApply && (!allChosen || dirty || !run || run.status !== 'succeeded'))
+                                    }
+                                    onClick={() => void applyDecisions()}
+                                >
+                                    {busyAction === 'apply'
+                                        ? 'Applying…'
+                                        : storedApply && !receipt
+                                          ? 'Retry apply (exact request)'
+                                          : 'Apply reviewed changes'}
+                                </Button>
+                            )}
+                            {storedApply && (receipt || (run?.decisions?.length ?? 0) > 0) && (
+                                <Button
+                                    variant="outline"
+                                    disabled={disabled || busyAction !== ''}
+                                    onClick={() => void applyDecisions()}
+                                >
+                                    Retry apply request (safe replay)
+                                </Button>
+                            )}
+                            {dirty && actionable.length > 0 && (
+                                <span className="text-sm text-muted-foreground">
+                                    Save or discard editor changes before applying — this run is based on saved revision{' '}
+                                    {run?.base_revision}.
+                                </span>
+                            )}
+                            {!allChosen && actionable.length > 0 && !storedApply && (
+                                <span className="text-sm text-muted-foreground">
+                                    Choose Accept, Edit, or Dismiss for every proposal above.
+                                </span>
+                            )}
+                        </div>
+                    </div>
+                )}
+            </CardContent>
+        </Card>
     );
 }
