@@ -18,6 +18,12 @@ type Fake struct {
 	Warnings     []string
 	Err          error
 	Gate         <-chan struct{}
+	// CitationPages scripts citation reads by direction. Each call returns the
+	// page at Cursor.Offset, mirroring how Records pages Fetch. Records get the
+	// fake provider key and a stable identifier when they do not carry one; a
+	// page without scripted edges derives one seed-to-record edge per record.
+	CitationPages map[string][]CitationBatch
+	CitationErr   error
 }
 
 func NewFake(records ...Record) *Fake {
@@ -27,7 +33,8 @@ func NewFake(records ...Record) *Fake {
 		Available: true,
 		Capabilities: Capabilities{
 			Search: true, BooleanOperators: true, YearRange: true, CursorPaging: true,
-			ResolveByDOI: true, MaxPageSize: MaxPageSize, MaxRecords: GlobalCeiling,
+			ResolveByDOI: true, References: true, Citations: true,
+			MaxPageSize: MaxPageSize, MaxRecords: GlobalCeiling,
 		},
 		Records: records,
 	}
@@ -118,6 +125,69 @@ func (f *Fake) Fetch(ctx context.Context, translated TranslatedQuery, cursor Cur
 	return batch, nil
 }
 
+func (f *Fake) CitationPage(ctx context.Context, request CitationRequest, cursor Cursor, _ int) (CitationBatch, error) {
+	if err := request.Validate(); err != nil {
+		return CitationBatch{}, err
+	}
+	if f.Gate != nil {
+		select {
+		case <-f.Gate:
+		case <-ctx.Done():
+			return CitationBatch{}, ctx.Err()
+		}
+	}
+	if f.CitationErr != nil {
+		return CitationBatch{}, f.CitationErr
+	}
+	pages := f.CitationPages[request.Direction]
+	index := cursor.Offset
+	if index < 0 {
+		index = 0
+	}
+	if index >= len(pages) {
+		return CitationBatch{Records: []Record{}, Edges: []CitationEdge{}}, nil
+	}
+	page := pages[index]
+	if page.Provider == "" {
+		page.Provider = f.Key
+	}
+	if page.Direction == "" {
+		page.Direction = request.Direction
+	}
+	if page.Seed.DOI == "" && page.Seed.ProviderID == "" {
+		page.Seed = request.Seed
+	}
+	seed := f.citationSeed(request.Seed)
+	records := make([]Record, len(page.Records))
+	for i, record := range page.Records {
+		if record.Provider == "" {
+			record.Provider = f.Key
+		}
+		if record.ProviderID == "" {
+			record.ProviderID = "fake-" + strings.ToLower(TitleKey(record.Title))
+		}
+		records[i] = record
+	}
+	page.Records = records
+	edges := append([]CitationEdge(nil), page.Edges...)
+	if len(edges) == 0 {
+		for _, record := range records {
+			edges = append(edges, CitationEdge{From: seed, To: record.Endpoint()})
+		}
+	}
+	page.Edges = edges
+	return page, nil
+}
+
+func (f *Fake) citationSeed(id Identifier) CitationEndpoint {
+	doi := NormalizeDOI(id.DOI)
+	providerID := strings.TrimSpace(id.ProviderID)
+	if providerID == "" {
+		providerID = doi
+	}
+	return CitationEndpoint{Provider: f.Key, ProviderID: providerID, DOI: doi}
+}
+
 func (f *Fake) Resolve(_ context.Context, id Identifier) (Record, error) {
 	doi := NormalizeDOI(id.DOI)
 	for _, record := range f.Records {
@@ -130,3 +200,5 @@ func (f *Fake) Resolve(_ context.Context, id Identifier) (Record, error) {
 	}
 	return Record{}, &ProviderError{Provider: f.Key, Code: CodeNotFound, Message: "identifier not found"}
 }
+
+var _ CitationProvider = (*Fake)(nil)

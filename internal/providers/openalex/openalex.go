@@ -48,6 +48,7 @@ func (p *Provider) Describe() discovery.Descriptor {
 		Capabilities: discovery.Capabilities{
 			Search: true, BooleanOperators: true, FieldedSearch: true, YearRange: true,
 			LanguageFilter: true, OpenAccessFilter: true, CursorPaging: true, ResolveByDOI: true,
+			References: true, Citations: true,
 			MaxPageSize: 100, MaxRecords: discovery.GlobalCeiling,
 		},
 	}
@@ -108,11 +109,7 @@ func (p *Provider) Fetch(ctx context.Context, translated discovery.TranslatedQue
 		values.Set(param.Name, param.Value)
 	}
 	values.Set("per-page", strconv.Itoa(pageSize))
-	if cursor.Token == "" {
-		values.Set("cursor", "*")
-	} else {
-		values.Set("cursor", cursor.Token)
-	}
+	values.Set("cursor", openAlexCursor(cursor.Token))
 	if key := p.key(); key != "" {
 		values.Set("api_key", key)
 	}
@@ -129,8 +126,10 @@ func (p *Provider) Fetch(ctx context.Context, translated discovery.TranslatedQue
 		batch.HasMore = true
 		batch.Next = discovery.Cursor{Token: envelope.Meta.NextCursor}
 	}
-	total := envelope.Meta.Count
-	batch.Total = &total
+	if envelope.Meta.Count != nil {
+		total := *envelope.Meta.Count
+		batch.Total = &total
+	}
 	for _, work := range envelope.Results {
 		batch.Records = append(batch.Records, work.record())
 	}
@@ -138,6 +137,16 @@ func (p *Provider) Fetch(ctx context.Context, translated discovery.TranslatedQue
 }
 
 func (p *Provider) Resolve(ctx context.Context, id discovery.Identifier) (discovery.Record, error) {
+	work, err := p.resolveWork(ctx, id)
+	if err != nil {
+		return discovery.Record{}, err
+	}
+	return work.record(), nil
+}
+
+// resolveWork performs the identifier lookup shared by Resolve and citation
+// chasing, which needs the referenced works that a Record does not carry.
+func (p *Provider) resolveWork(ctx context.Context, id discovery.Identifier) (openAlexWork, error) {
 	doi := discovery.NormalizeDOI(id.DOI)
 	path := ""
 	switch {
@@ -146,7 +155,7 @@ func (p *Provider) Resolve(ctx context.Context, id discovery.Identifier) (discov
 	case id.ProviderID != "":
 		path = url.PathEscape(id.ProviderID)
 	default:
-		return discovery.Record{}, &discovery.ProviderError{Provider: Key, Code: discovery.CodeBadRequest, Message: "provide a DOI or OpenAlex identifier"}
+		return openAlexWork{}, &discovery.ProviderError{Provider: Key, Code: discovery.CodeBadRequest, Message: "provide a DOI or OpenAlex identifier"}
 	}
 	values := url.Values{}
 	if key := p.key(); key != "" {
@@ -158,18 +167,18 @@ func (p *Provider) Resolve(ctx context.Context, id discovery.Identifier) (discov
 	}
 	body, err := httpx.Get(ctx, p.config.HTTPClient, Key, rawURL, nil)
 	if err != nil {
-		return discovery.Record{}, err
+		return openAlexWork{}, err
 	}
 	var work openAlexWork
 	if err := json.Unmarshal(body, &work); err != nil || work.ID == "" {
-		return discovery.Record{}, invalidResponse("the OpenAlex response was not a work")
+		return openAlexWork{}, invalidResponse("the OpenAlex response was not a work")
 	}
-	return work.record(), nil
+	return work, nil
 }
 
 type worksEnvelope struct {
 	Meta struct {
-		Count      int    `json:"count"`
+		Count      *int   `json:"count"`
 		NextCursor string `json:"next_cursor"`
 	} `json:"meta"`
 	Results []openAlexWork `json:"results"`
@@ -186,6 +195,7 @@ type openAlexWork struct {
 	PrimaryLocation       *location        `json:"primary_location"`
 	BestOALocation        *location        `json:"best_oa_location"`
 	Type                  string           `json:"type"`
+	ReferencedWorks       []string         `json:"referenced_works"`
 	OpenAccess            *struct {
 		IsOA bool `json:"is_oa"`
 	} `json:"open_access"`
