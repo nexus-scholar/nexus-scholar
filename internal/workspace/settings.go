@@ -2,6 +2,7 @@ package workspace
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"net"
@@ -170,6 +171,40 @@ func (s *Store) ResolveAPIKey(ctx context.Context, provider string) (string, str
 		}
 	}
 	return "", "none"
+}
+
+// LLMBaseURL returns the stored base URL for one model provider, or "" when
+// unset or unknown. It is server-internal: HTTP exposes only the masked view.
+func (s *Store) LLMBaseURL(ctx context.Context, provider string) (string, error) {
+	return s.llmSetting(ctx, provider, llmBaseURLKey)
+}
+
+// LLMModel returns the stored model for one model provider, or "" when unset
+// or unknown. It is server-internal: HTTP exposes only the masked view.
+func (s *Store) LLMModel(ctx context.Context, provider string) (string, error) {
+	return s.llmSetting(ctx, provider, llmModelKey)
+}
+
+func (s *Store) llmSetting(ctx context.Context, provider string, key func(string) string) (string, error) {
+	known := false
+	for _, candidate := range llmProviders {
+		if provider == candidate {
+			known = true
+			break
+		}
+	}
+	if !known {
+		return "", nil
+	}
+	var value string
+	err := s.db.QueryRowContext(ctx, `SELECT value FROM installation_settings WHERE key=?`, key(provider)).Scan(&value)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(value), nil
 }
 
 // ContactEmail returns the effective polite-pool contact: the stored value
