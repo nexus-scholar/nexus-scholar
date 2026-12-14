@@ -28,6 +28,7 @@ const (
 	workspaceSchemaDiscovery  = 7
 	workspaceSchemaHandoff    = 8
 	workspaceSchemaRecon      = 9
+	workspaceSchemaBindings   = 10
 )
 
 type StaleDraftError struct {
@@ -80,10 +81,10 @@ func migrateDrafts(ctx context.Context, db *sql.DB) error {
 	if err := db.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&version); err != nil {
 		return err
 	}
-	if version == workspaceSchemaRecon {
+	if version == workspaceSchemaBindings {
 		return nil
 	}
-	if version != workspaceSchemaV1 && version != workspaceSchemaDrafts && version != workspaceSchemaProtocols && version != workspaceSchemaAssistance && version != workspaceSchemaCorpus && version != workspaceSchemaScreening && version != workspaceSchemaDiscovery && version != workspaceSchemaHandoff && version != workspaceSchemaRecon {
+	if version != workspaceSchemaV1 && version != workspaceSchemaDrafts && version != workspaceSchemaProtocols && version != workspaceSchemaAssistance && version != workspaceSchemaCorpus && version != workspaceSchemaScreening && version != workspaceSchemaDiscovery && version != workspaceSchemaHandoff && version != workspaceSchemaRecon && version != workspaceSchemaBindings {
 		return ErrUnavailable
 	}
 	tx, err := db.BeginTx(ctx, nil)
@@ -97,7 +98,7 @@ func migrateDrafts(ctx context.Context, db *sql.DB) error {
 	if err = tx.QueryRowContext(ctx, `PRAGMA user_version`).Scan(&version); err != nil {
 		return err
 	}
-	if version == workspaceSchemaRecon {
+	if version == workspaceSchemaBindings {
 		return nil
 	}
 	if version == workspaceSchemaV1 {
@@ -110,7 +111,7 @@ PRAGMA user_version=2;`)
 			return err
 		}
 		version = workspaceSchemaDrafts
-	} else if version != workspaceSchemaDrafts && version != workspaceSchemaProtocols && version != workspaceSchemaAssistance && version != workspaceSchemaCorpus && version != workspaceSchemaScreening && version != workspaceSchemaDiscovery && version != workspaceSchemaHandoff && version != workspaceSchemaRecon {
+	} else if version != workspaceSchemaDrafts && version != workspaceSchemaProtocols && version != workspaceSchemaAssistance && version != workspaceSchemaCorpus && version != workspaceSchemaScreening && version != workspaceSchemaDiscovery && version != workspaceSchemaHandoff && version != workspaceSchemaRecon && version != workspaceSchemaBindings {
 		return ErrUnavailable
 	}
 	if version == workspaceSchemaDrafts {
@@ -206,6 +207,21 @@ CREATE TABLE recon_sessions(id TEXT PRIMARY KEY, draft_id TEXT NOT NULL, draft_r
 CREATE INDEX recon_sessions_draft ON recon_sessions(draft_id,draft_revision,created_at);
 CREATE UNIQUE INDEX recon_sessions_current_origin ON recon_sessions(draft_id,draft_revision) WHERE status='current';
 PRAGMA user_version=9;`)
+		if err != nil {
+			return err
+		}
+		version = workspaceSchemaRecon
+	}
+	// v10 stores explicit direction bindings beside a draft revision. A binding
+	// names the exact frozen pool and distiller payload it was shaped on and
+	// records the anchors, evidence and draft scope the server re-derived, so a
+	// later preview can recheck it instead of trusting client evidence.
+	if version == workspaceSchemaRecon {
+		_, err = tx.ExecContext(ctx, `
+CREATE TABLE recon_bindings(id TEXT PRIMARY KEY, draft_id TEXT NOT NULL, draft_revision INTEGER NOT NULL, session_id TEXT NOT NULL REFERENCES recon_sessions(id), pool_id TEXT NOT NULL REFERENCES recon_pools(id), pool_fingerprint TEXT NOT NULL, payload_digest TEXT NOT NULL DEFAULT '', choice TEXT NOT NULL CHECK(choice IN ('pool','researcher','none')), direction TEXT NOT NULL DEFAULT '{}', accept_thin_pool INTEGER NOT NULL DEFAULT 0, anchors TEXT NOT NULL DEFAULT '[]', anchored_terms TEXT NOT NULL DEFAULT '{}', term_evidence TEXT NOT NULL DEFAULT '{}', scope TEXT NOT NULL, base_updated_at TEXT NOT NULL DEFAULT '', status TEXT NOT NULL CHECK(status IN ('current','superseded')), created_by TEXT NOT NULL, created_at TEXT NOT NULL, superseded_at TEXT NOT NULL DEFAULT '', FOREIGN KEY(draft_id,draft_revision) REFERENCES draft_revisions(draft_id,revision));
+CREATE INDEX recon_bindings_draft ON recon_bindings(draft_id,draft_revision,created_at);
+CREATE UNIQUE INDEX recon_bindings_current ON recon_bindings(draft_id,draft_revision) WHERE status='current';
+PRAGMA user_version=10;`)
 		if err != nil {
 			return err
 		}

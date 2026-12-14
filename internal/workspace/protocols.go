@@ -89,6 +89,11 @@ func (s *Store) CreatePreview(ctx context.Context, actor, workspaceID, draftID s
 	if d.TemplateID != "PRISMA_SLR" || d.TemplateVersion != "1" {
 		return Preview{}, ErrUnavailable
 	}
+	// Grounding lives beside the draft, not inside the intent bytes: a preview
+	// rechecks the stored binding instead of trusting the snapshot.
+	if err = s.requireReconBinding(ctx, tx, d); err != nil {
+		return Preview{}, err
+	}
 	id, err := newID("PRV-")
 	if err != nil {
 		return Preview{}, err
@@ -179,6 +184,11 @@ func (s *Store) ConfirmDraft(ctx context.Context, actor, workspaceID, draftID, k
 	}
 	if d.State != "draft" {
 		return Confirmation{}, ErrAlreadyConfirmed
+	}
+	// Recheck the binding at confirmation as well: a draft scope edited after
+	// the preview must not be committed under an older direction.
+	if err = s.requireReconBinding(ctx, tx, d); err != nil {
+		return Confirmation{}, err
 	}
 	var previewActor, previewDraft, draftDigest, templateID, templateVersion, compiler, expires, dataDigest string
 	var rev int

@@ -100,6 +100,10 @@ func protocolError(r *web.Request, err error) *web.Response {
 		path := "/api/v1/research/workspaces/" + url.PathEscape(r.PathValue("workspace")) + "/drafts/" + url.PathEscape(r.PathValue("draft"))
 		return response(map[string]any{"detail": map[string]any{"code": "STALE_DRAFT", "message": "Reload and compare the current draft.", "current_revision": stale.CurrentRevision, "reload_path": path}}).WithStatus(http.StatusConflict)
 	}
+	var staleBinding *workspace.StaleBindingError
+	if errors.As(err, &staleBinding) {
+		return staleBindingError(staleBinding)
+	}
 	var invalid *inception.Invalid
 	switch {
 	case errors.As(err, &invalid):

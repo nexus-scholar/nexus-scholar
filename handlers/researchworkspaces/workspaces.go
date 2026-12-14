@@ -67,6 +67,8 @@ type Store interface {
 	FreezeReconSession(context.Context, string, string, string, int, string) (workspace.ReconSession, error)
 	GetReconSession(context.Context, string, string, string) (workspace.ReconSession, error)
 	DistillReconSession(context.Context, string, string, string) (workspace.ReconSession, error)
+	BindReconDirection(context.Context, string, string, string, workspace.BindReconInput) (workspace.ReconBinding, error)
+	GetReconBinding(context.Context, string, string, string) (workspace.ReconBinding, error)
 	GetSettings(context.Context, string) (workspace.SettingsView, error)
 	UpdateSettings(context.Context, string, workspace.SettingsPatch) (workspace.SettingsView, error)
 }

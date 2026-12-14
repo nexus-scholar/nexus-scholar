@@ -290,7 +290,7 @@ func decodeManifest(raw []byte) (manifestResult, error) {
 	if _, err := time.Parse(time.RFC3339Nano, decoded.CreatedAt); err != nil {
 		return manifestResult{}, ErrInvalidPackage
 	}
-	if decoded.SchemaVersion < workspaceSchemaV1 || decoded.SchemaVersion > workspaceSchemaRecon || decoded.AuditTailSequence < 1 || !validHex(decoded.AuditTailHash, 64) {
+	if decoded.SchemaVersion < workspaceSchemaV1 || decoded.SchemaVersion > workspaceSchemaBindings || decoded.AuditTailSequence < 1 || !validHex(decoded.AuditTailHash, 64) {
 		return manifestResult{}, ErrInvalidPackage
 	}
 	return manifestResult{BackupManifest: decoded, Digest: digestBytes(raw)}, nil

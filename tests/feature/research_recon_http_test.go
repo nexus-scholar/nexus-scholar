@@ -3,10 +3,12 @@ package feature_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"testing"
 
 	"app/internal/discovery"
+	"app/internal/recon"
 	"app/internal/workspace"
 )
 
@@ -157,4 +159,199 @@ func TestResearchReconHTTP(t *testing.T) {
 	if status != http.StatusNotFound {
 		t.Fatalf("cross-workspace freeze: %d %s", status, body)
 	}
+}
+
+func TestResearchReconBindingHTTP(t *testing.T) {
+	ctx := context.Background()
+	root := t.TempDir()
+	store, err := workspace.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	actor, err := store.LocalActor(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	year := 2022
+	records := make([]discovery.Record, 0, 12)
+	for i := 0; i < 12; i++ {
+		records = append(records, discovery.Record{
+			ProviderID: fmt.Sprintf("W%d", i), Title: fmt.Sprintf("Weed detection trial %d", i),
+			Abstract: "Weed detection improves precision mapping.", DOI: fmt.Sprintf("10.1000/bind-%02d", i), Year: &year,
+		})
+	}
+	store.SetDiscoveryProviders(discoveryHTTPRegistry(records...))
+	ws, err := store.Create(ctx, actor, "recon-bind-ws", "Recon bind")
+	if err != nil {
+		t.Fatal(err)
+	}
+	draft := discoveryHTTPDraft(t, store, actor, ws.ID)
+	options := workspace.DiscoveryOptions{
+		Scope: workspace.DiscoveryScope{Kind: "draft", ID: draft.ID}, Purpose: discovery.PurposeExploratory,
+	}
+	run, err := store.StartDiscovery(ctx, actor, ws.ID, "recon-bind-run", options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if run.Status != discovery.RunSucceeded || run.RecordCount != 12 {
+		t.Fatalf("source run: %+v", run)
+	}
+
+	h := startResearchHTTP(t, store, actor)
+	h.login(t)
+	base := "/api/v1/research/workspaces/" + ws.ID + "/recon"
+
+	get := func(path string) (int, []byte) {
+		t.Helper()
+		return h.request(t, "GET", path, "", headersFor(h, t))
+	}
+	post := func(path string, payload any) (int, []byte) {
+		t.Helper()
+		headers := headersFor(h, t)
+		headers["Content-Type"] = "application/json"
+		raw, err := json.Marshal(payload)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return h.request(t, "POST", path, string(raw), headers)
+	}
+	postKey := func(path, key string, payload any) (int, []byte) {
+		t.Helper()
+		headers := headersFor(h, t)
+		headers["Content-Type"] = "application/json"
+		headers["Idempotency-Key"] = key
+		raw, err := json.Marshal(payload)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return h.request(t, "POST", path, string(raw), headers)
+	}
+
+	status, body := post(base+"/sessions", map[string]any{
+		"draft_id": draft.ID, "draft_revision": draft.Revision, "discovery_run_id": run.ID,
+	})
+	if status != http.StatusCreated {
+		t.Fatalf("freeze: %d %s", status, body)
+	}
+	var session workspace.ReconSession
+	if err := json.Unmarshal(body, &session); err != nil {
+		t.Fatal(err)
+	}
+	if status, body = post(base+"/sessions/"+session.ID+"/distillations", map[string]any{}); status != http.StatusOK {
+		t.Fatalf("distill: %d %s", status, body)
+	}
+	var distilled workspace.ReconSession
+	if err := json.Unmarshal(body, &distilled); err != nil || distilled.Payload == nil {
+		t.Fatalf("distilled: %s %v", body, err)
+	}
+	directions := recon.GroundedDirections(distilled.Payload.MicroTaxonomy)
+	if len(directions) == 0 {
+		t.Fatal("the pool derived no directions")
+	}
+	bindings := base + "/sessions/" + session.ID + "/bindings"
+
+	if status, body = get(bindings); status != http.StatusNotFound {
+		t.Fatalf("missing binding: %d %s", status, body)
+	}
+	if status, body = post(bindings, map[string]any{}); status != http.StatusUnprocessableEntity || problemCode(body) != "NO_DIRECTION" {
+		t.Fatalf("no direction: %d %s", status, body)
+	}
+	if status, body = post(bindings, map[string]any{"direction": "not a derived direction"}); status != http.StatusUnprocessableEntity || problemCode(body) != "DIRECTION_UNKNOWN" {
+		t.Fatalf("unknown direction: %d %s", status, body)
+	}
+	status, body = post(bindings, map[string]any{"direction": directions[0].Label, "base_updated_at": draft.Digest})
+	if status != http.StatusCreated {
+		t.Fatalf("bind: %d %s", status, body)
+	}
+	var binding workspace.ReconBinding
+	if err := json.Unmarshal(body, &binding); err != nil {
+		t.Fatal(err)
+	}
+	if binding.ID == "" || binding.Choice != "pool" || !binding.Direction.Grounded || len(binding.Anchors) < 2 ||
+		binding.PoolFingerprint != session.Pool.Fingerprint || binding.Status != "current" {
+		t.Fatalf("unexpected binding: %+v", binding)
+	}
+	if status, body = get(bindings); status != http.StatusOK {
+		t.Fatalf("read binding: %d %s", status, body)
+	}
+	var read workspace.ReconBinding
+	if err := json.Unmarshal(body, &read); err != nil || read.ID != binding.ID || read.Stale {
+		t.Fatalf("read binding: %s %v", body, err)
+	}
+
+	// A second choice supersedes the first inside the same revision.
+	if status, body = post(bindings, map[string]any{"skip": true}); status != http.StatusCreated {
+		t.Fatalf("skip: %d %s", status, body)
+	}
+	if status, body = get(bindings); status != http.StatusOK {
+		t.Fatalf("read skip: %d %s", status, body)
+	}
+	if err := json.Unmarshal(body, &read); err != nil || read.Choice != "none" || len(read.Anchors) != 0 {
+		t.Fatalf("skip binding: %s %v", body, err)
+	}
+
+	// Moving the draft's language scope makes the bound direction stale.
+	var snapshot struct {
+		Intent       map[string]json.RawMessage `json:"intent"`
+		FieldOrigins map[string]string          `json:"field_origins"`
+	}
+	if err := json.Unmarshal(draft.Snapshot, &snapshot); err != nil {
+		t.Fatal(err)
+	}
+	snapshot.Intent["language_scope"] = json.RawMessage(`{"mode":"restricted","languages":["en","fr"]}`)
+	changedSnapshot, err := json.Marshal(snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	edited, err := store.SaveDraft(ctx, actor, ws.ID, draft.ID, "recon-bind-save", draft.Revision, draft.TemplateID, draft.TemplateVersion, changedSnapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if status, body = get(bindings); status != http.StatusOK {
+		t.Fatalf("stale read: %d %s", status, body)
+	}
+	if err := json.Unmarshal(body, &read); err != nil || !read.Stale || read.StaleCode != "SCOPE_CHANGED" {
+		t.Fatalf("stale binding: %s %v", body, err)
+	}
+	draftBase := "/api/v1/research/workspaces/" + ws.ID + "/drafts/" + draft.ID
+	if status, body = post(draftBase+"/previews", map[string]any{"expected_revision": edited.Revision}); status != http.StatusConflict || problemCode(body) != "STALE_BINDING" {
+		t.Fatalf("preview after a scope change: %d %s", status, body)
+	}
+	if status, body = postKey(draftBase+"/confirmations", "recon-bind-confirm", map[string]any{
+		"preview_id": "PRV-missing", "fingerprint": "sha256:missing", "acknowledgments": []string{"IMMUTABLE_PROTOCOL_V1"},
+	}); status != http.StatusConflict || problemCode(body) != "STALE_BINDING" {
+		t.Fatalf("confirmation after a scope change: %d %s", status, body)
+	}
+
+	// A fresh session on the new revision can bind again and unblock preview.
+	nextRun, err := store.StartDiscovery(ctx, actor, ws.ID, "recon-bind-run-2", options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if status, body = post(base+"/sessions", map[string]any{
+		"draft_id": draft.ID, "draft_revision": edited.Revision, "discovery_run_id": nextRun.ID,
+	}); status != http.StatusCreated {
+		t.Fatalf("second freeze: %d %s", status, body)
+	}
+	var next workspace.ReconSession
+	if err := json.Unmarshal(body, &next); err != nil {
+		t.Fatal(err)
+	}
+	if status, body = post(base+"/sessions/"+next.ID+"/bindings", map[string]any{"skip": true}); status != http.StatusCreated {
+		t.Fatalf("second bind: %d %s", status, body)
+	}
+	if status, body = post(draftBase+"/previews", map[string]any{"expected_revision": edited.Revision}); status != http.StatusCreated {
+		t.Fatalf("preview after rebinding: %d %s", status, body)
+	}
+}
+
+func problemCode(body []byte) string {
+	var problem struct {
+		Detail struct {
+			Code string `json:"code"`
+		} `json:"detail"`
+	}
+	_ = json.Unmarshal(body, &problem)
+	return problem.Detail.Code
 }
