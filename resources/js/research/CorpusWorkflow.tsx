@@ -26,42 +26,21 @@ export default function CorpusWorkflow({
 
     return (
         <div hidden={view !== 'corpus' && view !== 'screening'}>
-            <Card className={view === 'corpus' ? undefined : 'hidden'} aria-labelledby="corpus-view-title">
-                <CardHeader>
-                    <CardTitle
-                        id="corpus-view-title"
-                        role="heading"
-                        aria-level={2}
-                        className="font-serif text-4xl"
-                    >
-                        Corpus
-                    </CardTitle>
-                    <CardDescription>{title}</CardDescription>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-4">
-                    <CorpusPanel
-                        workspace={workspace}
-                        reviewId={reviewId}
-                        disabled={disabled}
-                        active={view === 'corpus'}
-                        snapshot={snapshot}
-                        onSnapshot={setSnapshot}
-                    />
-                    {snapshot && (
-                        <div>
-                            <Button onClick={() => onView('screening')}>Open screening</Button>
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
+            <div className={view === 'corpus' ? undefined : 'hidden'}>
+                <CorpusPanel
+                    workspace={workspace}
+                    reviewId={reviewId}
+                    title={title}
+                    disabled={disabled}
+                    active={view === 'corpus'}
+                    snapshot={snapshot}
+                    onSnapshot={setSnapshot}
+                    onOpenScreening={() => onView('screening')}
+                />
+            </div>
             <Card className={view === 'screening' ? undefined : 'hidden'} aria-labelledby="screening-view-title">
                 <CardHeader>
-                    <CardTitle
-                        id="screening-view-title"
-                        role="heading"
-                        aria-level={2}
-                        className="font-serif text-4xl"
-                    >
+                    <CardTitle id="screening-view-title" role="heading" aria-level={2} className="font-serif text-4xl">
                         Screening
                     </CardTitle>
                     <CardDescription>{title}</CardDescription>
