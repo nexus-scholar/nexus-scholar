@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 
 import type { CorpusSnapshot, View } from './api';
 import CorpusPanel from './CorpusPanel';
-import ScreeningPanel from './ScreeningPanel';
+import ScreeningPanel from './screening/ScreeningPanel';
 
 export default function CorpusWorkflow({
     workspace,
@@ -38,28 +38,41 @@ export default function CorpusWorkflow({
                     onOpenScreening={() => onView('screening')}
                 />
             </div>
-            <Card className={view === 'screening' ? undefined : 'hidden'} aria-labelledby="screening-view-title">
-                <CardHeader>
-                    <CardTitle id="screening-view-title" role="heading" aria-level={2} className="font-serif text-4xl">
-                        Screening
-                    </CardTitle>
-                    <CardDescription>{title}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    {snapshot ? (
-                        <ScreeningPanel workspace={workspace} reviewId={reviewId} disabled={disabled} />
-                    ) : (
-                        <div className="flex flex-col items-start gap-3">
-                            <p className="text-sm text-muted-foreground">
-                                Open Corpus to check its status or accept the records you want to screen.
-                            </p>
-                            <Button variant="outline" onClick={() => onView('corpus')}>
-                                Open corpus
-                            </Button>
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
+            <div className={view === 'screening' ? undefined : 'hidden'}>
+                {snapshot ? (
+                    <ScreeningPanel
+                        workspace={workspace}
+                        reviewId={reviewId}
+                        title={title}
+                        active={view === 'screening'}
+                        disabled={disabled}
+                    />
+                ) : (
+                    <Card aria-labelledby="screening-view-title">
+                        <CardHeader>
+                            <CardTitle
+                                id="screening-view-title"
+                                role="heading"
+                                aria-level={2}
+                                className="font-serif text-4xl"
+                            >
+                                Screening
+                            </CardTitle>
+                            <CardDescription>{title}</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="flex flex-col items-start gap-3">
+                                <p className="text-sm text-muted-foreground">
+                                    Open Corpus to check its status or accept the records you want to screen.
+                                </p>
+                                <Button variant="outline" onClick={() => onView('corpus')}>
+                                    Open corpus
+                                </Button>
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
+            </div>
         </div>
     );
 }
