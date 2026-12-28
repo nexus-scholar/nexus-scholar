@@ -70,6 +70,30 @@ footer{border-top:1px solid var(--line);padding:32px 0}
  footer{flex-wrap:wrap}
  footer strong{width:100%}
 }
+.language{border:1px solid var(--line);padding:4px 10px;border-radius:8px}
+html[dir=rtl] body{font-family:Tahoma,"Segoe UI",sans-serif;line-height:1.85}
+html[dir=rtl] h1{direction:ltr;text-align:right;font-family:"Segoe UI",Arial,sans-serif}
+html[dir=rtl] :is(h2,h3,small){letter-spacing:normal;line-height:1.45}
+html[dir=rtl] small{font-family:inherit;font-size:.9rem}
+html[dir=rtl] .hero small:before{margin:0 0 0 12px}
+html[dir=rtl] .actions{flex-wrap:wrap;gap:12px 20px}
+html[dir=rtl] article div a{unicode-bidi:isolate}
+@media screen and (max-width:440px){
+ nav{gap:10px;font-size:13px}
+ nav .button,.language{padding:5px 7px}
+ nav a[href="#work"]{display:none}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+ @keyframes arrive{from{opacity:.25;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+ .hero>div,.arrive{animation:arrive .52s ease-out}
+ .grid .arrive:nth-child(even){animation-duration:.66s}
+ .button,.language,.hero img,body:not(.cv) article{transition:translate .24s ease,box-shadow .24s ease,border-color .24s ease}
+ @media (hover:hover){
+  .button:hover,.language:hover,body:not(.cv) article:hover{translate:0 -3px}
+  body:not(.cv) article:hover{box-shadow:0 9px 20px #102e3910}
+  .hero img:hover{translate:0 -6px}
+ }
+}
 @page{size:A4;margin:17mm}
 @media print{
  header,footer,.skip,.hero img,.actions,article div{display:none}
@@ -85,3 +109,4 @@ footer{border-top:1px solid var(--line);padding:32px 0}
  .links a:nth-child(3)::after{content:" /in/mouadhbekhouche"}
  .links a:last-child{display:none}
 }
+picture{display:contents}
