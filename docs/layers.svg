@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 460" fill="none" stroke="#102e39" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+ <defs>
+  <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="1" stroke="none" fill="#89aca4"/></pattern>
+  <path id="tile" d="M46 0Q35-6 46-12L238-111Q250-117 262-111L454-12Q465-6 454 0L262 100Q250 106 238 100Z"/>
+  <path id="star" d="M0-18Q1-2 15 0Q1 2 0 18Q-1 2-15 0Q-1-2 0-18Z" fill="#ffbd49"/>
+ </defs>
+ <circle cx="250" cy="228" r="222" fill="url(#dots)" stroke="none" opacity=".55"/>
+ <use href="#tile" y="340" fill="#c7ded6" stroke="none"/>
+ <use href="#tile" y="323" fill="#102e39"/>
+ <use href="#tile" y="314" fill="#137b76"/>
+ <g transform="matrix(1 .52 -1 .52 250 308)" stroke="#eefafa" stroke-width="4">
+  <path d="M-80 0H-32M0-30V-62H74M0 30V62H74"/>
+  <rect x="-22" y="-22" width="44" height="44" transform="rotate(45)" fill="#ffbd49" stroke="#102e39"/>
+  <circle cx="74" cy="62" r="14" fill="#fffaf0"/><circle cx="74" cy="-62" r="14" fill="#fffaf0"/>
+ </g>
+ <path d="M40 124V308M460 124V308M250 215V407" stroke-dasharray="3 7" stroke-width="1.5"/>
+ <use href="#tile" y="232" fill="#102e39"/>
+ <use href="#tile" y="224" fill="#9be3cd"/>
+ <g transform="matrix(1 .52 -1 .52 250 218)">
+  <path d="M-73 15H74M-73 37H74M-73 59H74M-73 81H74M-48 0V90M10 0V90M54 0V90" stroke="#27736a" stroke-width="2"/>
+  <rect x="10" y="37" width="44" height="22" fill="#ffbd49"/>
+ </g>
+ <use href="#tile" y="141" fill="#102e39"/>
+ <use href="#tile" y="132" fill="#fffdf6"/>
+ <g transform="matrix(1 .52 -1 .52 250 126)">
+  <path d="M-91-74H-4" stroke-width="11"/>
+  <path d="M-90-48H48M-90-30H10M-90-12H-24M-90 6H-14" stroke="#88a4a2" stroke-width="5"/>
+  <path d="M-90 36H62" stroke="#ffbd49" stroke-width="19"/>
+  <path d="M-90 36H54M-90 57H84M-90 77H-2" stroke-width="4"/>
+  <path d="M18 7L39-20L56-6L86-49" stroke="#08786c" stroke-width="6"/>
+  <circle cx="86" cy="-49" r="7" fill="#ffbd49"/>
+ </g>
+ <use href="#star" x="87" y="54"/><use href="#star" x="404" y="386"/>
+ <path d="M421 48h16m-8-8v16M78 394h14m-7-7v14"/>
+</svg>
