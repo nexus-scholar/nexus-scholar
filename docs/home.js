@@ -3,8 +3,8 @@ const preference = 'mouadh-home-language';
 
 // Explicit language URLs stay shareable. Only the directory URL uses the preference.
 try {
-  if (location.pathname.endsWith('/') && localStorage.getItem(preference) === 'ar') {
-    location.replace('ar.html' + location.search + location.hash);
+  if (document.documentElement.lang === 'en' && localStorage.getItem(preference) === 'ar') {
+    location.replace('ar/' + location.search + location.hash);
   }
 } catch {
   // Both pages still work when browser storage is disabled.
