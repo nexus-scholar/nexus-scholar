@@ -1,0 +1,158 @@
+/* CV only; shared home styles remain unchanged. */
+.resume main{max-width:1060px;width:min(1060px,90%);margin:46px auto 64px}
+.resume .resume-heading{padding:0 0 30px;border-bottom:3px solid var(--ink)}
+.resume .eyebrow{font:650 12px/1.3 Consolas,monospace;color:var(--teal);text-transform:uppercase;letter-spacing:.1em}
+.resume .eyebrow span{color:var(--gold);padding:0 .35em}
+.resume h1{font-size:clamp(2.5rem,6vw,4.15rem);letter-spacing:-.052em;margin:16px 0 9px;line-height:1}
+.resume .role{font-size:clamp(1rem,2vw,1.3rem);font-weight:650;color:var(--ink);margin:0 0 18px}
+.resume .role span{color:var(--teal)}
+.resume .summary{font-size:1rem;max-width:88ch;margin:0 0 16px}
+.resume .contact-list{display:flex;gap:6px 18px;flex-wrap:wrap;align-items:baseline;font-size:14px;overflow-wrap:anywhere}
+.resume .contact-list a{font-weight:600}
+.resume .resume-section{display:grid;grid-template-columns:190px minmax(0,1fr);column-gap:30px;padding:25px 0;border-bottom:1px solid var(--line);align-items:start}
+.resume .resume-section h2{font-size:1.2rem;line-height:1.3;letter-spacing:-.025em;margin:0;color:var(--teal)}
+.resume .entries{display:grid;gap:19px;min-width:0}
+.resume .entry-head{display:flex;align-items:baseline;justify-content:space-between;gap:14px}
+.resume .entry h3{font-size:1.075rem;font-weight:700;line-height:1.25;letter-spacing:-.015em;margin:0}
+.resume .organization{font-size:.88rem;font-weight:600;color:var(--text);margin:4px 0 0}
+.resume .date{white-space:nowrap;font:600 .77rem/1.4 Consolas,monospace;color:var(--teal)}
+.resume .entry p:not(.organization){font-size:.92rem;margin:5px 0 0;line-height:1.45}
+.resume .skills-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 26px}
+.resume .skills-grid p,.resume .language-list{font-size:.92rem;line-height:1.45;margin:0}
+.resume .skills-grid strong{color:var(--ink)}
+.resume .project a{white-space:nowrap}
+@media screen and (max-width:760px){
+  .resume main{margin:30px auto 40px;width:90%}
+  .resume .resume-section{grid-template-columns:1fr;gap:14px;padding:22px 0}
+  .resume .entry-head{flex-wrap:wrap;gap:3px 10px}
+  .resume .date{white-space:normal}
+  .resume .skills-grid{grid-template-columns:1fr;gap:8px}
+  .resume .role{line-height:1.5}
+  .resume nav .button{white-space:nowrap}
+}
+@media screen and (max-width:400px){
+  .resume nav>a[href="https://mouadh.info/#work"]{display:none}
+}
+@page{size:A4;margin:13mm 14mm 12mm}
+@media print{
+  :root{--ink:#172b35;--teal:#19584f;--text:#263840;--line:#bdc7c8;--paper:white}
+  body.resume{background:#fff;color:var(--ink);font:10pt/1.27 "Arial",sans-serif}
+  .resume main{width:100%;max-width:none;margin:0}
+  .resume .resume-heading{padding:0 0 7pt;border-bottom:1.3pt solid var(--ink)}
+  .resume .eyebrow{font:600 8.2pt/1.1 Arial,sans-serif;letter-spacing:.04em}
+  .resume h1{font:700 25pt/1.0 Arial,sans-serif;letter-spacing:-.5pt;margin:4pt 0}
+  .resume .role{font-size:10.5pt;margin:0 0 5pt}
+  .resume .summary{font-size:9.6pt;line-height:1.25;margin:0 0 5pt;max-width:none}
+  .resume .contact-list{display:flex;gap:1pt 9pt;font-size:8.7pt;margin:0}
+  .resume .contact-list a{color:var(--ink);font-weight:400}
+  .resume .resume-section{display:block;padding:6pt 0;border-bottom:.55pt solid var(--line)}
+  .resume .resume-section h2{font:700 11pt/1.15 Arial,sans-serif;color:var(--teal);margin:0 0 3pt;letter-spacing:0;break-after:avoid}
+  .resume .entries{display:block}
+  .resume .entry{margin:0 0 4pt;break-inside:avoid}
+  .resume .entry:last-child{margin-bottom:0}
+  .resume .entry-head{display:flex;gap:5pt;align-items:baseline;justify-content:space-between}
+  .resume .entry h3{font:700 10pt/1.15 Arial,sans-serif;letter-spacing:0}
+  .resume .organization{font:600 9pt/1.2 Arial,sans-serif;margin:1pt 0 0;color:var(--text)}
+  .resume .date{font:400 8.6pt/1.2 Arial,sans-serif;color:var(--text)}
+  .resume .entry p:not(.organization){font-size:9.25pt;line-height:1.22;margin:1pt 0 0}
+  .resume .skills-grid{display:block}
+  .resume .skills-grid p,.resume .language-list{font-size:9.25pt;line-height:1.25;margin:0 0 1pt}
+  .resume .skills-grid p:last-child{margin:0}
+  .resume .project a{font-weight:400;color:var(--teal);text-decoration:underline}
+  .resume section:last-child{border:0;padding-bottom:0}
+}
+
+/* Narrative edition: make the engineering decisions the focal point. */
+.narrative .summary{font-size:1.04rem;line-height:1.58;max-width:85ch}
+.narrative .project h3{font-size:1.15rem;line-height:1.3}
+.narrative .project .date{font:600 .78rem/1.4 "Segoe UI",Arial,sans-serif;white-space:normal;text-align:right;max-width:40%}
+.narrative .project p:not(.organization){font-size:.97rem;line-height:1.52;margin:7px 0 0}
+.narrative .resume-heading{padding-bottom:32px}
+@media screen and (max-width:760px){.narrative .project .date{max-width:100%;text-align:left}.narrative .summary{font-size:1rem}}
+@media print{
+  .narrative .summary{font-size:9.7pt;line-height:1.25;margin:0 0 4pt;max-width:none}
+  .narrative .resume-heading{padding-bottom:7pt}
+  .narrative .project h3{font-size:10pt;line-height:1.18}
+  .narrative .project .date{font-size:8.7pt;line-height:1.18;font-weight:400}
+  .narrative .project p:not(.organization){font-size:9.4pt;line-height:1.25;margin:1pt 0 0}
+  .narrative .entry{margin-bottom:4.5pt}
+}
+
+
+/* Screen edition: richer reading experience without changing the approved PDF. */
+@media screen {
+  .narrative main {width:min(1120px,calc(100% - 48px));margin:48px auto 70px}
+  .narrative .resume-heading {padding:clamp(24px,4vw,48px);background:var(--card);border:1px solid var(--line);border-radius:20px;border-top:4px solid var(--teal)}
+  .narrative .resume-heading h1 {font-size:clamp(2.5rem,6.6vw,4.65rem);overflow-wrap:anywhere}
+  .narrative .role{font-size:clamp(1.05rem,2.2vw,1.45rem);color:var(--teal);margin-bottom:22px}
+  .narrative .summary{max-width:76ch}
+  .narrative .contact-list{margin-top:24px;padding-top:20px;border-top:1px solid var(--line);gap:9px 18px}
+  .narrative .cv-index{display:flex;align-items:center;gap:9px 18px;flex-wrap:wrap;padding:24px 0 4px;font-size:.84rem}
+  .narrative .cv-index a{border:1px solid var(--line);border-radius:999px;padding:7px 13px;background:var(--card)}
+  .narrative .resume-section {padding:34px 0;grid-template-columns:minmax(125px,180px) minmax(0,1fr);gap:24px 30px;scroll-margin-top:20px}
+  .narrative .resume-section h2{position:sticky;top:24px;font-size:1.25rem}
+  .narrative .entry h3{font-size:1.12rem}
+  .narrative .entry p:not(.organization){font-size:1rem;line-height:1.62}
+  .narrative .project {padding:22px 24px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+  .narrative .project .date{color:var(--teal);font-size:.8rem}
+  .narrative .project a {text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;white-space:normal}
+  .narrative .cv-index a:hover{border-color:var(--teal)}
+  .narrative .site-header nav,.narrative footer{width:min(1120px,calc(100% - 48px))}
+}
+@media screen and (max-width:760px){
+  .narrative main{width:calc(100% - 32px);margin:28px auto 44px}
+  .narrative .resume-heading{padding:24px 20px}
+  .narrative .resume-section{grid-template-columns:1fr;padding:25px 0;gap:16px}
+  .narrative .resume-section h2{position:static}
+  .narrative .project{padding:18px}
+  .narrative .project .date{max-width:100%;text-align:left}
+  .narrative .site-header nav,.narrative footer{width:calc(100% - 32px)}
+  .narrative .entry-head {flex-wrap:wrap}
+}
+@media print{.narrative .cv-index{display:none}}
+/* Match the deployed portfolio composition, not a separate CV design system. */
+@media screen {
+  :root{--wash:#e6f4ec;--accent:#126657;--rule:#d6ded5}
+  .narrative main{width:min(1180px,90%);margin:0 auto 64px}
+  .narrative .site-header nav,.narrative footer{width:min(1180px,90%);font-size:16px;gap:clamp(14px,2.3vw,36px)}
+  .narrative .site-header .brand{font-size:18px;letter-spacing:-.02em}
+  .narrative .site-header .brand b{font-size:16px;padding:8px 11px}
+  .narrative .site-header .button{box-shadow:none;border-radius:10px}
+  .narrative .resume-heading{padding:clamp(44px,5.2vw,82px) 0 30px;background:transparent;border:0;border-radius:0}
+  .narrative .eyebrow{display:flex;align-items:center;gap:9px;letter-spacing:.12em}
+  .narrative .eyebrow::before{content:"";display:inline-block;width:9px;height:9px;background:var(--gold);border:1px solid var(--ink);transform:rotate(45deg);margin-right:4px}
+  .narrative .resume-heading h1{font-size:clamp(2.85rem,6.6vw,5.35rem);margin:20px 0 20px;isolation:isolate;letter-spacing:-.065em}
+  .narrative .resume-heading h1 em{display:inline-block;position:relative;color:var(--teal)}
+  .narrative .resume-heading h1 em::after{content:"";position:absolute;bottom:-.04em;left:0;width:100%;height:.09em;background:var(--gold);z-index:-1}
+  .narrative .role{color:var(--ink);font-weight:700;margin:0 0 24px;line-height:1.4}
+  .narrative .summary{font-size:clamp(1rem,1.5vw,1.17rem);line-height:1.65;max-width:76ch}
+  .narrative .contact-list{border:0;padding:18px 0 0;margin-top:16px}
+  .narrative .cv-index{border-top:1px solid var(--line);padding:18px 0 26px}
+  .narrative .cv-index a{border-radius:8px;background:transparent;padding:6px 11px}
+  .narrative .resume-section{display:block;padding:0;border:0;margin:0 0 64px}
+  .narrative .section-label{display:flex;align-items:center;gap:16px;font:600 .8rem/1.5 Consolas,monospace;color:var(--teal);letter-spacing:.09em;text-transform:uppercase}
+  .narrative .section-label::after{content:"";height:1px;flex:1;background:var(--line)}
+  .narrative .resume-section h2{position:static;margin:12px 0 26px;font-size:clamp(1.9rem,3.6vw,3.1rem);color:var(--ink);letter-spacing:-.045em}
+  .narrative .entries{gap:0}
+  .narrative .entry:not(.project){padding:22px 0;border-top:1px solid var(--line);max-width:920px}
+  .narrative section[aria-labelledby="projects"] .entries{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+  .narrative .project{padding:26px;border-radius:20px}
+  .narrative .project:nth-child(3){background:var(--wash);border-color:var(--rule)}
+  .narrative .project .entry-head{display:flex;flex-direction:column-reverse;align-items:flex-start;gap:8px}
+  .narrative .project .date{max-width:none;text-align:left;color:var(--teal);text-transform:uppercase;letter-spacing:.07em;font:600 .78rem/1.4 Consolas,monospace}
+  .narrative .project h3{font-size:clamp(1.3rem,2vw,1.7rem);line-height:1.18;letter-spacing:-.035em}
+  .narrative .project p:not(.organization){line-height:1.65;margin-top:14px}
+  .narrative .entry:not(.project) .date{font-size:.84rem}
+}
+@media screen and (prefers-color-scheme:dark){:root{--wash:#163c3e;--accent:#176e62;--rule:#38535a}}
+@media screen and (max-width:760px){
+  .narrative .site-header nav,.narrative footer{font-size:14px;gap:12px}
+  .narrative .site-header .research-nav{display:none}
+  .narrative .site-header .brand b{font-size:14px;padding:6px 8px}
+  .narrative .resume-heading{padding:44px 0 24px}
+  .narrative section[aria-labelledby="projects"] .entries{grid-template-columns:1fr;gap:16px}
+  .narrative .project{padding:21px}
+  .narrative .resume-section{margin-bottom:48px}
+  .narrative .cv-index{gap:8px}
+}
+@media print{.narrative .section-label{display:none}.narrative h1 em{color:inherit;font-style:normal}}
