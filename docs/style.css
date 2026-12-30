@@ -36,6 +36,8 @@ h2{font-size:clamp(2rem,4vw,3rem);margin:10px 0 30px}
 article{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;padding:clamp(22px,2.5vw,36px);background:var(--card)}
 article:nth-child(4){background:#e1f3eb}
 article:hover{border-color:var(--teal)}
+#laravel-tenant-sqlite small{display:flex;align-items:center;justify-content:space-between;margin-block:-8px}
+#laravel-tenant-sqlite div{gap:8px 14px}
 h3{font-size:1.64rem;margin-top:14px}
 h3 a{color:inherit}
 article div{margin-top:auto;padding-top:12px;font-size:15px;flex-wrap:wrap;gap:18px}
