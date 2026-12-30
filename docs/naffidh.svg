@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512" role="img" aria-labelledby="name">
+  <title id="name">Naffidh · نَفِّذْ</title>
+  <defs>
+    <linearGradient id="teal" x2=".75" y2="1">
+      <stop stop-color="#14665a"/>
+      <stop offset="1" stop-color="#0b3836"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="124" height="124" rx="30" fill="url(#teal)"/>
+  <g fill="#fffdf7">
+    <path d="M29 60v9c0 17 12 27 29 27h12c17 0 29-10 29-27V44" fill="none" stroke="#fffdf7" stroke-width="12"/>
+    <circle cx="29" cy="58" r="12"/>
+    <rect x="87" y="31" width="24" height="24" rx="6"/>
+  </g>
+  <rect x="52" y="33" width="24" height="24" rx="4" transform="rotate(45 64 45)" fill="#f3d495"/>
+</svg>

@@ -1,0 +1,125 @@
+/* Home pages only. The printable CV keeps its own layout. */
+:root{--wash:#e6f4ec;--accent:#126657;--rule:#d6ded5;--tint:#fff1d2}
+html{scroll-padding-top:24px}
+nav,main,footer{width:min(1180px,90%)}
+nav{gap:clamp(16px,2.3vw,36px);font-size:16px}
+.brand,footer strong{margin:0;margin-inline-end:auto}
+.brand{font-size:18px;letter-spacing:-.02em}
+.brand b{font-size:16px;padding:8px 11px;direction:ltr}
+.language{padding:6px 14px}
+.button{background:var(--ink);box-shadow:none;border-radius:10px}
+.hero{position:relative;padding:clamp(46px,5.2vw,82px) 0;grid-template-columns:1.1fr 1fr;gap:5%}
+.hero h1{margin:20px 0 24px}
+.hero em{position:relative;display:inline-block}
+.hero em:after{content:"";position:absolute;inset-inline-start:0;bottom:-.04em;width:100%;height:.09em;background:var(--gold);z-index:-1;transform-origin:left}
+.hero>div{isolation:isolate}
+.hero small{letter-spacing:.12em}
+.hero p{max-width:43ch;line-height:1.65}
+.actions .button{background:var(--accent);color:#fff;box-shadow:0 3px var(--ink)}
+.hero picture{position:relative}
+.hero picture:before{content:"";position:absolute;inset:7% 2%;border-radius:50%;background:radial-gradient(ellipse,var(--wash),transparent 72%);z-index:-1}
+.hero img{max-height:435px;object-fit:contain}
+section:not(.hero){margin-bottom:72px}
+section:not(.hero)>small,#work>small{display:flex;gap:16px;align-items:center;padding:0;border:0}
+section:not(.hero)>small:after{content:"";height:1px;flex:1;background:var(--line)}
+h2{margin:12px 0 32px;font-size:clamp(2rem,3.6vw,3.1rem)}
+.grid:last-child{margin:0;grid-template-columns:repeat(2,minmax(0,1fr))}
+.tools.grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+article,article:nth-child(4){padding:26px;background:var(--card);border:1px solid var(--line);border-radius:20px;min-width:0}
+article h3{font-size:clamp(23px,2.1vw,29px);margin:12px 0 0;overflow-wrap:anywhere}
+article p{margin:14px 0 24px;line-height:1.65}
+article div,#laravel-tenant-sqlite div,#graphs div{gap:8px 18px;border-top:1px solid var(--rule);padding-top:18px}
+article div a{font-size:15px;display:inline-block}
+.tools figure{background-color:var(--wash);background-image:radial-gradient(#22786629 1px,transparent 1px);background-size:14px 14px;color:#176d61;display:flex;align-items:center;justify-content:space-between;gap:10%;margin:-16px -16px 25px;border-radius:13px;overflow:hidden;padding:20px 0;padding-inline-start:22px;height:134px}
+.tools figure img{display:block;width:clamp(52px,5.2vw,70px);height:auto;aspect-ratio:1}
+.tools figure svg{flex:1;min-width:0;width:60%;stroke:currentColor;stroke-linejoin:round;stroke-width:1.8;fill:none;stroke-linecap:round}
+.tools svg :not(:first-child){fill:var(--card)}
+.tools svg .node{fill:var(--gold)}
+#mashhad figure{background-color:#e5eaff;color:#3854c6}
+#mashhad .node{fill:#afbcff}
+#laravel-tenant-sqlite figure{background-color:var(--tint);color:#185845}
+#laravel-tenant-sqlite small{margin:0;display:block}
+.research small{display:flex;align-items:center;gap:14px}
+.research svg{stroke:var(--teal);stroke-width:2;fill:var(--wash);stroke-linejoin:round;stroke-linecap:round}
+#graphs{padding:clamp(24px,4vw,54px);background:var(--wash);border-color:var(--rule)}
+#graphs p{max-width:90ch}
+#graphs div{margin-top:26px}
+.up{order:2;border:1px solid var(--line);border-radius:50%;width:38px;height:38px;display:grid;place-items:center}
+[dir=rtl] .brand{letter-spacing:0}
+[dir=rtl] .hero p,[dir=rtl] article p{line-height:1.9}
+[dir=rtl] .hero em:after{bottom:.09em;transform-origin:right}
+[dir=rtl] .tools figure svg{transform:scaleX(-1)}
+[dir=rtl] .tools small{align-self:flex-start}
+[dir=rtl] .hero h1{font-size:clamp(3.2rem,6.6vw,6rem)}
+[dir=rtl] .hero small{letter-spacing:0;font-size:17px}
+@media(prefers-color-scheme:dark){
+ :root{--wash:#163c3e;--accent:#176e62;--rule:#38535a;--tint:#413825}
+ .tools figure{color:#a6e6d5;background-image:radial-gradient(#bccfc236 1px,transparent 1px)}
+ #mashhad figure{background-color:#202e50;color:#b7c4ff}
+ #laravel-tenant-sqlite figure{color:#f9da86}
+ .actions .button{box-shadow:0 3px var(--gold)}
+}
+@media(max-width:1050px){
+ article{padding:22px}
+ article div,#laravel-tenant-sqlite div{gap:8px 12px}
+ .tools figure{margin:-13px -13px 20px}
+}
+@media(max-width:920px){
+ .tools.grid{grid-template-columns:1fr}
+ .tools article{display:grid;grid-template-columns:32% 1fr;column-gap:24px}
+ .tools figure{grid-row:1/5;height:auto;margin:0;flex-direction:column;gap:16px;justify-content:center;padding:16px 0}
+ .tools figure svg{width:100%;flex:0 1 auto}
+ .tools p{margin:10px 0 16px}
+ nav{font-size:14px}
+}
+@media(max-width:740px){
+ .hero,.grid:last-child{grid-template-columns:minmax(0,1fr)}
+ .hero{gap:24px;padding:42px 0}
+ .hero img{max-height:270px}
+ nav{gap:14px;padding:14px 0}
+ nav .github{display:none}
+ .hero small{font-size:11px;letter-spacing:.05em}
+ [dir=rtl] .hero h1{font-size:clamp(2.9rem,12vw,5rem)}
+ section:not(.hero){margin-bottom:48px}
+ .actions{flex-wrap:wrap;gap:16px}
+}
+@media(max-width:560px){
+ .tools article{display:flex}
+ .tools figure{height:114px;padding:18px 0;padding-inline-start:20px;flex-direction:row;justify-content:space-between}
+ .tools figure svg{width:63%}
+ nav .button,.language{padding:5px 8px}
+ nav{font-size:13px;gap:10px}
+ nav .brand b{padding:6px 8px;font-size:14px}
+ nav a[href="#research"]{display:none}
+ nav a[href="#work"]{display:block}
+ .actions a{font-size:14px}
+ [dir=rtl] .actions a:last-child{font-size:13px}
+ .hero small{letter-spacing:0}
+}
+@media(max-width:360px){
+ nav{gap:7px;font-size:12px}
+ nav .button,.language{padding:5px}
+ [dir=rtl] .hero small{font-size:15px}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+ html{scroll-behavior:smooth}
+ @keyframes rule-in{from{scale:0 1}to{scale:1 1}}
+ @keyframes trace{from{stroke-dashoffset:420}to{stroke-dashoffset:0}}
+ .hero em:after{animation:rule-in .65s .25s cubic-bezier(.2,.7,.2,1) both}
+ .grid article.arrive{animation-delay:var(--delay,0s)}
+ .tools .arrive figure path:first-child{stroke-dasharray:420;animation:trace 1.15s var(--delay,0s) ease-out both}
+ article figure img,article .node{transition:transform .32s cubic-bezier(.2,.7,.3,1);transform-box:fill-box;transform-origin:center}
+ article:is(:hover,:focus-within) figure img{transform:scale(1.055)}
+ article:is(:hover,:focus-within) .node{scale:1.09}
+ article div a{transition:color .2s,translate .2s}
+ article div a:hover{translate:0 -2px}
+}
+.network{width:min(100%,240px);color:var(--teal);align-self:center}
+@media(min-width:930px){
+ #graphs{display:grid;grid-template-columns:minmax(0,1fr) 27%;column-gap:5%}
+ #graphs .network{grid-area:1/2/6/3;width:100%}
+ #graphs div{grid-column:1/-1}
+}
+@media screen and (prefers-reduced-motion:no-preference){
+ #graphs.arrive .route{stroke-dasharray:420;animation:trace 1.3s ease-out both}
+}

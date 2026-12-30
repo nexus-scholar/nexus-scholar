@@ -26,6 +26,10 @@ if (motion.matches && 'IntersectionObserver' in window) {
       if (!isIntersecting) continue;
       observer.unobserve(target);
       if (motion.matches && !target.matches(':focus-within, :target')) {
+        const row = target.parentElement;
+        const columns = getComputedStyle(row).gridTemplateColumns.split(' ').length;
+        const index = Array.from(row.children).indexOf(target);
+        target.style.setProperty('--delay', (index % columns) * 75 + 'ms');
         target.classList.add('arrive');
       }
     }

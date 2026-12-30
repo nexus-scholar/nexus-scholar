@@ -6,17 +6,19 @@
 <title>معاذ بخوش · مهندس برمجيات وباحث دكتوراه</title>
 <meta name="description" content="تعرّف إلى أعمال معاذ بخوش، مهندس برمجيات وباحث دكتوراه من الجزائر، في مجال البحث العلمي وتعليم البرمجة.">
 <link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../portfolio.css">
 <link rel="icon" href="../layers.svg">
 <link rel="alternate" hreflang="ar" href="./">
 <link rel="alternate" hreflang="en" href="../">
-<script src="../home.js" defer></script>
+<script src="../home.js?v=2" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">انتقل إلى المحتوى</a>
 <header><nav aria-label="التنقّل الرئيسي">
 <a class="brand" href="./" aria-label="الصفحة الرئيسية"><b>MB</b><span>معاذ بخوش</span></a>
 <a href="#work">أعمالي</a>
-<a href="https://github.com/nexus-scholar">GitHub ↗</a>
+<a href="#research">البحث العلمي</a>
+<a class="github" href="https://github.com/nexus-scholar">GitHub ↗</a>
 <a class="language" lang="en" hreflang="en" href="../">English</a>
 <a class="button" hreflang="en" href="../cv/">السيرة الذاتية</a>
 </nav></header>
@@ -28,60 +30,79 @@
 <div class="actions"><a href="#work" class="button">تصفّح أعمالي ↓</a><a hreflang="en" href="../cv/">السيرة الذاتية (بالإنجليزية) ←</a></div>
 </div><picture><source media="(prefers-reduced-motion: no-preference)" srcset="../layers.svg#motion"><img src="../layers.svg" width="500" height="460" alt=""></picture></section>
 <section id="work">
-<small>01 / مختارات من أعمالي</small><h2>برمجيات البحث العلمي</h2>
-<div class="grid"><article>
-  <small>Go</small>
+<small>01 / مختارات من أعمالي</small><h2>أدوات للتعلّم والتطوير</h2>
+<div class="grid tools">
+<article id="naffidh">
+  <figure><img width="66" height="66" alt="" src="../naffidh.svg"><svg viewBox="0 0 200 84" aria-hidden="true"><path d="M0 42h44V20h52v44h53V42h51"/><rect x="33" y="9" width="22" height="22" rx="5"/><path class="node" d="M96 47l17 17-17 17-17-17Z"/><circle cx="149" cy="42" r="10"/></svg></figure>
+  <small>مصمّم بالعربية · يعمل دون إنترنت</small>
+  <h3><a href="https://naffidh.mouadh.info/">نَفِّذْ · Naffidh</a></h3>
+  <p>ارسم مخطّطًا انسيابيًا أو اكتب الخوارزمية، ثم نفّذها خطوة بخطوة لترى كيف تتغيّر قيم المتغيّرات في الذاكرة.</p>
+  <div><a href="https://naffidh.mouadh.info/">الموقع ↗</a> <a href="https://naffidh.mouadh.info/studio/">الاستوديو ↗</a> <a href="https://github.com/nexus-scholar/naffidh">GitHub ↗</a></div>
+</article>
+<article id="mashhad">
+  <figure><img width="66" height="66" alt="" src="../mashhad.svg"><svg viewBox="0 0 200 84" aria-hidden="true"><path d="M0 68h200M25 55Q64-26 123 36T205 9"/><path d="M44 60v16m54-16v16m57-16v16"/><circle cx="72" cy="13" r="8"/><rect class="node" x="114" y="27" width="18" height="18" rx="3" transform="rotate(25 123 36)"/></svg></figure>
+  <small>TypeScript</small>
+  <h3><a href="https://mashhad.mouadh.info/">مَشْهَد · Mashhad</a></h3>
+  <p>صمّم مشاهد تفاعلية وشاركها مع مشغّلها، ليتمكّن الآخرون من عرضها في المتصفّح دون اتصال بالإنترنت.</p>
+  <div><a href="https://mashhad.mouadh.info/">الموقع ↗</a> <a href="https://mashhad.mouadh.info/demo/">المثال ↗</a> <a href="https://github.com/nexus-scholar/mashhad">GitHub ↗</a></div>
+</article>
+<article id="laravel-tenant-sqlite">
+  <figure><img width="66" height="66" alt="" src="../tenant-sqlite.svg"><svg viewBox="0 0 200 84" aria-hidden="true"><path d="M0 42h45l30-22h65M45 42l30 22h65"/><circle cx="45" cy="42" r="7"/><path class="node" d="M102 20l26-14 26 14-26 14Z"/><path d="M102 28l26 14 26-14M102 54l26 14 26-14M102 62l26 14 26-14"/></svg></figure>
+  <small><bdi>PHP · Laravel</bdi></small>
+  <h3><a href="https://tenant.mouadh.info/?lang=ar"><bdi>Laravel Tenant SQLite</bdi></a></h3>
+  <p>خصّص لكل مساحة عمل ملف SQLite مستقلًا في تطبيق Laravel واحد. أنشئ نسخة احتياطية وتحقّق منها، ثم استعد مساحة العمل أو استورد نسخة جديدة منها.</p>
+  <div><a href="https://tenant.mouadh.info/?lang=ar">الموقع ↗</a> <a href="https://tenant.mouadh.info/docs.html?lang=ar">التوثيق ↗</a> <a href="https://github.com/nexus-scholar/laravel-tenant-sqlite">GitHub ↗</a></div>
+</article>
+</div>
+</section>
+<section id="research">
+<small>02 / مختارات من أعمالي</small><h2>برمجيات البحث العلمي</h2>
+<div class="grid research">
+<article>
+  <small><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle cx="13" cy="13" r="8"/><path d="m19 19 8 8M9 13h8m-4-4v8"/></svg>Go</small>
   <h3><a href="https://github.com/nexus-scholar/scholar-discovery">Scholar Discovery</a></h3>
   <p>ابحث في عدّة قواعد بيانات، منها OpenAlex وPubMed. قبل إرسال طلب البحث، راجع كيف يفسّر كلّ مصدر طلبك وأيّ شروط البحث يدعمها.</p>
   <div><a href="https://github.com/nexus-scholar/scholar-discovery/blob/main/guide/start.md">دليل البدء ↗</a> <a href="https://github.com/nexus-scholar/scholar-discovery">الشيفرة المصدرية <span class="sr">لمشروع Scholar Discovery</span>↗</a></div>
 </article>
 <article>
-  <small>Go</small>
+  <small><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M4 10 16 4l12 6-12 6ZM4 16l12 6 12-6M4 22l12 6 12-6"/></svg>Go</small>
   <h3><a href="https://github.com/nexus-scholar/scholar-corpus">Scholar Corpus</a></h3>
   <p>استورد المراجع من ملفات RIS وNBIB دون اتصال بالإنترنت. توحّد المكتبة صيغة بيانات المراجع وتقترح عليك مراجعة السجلات التي يُرجّح أنها تخصّ المرجع نفسه.</p>
   <div><a href="https://github.com/nexus-scholar/scholar-corpus#import-and-match">مثال على الاستيراد ↗</a> <a href="https://github.com/nexus-scholar/scholar-corpus">الشيفرة المصدرية <span class="sr">لمشروع Scholar Corpus</span>↗</a></div>
 </article>
 <article>
-  <small>Go · Windows x64</small>
+  <small><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M7 3h12l6 6v20H7zM18 3v8h7M11 16h10m-10 5h8"/></svg>Go · Windows x64</small>
   <h3><a href="https://github.com/nexus-scholar/scholar-documents">Scholar Documents</a></h3>
   <p>احفظ مقتطفًا من ملف PDF على جهازك. وعندما تعود إليه، ستجده مميّزًا في الصفحة الأصلية. تحتاج المكتبة إلى PDFium، ولا تزال ميزة اكتشاف الجداول تجريبية.</p>
   <div><a href="https://github.com/nexus-scholar/scholar-documents/blob/main/integration.md">دليل دمج المكتبة ↗</a> <a href="https://github.com/nexus-scholar/scholar-documents">الشيفرة المصدرية <span class="sr">لمشروع Scholar Documents</span>↗</a></div>
 </article>
 <article>
-  <small>نسخة تجريبية للمطوّرين</small>
+  <small><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="m4 6 11 18L27 6M4 6h23"/><circle cx="5" cy="6" r="3"/><circle cx="27" cy="6" r="3"/><circle cx="15" cy="24" r="4"/></svg>نسخة تجريبية للمطوّرين</small>
   <h3><a href="https://github.com/nexus-scholar/nexus-scholar-app">Nexus Scholar</a></h3>
   <p>احفظ رسمًا أو جدولًا من ورقة علمية، أو افرز الدراسات لاختيار ما ستُدرجه في مراجعتك للأدبيات. يعمل التطبيق على جهازك ويدعم حاليًا مراحل المراجعة حتى فرز الدراسات.</p>
   <div><a href="https://github.com/nexus-scholar/nexus-scholar-app/blob/main/guide/README.md">دليل التطبيق ↗</a> <a href="https://github.com/nexus-scholar/nexus-scholar-app">الشيفرة المصدرية <span class="sr">لمشروع Nexus Scholar</span>↗</a></div>
-</article></div>
-<small>02 / مختارات من أعمالي</small><h2>أدوات للتعلّم والتطوير</h2>
+</article>
+</div>
+</section>
+<section class="engineering">
+<small>03 / مختارات من أعمالي</small><h2>هندسة البرمجيات</h2>
 <article id="graphs">
-  <small>من تجاربي في تطوير البرمجيات · <bdi dir="ltr">PHP 8.2+ · MIT</bdi></small>
+  <svg class="network" viewBox="0 0 300 210" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="2">
+    <path opacity=".4" d="M27 100 102 38 190 31 268 90 203 165 104 178 27 100M102 38 104 178 190 31 203 165 102 38M104 178 268 90"/>
+    <path class="route" d="M27 100 102 38 190 31 268 90" stroke-width="5"/>
+    <g fill="var(--card)"><circle cx="104" cy="178" r="13"/><circle cx="203" cy="165" r="13"/></g>
+    <g fill="var(--gold)" stroke="var(--ink)"><circle cx="27" cy="100" r="17"/><circle cx="102" cy="38" r="10"/><circle cx="190" cy="31" r="10"/><circle cx="268" cy="90" r="17"/></g>
+    <g stroke="none" fill="#123b38" font-family="monospace" font-weight="bold" font-size="16" text-anchor="middle"><text x="27" y="105">A</text><text x="268" y="95">B</text></g>
+  </svg>
+  <small><bdi dir="ltr">PHP 8.2+ · MIT</bdi></small>
   <h3 lang="en" dir="ltr" style="text-align:right">Graph Core &amp; Graph Algorithms</h3>
   <p>ما أهمّ العُقد في شبكة ما؟ وما أقصر طريق بين عُقدتين؟ طوّرتُ حزمتين بلغة PHP، إحداهما لتمثيل الشبكة والأخرى لتحليلها، كي أجيب عن السؤالين من دون إعادة بناء الشبكة.</p>
   <p>تُمثّل <strong>Graph Core</strong> الشبكة برسم بياني موجّه أو غير موجّه، وتستخدم أعدادًا صحيحة لفهرسة العُقد المتجاورة. يمكنك معاينة جزء من الرسم دون نسخه أو تعديله، وتصدير الرسم بصيغ <bdi>Cytoscape.js JSON</bdi> وGraphML وGEXF.</p>
   <p>تستخدم <strong>Graph Algorithms</strong> خوارزمية PageRank لترتيب العُقد، وديكسترا أو <bdi dir="ltr">A*</bdi> لإيجاد أقصر المسارات. وتشمل أيضًا البحث بالعرض والعمق (BFS وDFS)، وخوارزمية تارجان لتحديد المكوّنات شديدة الاتصال، والترتيب الطوبولوجي، وخوارزمية بريم لإيجاد شجرة الامتداد الدنيا.</p>
   <div><a dir="ltr" href="https://github.com/nexus-scholar/graph-core/releases/tag/v1.2.0">Graph Core v1.2.0 ↗</a> <a dir="ltr" href="https://github.com/nexus-scholar/graph-algorithms/releases/tag/v1.2.0">Graph Algorithms v1.2.0 ↗</a></div>
 </article>
-<div class="grid"><article>
-  <small>مصمّم بالعربية · يعمل دون إنترنت</small>
-  <h3><a href="https://naffidh.mouadh.info/">نَفِّذْ · Naffidh</a></h3>
-  <p>ارسم مخطّطًا انسيابيًا أو اكتب الخوارزمية، ثم نفّذها خطوة بخطوة لترى كيف تتغيّر قيم المتغيّرات في الذاكرة.</p>
-  <div><a href="https://naffidh.mouadh.info/studio/">افتح الاستوديو ↗</a> <a href="https://github.com/nexus-scholar/naffidh">الشيفرة المصدرية <span class="sr">لمشروع Naffidh</span>↗</a></div>
-</article>
-<article>
-  <small>TypeScript</small>
-  <h3><a href="https://mashhad.mouadh.info/">مَشْهَد · Mashhad</a></h3>
-  <p>صمّم مشاهد تفاعلية وشاركها مع مشغّلها، ليتمكّن الآخرون من عرضها في المتصفّح دون اتصال بالإنترنت.</p>
-  <div><a href="https://mashhad.mouadh.info/demo/">جرّب المثال ↗</a> <a href="https://github.com/nexus-scholar/mashhad">الشيفرة المصدرية <span class="sr">لمشروع Mashhad</span>↗</a></div>
-</article>
-<article id="laravel-tenant-sqlite">
-  <small><bdi>PHP · Laravel</bdi><img src="../tenant-sqlite.svg" width="36" height="36" alt=""></small>
-  <h3><a href="https://tenant.mouadh.info/?lang=ar"><bdi>Laravel Tenant SQLite</bdi></a></h3>
-  <p>خصّص لكل مساحة عمل ملف SQLite مستقلًا في تطبيق Laravel واحد. أنشئ نسخة احتياطية وتحقّق منها، ثم استعد مساحة العمل أو استورد نسخة جديدة منها.</p>
-  <div><a href="https://tenant.mouadh.info/?lang=ar">الموقع ↗</a> <a href="https://tenant.mouadh.info/docs.html?lang=ar">التوثيق ↗</a> <a href="https://github.com/nexus-scholar/laravel-tenant-sqlite">GitHub ↗</a></div>
-</article></div>
 </section>
 </main>
-<footer><strong>معاذ بخوش</strong><a href="https://github.com/nexus-scholar">GitHub</a> <a href="https://www.linkedin.com/in/mouadhbekhouche/">LinkedIn</a> <a href="https://x.com/mbsoft31">X</a></footer>
+<footer><a class="up" href="#main" aria-label="العودة للأعلى">↑</a><strong>معاذ بخوش</strong><a href="https://github.com/nexus-scholar">GitHub</a> <a href="https://www.linkedin.com/in/mouadhbekhouche/">LinkedIn</a> <a href="https://x.com/mbsoft31">X</a></footer>
 </body>
 </html>
