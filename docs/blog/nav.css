@@ -1,0 +1,4 @@
+nav{flex-wrap:wrap}
+@media(max-width:960px){nav .brand span{display:none}}
+@media(max-width:600px){nav .research-link,nav a[href="#research"]{display:none}}
+@media(max-width:420px){nav .work-link,nav a[href="#work"]{display:none}}
