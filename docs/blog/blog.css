@@ -30,7 +30,7 @@ figcaption{margin-top:15px;font-size:.92em;color:var(--text)}
 .post .language{margin-inline-start:16px}
 
 .reading{font-family:"Segoe UI",Arial,sans-serif}
-[lang=ar] .reading{font-family:Tahoma,Arial,sans-serif}
+[lang=ar] .reading{font-family:inherit}
 .reading h1,.reading h2{text-wrap:balance}
 .reading p{text-wrap:pretty}
 .reading p a{text-decoration:underline;text-underline-offset:.17em}

@@ -74,8 +74,8 @@ footer{border-top:1px solid var(--line);padding:32px 0}
  footer strong{width:100%}
 }
 .language{border:1px solid var(--line);padding:4px 10px;border-radius:8px}
-html[dir=rtl] body{font-family:Tahoma,"Segoe UI",sans-serif;line-height:1.85}
-html[dir=rtl] h1{font-family:"Segoe UI",Tahoma,sans-serif;letter-spacing:normal;line-height:1.35;font-size:clamp(2.6rem,min(13vw,7vw + 1rem),5.6rem)}
+html[dir=rtl] body{font-family:Cairo,"Segoe UI",sans-serif;line-height:1.85}
+html[dir=rtl] h1{font-family:Cairo,"Segoe UI",sans-serif;letter-spacing:normal;line-height:1.35;font-size:clamp(2.6rem,min(13vw,7vw + 1rem),5.6rem)}
 html[dir=rtl] :is(h2,h3,small){letter-spacing:normal;line-height:1.45}
 html[dir=rtl] small{font-family:inherit;font-size:.9rem}
 html[dir=rtl] .hero small:before{margin:0 0 0 12px}

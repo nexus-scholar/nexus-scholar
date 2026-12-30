@@ -1,0 +1,9 @@
+/* Cairo, Arabic variable subset from Fontsource. See Cairo-OFL.txt. */
+@font-face {
+  font-family: Cairo;
+  src: url('./cairo-arabic.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 200 1000;
+  font-display: swap;
+  unicode-range: U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF;
+}
